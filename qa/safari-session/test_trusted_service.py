@@ -113,7 +113,7 @@ class EndpointContracts(unittest.TestCase):
         observed = {20: dict(DRIVER), 30: dict(HELPER)}
         def observe(pid, deadline):
             role = "driver" if pid == 20 else "httpservice"
-            return {"identity": observed[pid].copy(), "executable": "/tmp/fake" if path_change else t.ROLES[role][1], "identityEvidence": []}
+            return {"identity": observed[pid].copy(), "executable": "/tmp/fake" if path_change else next(iter(t.allowed_executables(role))), "identityEvidence": []}
         def verify(pid, role, deadline):
             api = Mock()
             api.check.return_value = {"guest": 0, "requirement": 0, "validity": -1 if signature_bad else 0}
@@ -239,6 +239,95 @@ class EndpointContracts(unittest.TestCase):
             self.assertIn("error", gate("POST", "/session", {}, time.monotonic()+5))
             self.assertEqual(calls, [])
             self.assertEqual(report["trustedEndpointEvidence"][0]["decision"], "rejected")
+
+    def test_both_exact_cryptex_paths_require_dynamic_apple_signature(self):
+        for path in (t.HTTP_SERVICE_OS, t.HTTP_SERVICE_INCOMING):
+            gate, report, calls, _, _ = self.fixture()
+            original_observe = gate.observe
+            def observe(pid, deadline):
+                result = original_observe(pid, deadline)
+                if pid == 30: result["executable"] = path
+                return result
+            gate.observe = observe
+            self.assertEqual(gate("GET", "/status", None, time.monotonic()+5)["httpStatus"], 200)
+            helper = report["trustedEndpointEvidence"][0]["processes"][-1]
+            self.assertEqual(helper["signature"]["requirement"], 'anchor apple and identifier "com.apple.WebDriver.HTTPService"')
+            self.assertEqual(helper["before"]["executable"], path)
+            self.assertFalse(helper["ownershipClaim"])
+
+    def test_incoming_wrong_signature_stays_block(self):
+        gate, _, calls, _, _ = self.fixture(signature_bad=True)
+        old = gate.observe
+        def observe(pid, deadline):
+            result = old(pid, deadline)
+            if pid == 30: result["executable"] = t.HTTP_SERVICE_INCOMING
+            return result
+        gate.observe = observe
+        self.assertIn("error", gate("POST", "/session", {}, time.monotonic()+5))
+        self.assertEqual(calls, [])
+
+    def test_nearby_prefix_suffix_or_other_bundle_paths_rejected(self):
+        for path in (t.HTTP_SERVICE_INCOMING+".evil", t.HTTP_SERVICE_INCOMING.replace("Incoming/OS", "Incoming/OTHER"),
+                     t.HTTP_SERVICE_OS.replace("Versions/A", "Versions/B"), "/tmp"+t.HTTP_SERVICE_OS,
+                     t.HTTP_SERVICE_OS.replace("HTTPService.xpc", "MCPService.xpc")):
+            gate, _, calls, _, _ = self.fixture()
+            old = gate.observe
+            def observe(pid, deadline):
+                result = old(pid, deadline)
+                if pid == 30: result["executable"] = path
+                return result
+            gate.observe = observe
+            self.assertIn("error", gate("POST", "/session", {}, time.monotonic()+5))
+            self.assertEqual(calls, [])
+
+    def test_switching_between_allowed_paths_during_validation_is_drift(self):
+        gate, _, calls, _, _ = self.fixture()
+        old = gate.observe
+        seen = []
+        def observe(pid, deadline):
+            result = old(pid, deadline)
+            if pid == 30:
+                result["executable"] = t.HTTP_SERVICE_OS if not seen else t.HTTP_SERVICE_INCOMING
+                seen.append(pid)
+            return result
+        gate.observe = observe
+        self.assertIn("error", gate("POST", "/session", {}, time.monotonic()+5))
+        self.assertEqual(calls, [])
+
+    def test_allowed_path_switch_after_post_is_cross_snapshot_drift(self):
+        gate, report, calls, _, _ = self.fixture()
+        old = gate.observe
+        current = [t.HTTP_SERVICE_OS]
+        def observe(pid, deadline):
+            result = old(pid, deadline)
+            if pid == 30: result["executable"] = current[0]
+            return result
+        def transport(method, path, payload, deadline, soft_at=None):
+            calls.append((method, path))
+            current[0] = t.HTTP_SERVICE_INCOMING
+            return response(200, {"sessionId": "untrusted-after-path-drift"})
+        gate.observe, gate.transport = observe, transport
+        result = gate("POST", "/session", {}, time.monotonic()+5)
+        self.assertIn("error", result)
+        self.assertNotIn("acceptedSessionId", report)
+        self.assertIn("executable", gate.pinned["listeners"][30])
+        self.assertIn("executable", gate.pinned["driver"])
+        self.assertIn("error", gate("DELETE", "/session/untrusted-after-path-drift", None, time.monotonic()+5))
+        self.assertEqual(calls, [("POST", "/session")])
+
+    def test_allowed_path_switch_before_post_is_not_contacted(self):
+        gate, _, calls, _, _ = self.fixture([response(200, {"ready": True})])
+        old = gate.observe
+        current = [t.HTTP_SERVICE_OS]
+        def observe(pid, deadline):
+            result = old(pid, deadline)
+            if pid == 30: result["executable"] = current[0]
+            return result
+        gate.observe = observe
+        self.assertEqual(gate("GET", "/status", None, time.monotonic()+5)["httpStatus"], 200)
+        current[0] = t.HTTP_SERVICE_INCOMING
+        self.assertIn("error", gate("POST", "/session", {}, time.monotonic()+5))
+        self.assertEqual(calls, [("GET", "/status")])
 
 
 class RunnerCleanupContracts(unittest.TestCase):

@@ -6,6 +6,7 @@
 
 1. 從自己直接啟動的 `/usr/bin/safaridriver` 取 PID/start/kernel unique/argv。所有 HTTP 前後核該 driver 未漂移、listener 僅 loopback；listener 執行檔需由 kernel `proc_pidpath` 取得且對應系統 WebDriver HTTPService（或自己的 driver），不憑 argv／服務名稱放行。
 2. 用獨立限時子程序呼叫動態 `SecCodeCopyGuestWithAttributes(NULL, pid)` 與 `SecCodeCheckValidity`，requirement 是 `anchor apple and identifier "com.apple.safaridriver"` 或 `com.apple.WebDriver.HTTPService`。這是執行中 code 的驗證，並非僅對路徑執行 codesign；驗證前後重讀完整 kernel identity/executable。PID/kernel unique/start/簽章/路徑/listener endpoints 任一漂移或不可讀即 BLOCK。具體 native API 在本候選只經 mock，實際可用性未驗。
+   HTTPService只允許工具常數明列的兩個精確kernel executable路徑：Preboot/Cryptexes/OS及Preboot/Cryptexes/Incoming/OS下的同一WebDriver.framework/Versions/A/HTTPService檔名。兩者不是同一inode，不能刪Incoming前綴視為同檔，也不推論內容／版本等價。每個路徑仍必須獨立通過同一活體Apple簽章要求及PID/kernel unique/path/listener前後pin；允許集合內互換仍視為漂移，其他prefix/suffix/bundle/Versions路徑一律BLOCK。
 3. 第一個成功信任的 listener instance 與 endpoints 固定，後續 GET/POST/DELETE 前後必須相同。此檢查和 connect 非原子，無法抵禦同權限惡意本機程序競爭；不宣稱連線級原子認證或 driver→XPC實例歸屬。
 4. 只允許一次 GET `/status`（run實際只送一次）與唯一 POST `/session`，以及這次成功回應經後驗後採用的精確 ID 的 handles／DELETE／invalid-session讀回。禁止 sessions 清單、猜ID、個人頁導航、window/new、設定及音訊操作。Apple WebDriver automation window 與一般瀏覽資料隔離；普通 Safari 新視窗不視為同等隔離。
 5. POST 沿20秒 soft／40秒 hard單請求drain；晚到有效ID仍精確DELETE，結果保留建立逾時BLOCK。無ID、截斷、後驗身分漂移時保留unknown/BLOCK；回應原件保存但不採用不可信ID、不向漂移後的服務DELETE、不自動重試。未知session可能留automation window，交PM／使用者；不擅自關窗。

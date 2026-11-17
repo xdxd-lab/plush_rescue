@@ -19,6 +19,20 @@ ROLES = {
                     "/System/Library/PrivateFrameworks/WebDriver.framework/XPCServices/"
                     "com.apple.WebDriver.HTTPService.xpc/Contents/MacOS/com.apple.WebDriver.HTTPService"),
 }
+HTTP_SERVICE_OS = ("/System/Volumes/Preboot/Cryptexes/OS/System/Library/PrivateFrameworks/"
+                   "WebDriver.framework/Versions/A/XPCServices/com.apple.WebDriver.HTTPService.xpc/"
+                   "Contents/MacOS/com.apple.WebDriver.HTTPService")
+HTTP_SERVICE_INCOMING = ("/System/Volumes/Preboot/Cryptexes/Incoming/OS/System/Library/PrivateFrameworks/"
+                         "WebDriver.framework/Versions/A/XPCServices/com.apple.WebDriver.HTTPService.xpc/"
+                         "Contents/MacOS/com.apple.WebDriver.HTTPService")
+
+
+def allowed_executables(role):
+    if role == "httpservice":
+        # Distinct files are allowed only with the SAME dynamic Apple requirement.
+        # Never strip Incoming, accept a prefix, or equate their inode/content.
+        return {HTTP_SERVICE_OS, HTTP_SERVICE_INCOMING}
+    return {os.path.realpath(ROLES[role][1])}
 
 
 class SecurityAPI:
@@ -148,9 +162,9 @@ class TrustedEndpoint:
             raise RuntimeError("observed PID mismatch")
         if role == "driver" and before["identity"] != self.driver_identity:
             raise RuntimeError("owned driver identity changed")
-        expected_path = os.path.realpath(ROLES[role][1])
-        evidence["expectedExecutable"] = expected_path
-        if os.path.realpath(before["executable"]) != expected_path:
+        paths = allowed_executables(role)
+        evidence["allowedExecutables"] = sorted(paths)
+        if before["executable"] not in paths:
             raise RuntimeError("unexpected kernel executable for "+role)
         signature = self.verify(pid, role, deadline)
         evidence["signature"] = signature
@@ -166,7 +180,7 @@ class TrustedEndpoint:
         evidence["after"] = after
         if (after["identity"] != before["identity"] or after["executable"] != before["executable"]):
             raise RuntimeError("process changed during signature validation")
-        return before["identity"]
+        return {"identity": before["identity"], "executable": before["executable"]}
 
     def snapshot(self, deadline, phase):
         record = {"phase": phase, "startedAt": b.utc(), "port": self.port, "processes": [],
@@ -175,7 +189,7 @@ class TrustedEndpoint:
         try:
             driver_read = {"pid": self.driver_identity["pid"], "role": "driver"}
             record["processes"].append(driver_read)
-            self.validate_process(self.driver_identity["pid"], "driver", deadline, driver_read)
+            validated_driver = self.validate_process(self.driver_identity["pid"], "driver", deadline, driver_read)
             argv = ["/usr/sbin/lsof", "-nP", "-iTCP:"+str(self.port), "-sTCP:LISTEN"]
             read = self.command(argv, deadline=deadline)
             record["listener"] = {"argv": argv, "exitCode": read["exitCode"],
@@ -197,7 +211,7 @@ class TrustedEndpoint:
                 evidence = {"pid": pid, "role": role, "ownershipClaim": pid == self.driver_identity["pid"]}
                 record["processes"].append(evidence)
                 listeners[pid] = self.validate_process(pid, role, deadline, evidence)
-            fingerprint = {"listeners": listeners, "endpoints": sorted(set(endpoints))}
+            fingerprint = {"driver": validated_driver, "listeners": listeners, "endpoints": sorted(set(endpoints))}
             if self.pinned is not None and fingerprint != self.pinned:
                 raise RuntimeError("trusted endpoint drift from pinned instance")
             record["fingerprint"] = fingerprint
