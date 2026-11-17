@@ -284,7 +284,7 @@ class CleanupContracts(unittest.TestCase):
             return cmd([]), [{"pid": 123457, "identity": "helper"}]
         class Transport:
             records = []
-            def __init__(self, port, cleanup_deadline=None): pass
+            def __init__(self, port, cleanup_deadline=None, max_response=None): pass
             def __call__(self, *args, **kwargs): return reply(200, {"ready": True})
         probe_result = {"outcome": "PASS", "sessionCleanupVerified": session_ok,
                         "sessionState": "deleted-and-invalid" if session_ok else "unknown"}

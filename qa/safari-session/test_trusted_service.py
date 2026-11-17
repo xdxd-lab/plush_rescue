@@ -332,7 +332,7 @@ class EndpointContracts(unittest.TestCase):
 
 class RunnerCleanupContracts(unittest.TestCase):
     def exercise(self, session_clean=True, driver_drift=False, bindable=True,
-                 identity_failure=False, signature_reaped=True):
+                 identity_failure=False, signature_reaped=True, additional_cleanup=True):
         class Driver:
             pid, args, returncode = 20, ["/usr/bin/safaridriver", "--port", "45678"], None
             def poll(self): return self.returncode
@@ -349,6 +349,7 @@ class RunnerCleanupContracts(unittest.TestCase):
             failed = False
             def __init__(self, port, initial, report, persist, transport):
                 report["trustedEndpointEvidence"] = [{"processes": [{"signature": {"workerReaped": signature_reaped}}]}]
+                report["additionalCleanupVerified"] = additional_cleanup
             def __call__(self, *args, **kwargs): return response(200, {"ready": True})
         signals, observations = [], []
         driver = Driver()
@@ -412,6 +413,11 @@ class RunnerCleanupContracts(unittest.TestCase):
 
     def test_unreaped_signature_worker_blocks_final_cleanup(self):
         code, report, _ = self.exercise(signature_reaped=False)
+        self.assertEqual(code, 2)
+        self.assertFalse(report["cleanupVerified"])
+
+    def test_additional_game_server_cleanup_failure_blocks_final_cleanup(self):
+        code, report, _ = self.exercise(additional_cleanup=False)
         self.assertEqual(code, 2)
         self.assertFalse(report["cleanupVerified"])
 

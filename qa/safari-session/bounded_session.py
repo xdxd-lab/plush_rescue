@@ -35,8 +35,11 @@ def http_worker(config):
         conn.request(config["method"], config["path"], body=body,
                      headers={"Content-Type": "application/json", "Connection": "close"})
         response = conn.getresponse()
-        raw = response.read(MAX_RESPONSE + 1)
-        if len(raw) > MAX_RESPONSE:
+        maximum = config.get("maxResponse", MAX_RESPONSE)
+        if type(maximum) is not int or not 1 <= maximum <= 4_000_000:
+            return {"error": "invalid-response-limit"}
+        raw = response.read(maximum + 1)
+        if len(raw) > maximum:
             return {"error": "response-over-limit", "httpStatus": response.status}
         try:
             value = json.loads(raw)
@@ -50,11 +53,14 @@ def http_worker(config):
 
 
 class HTTPTransport:
-    def __init__(self, port, cleanup_deadline=None):
+    def __init__(self, port, cleanup_deadline=None, max_response=MAX_RESPONSE):
         if not isinstance(port, int) or not 1 <= port <= 65535:
             raise ValueError("invalid loopback port")
         self.port = port
         self.cleanup_deadline = cleanup_deadline
+        if type(max_response) is not int or not 1 <= max_response <= 4_000_000:
+            raise ValueError("invalid response maximum")
+        self.max_response = max_response
         self.records = []
 
     def __call__(self, method, path, payload, deadline, soft_at=None):
@@ -67,7 +73,7 @@ class HTTPTransport:
             record["error"] = "deadline-before-request"
             return record.copy()
         config = {"port": self.port, "method": method, "path": path,
-                  "payload": payload, "timeout": remaining}
+                  "payload": payload, "timeout": remaining, "maxResponse": self.max_response}
         worker = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--http-worker"],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE)
@@ -121,7 +127,7 @@ def value(response):
     return body.get("value") if isinstance(body, dict) else None
 
 
-def session_probe(request, deadline, clock=time.monotonic):
+def session_probe(request, deadline, clock=time.monotonic, on_session=None, cleanup_deadline=None):
     """No game navigation; only handles from the returned session are inspected.
 
     DELETE Session closes that session's top-level browsing contexts per WebDriver.
@@ -151,17 +157,24 @@ def session_probe(request, deadline, clock=time.monotonic):
                       and bool(owned) and all(isinstance(h, str) and h for h in owned))
         result["ownedWindowHandles"] = owned if handles_ok else []
         result["handlesVerified"] = handles_ok
+        if on_session is not None and handles_ok and not created.get("softDeadlineExceeded"):
+            try:
+                on_session(sid, result)
+                result["sessionWorkCompleted"] = True
+            except Exception as exc:
+                result["sessionWorkError"] = error_evidence(exc)
+                result["sessionWorkOutcome"] = "FAIL" if isinstance(exc, AssertionError) else "BLOCK"
     except Exception as exc:
         result["handlesVerified"] = False
         result["handlesError"] = type(exc).__name__
     finally:
         result["phase"] = "delete-exact-session"
         try:
-            deleted = request("DELETE", path, None, min(deadline, clock()+10))
+            deleted = request("DELETE", path, None, min(cleanup_deadline or deadline, clock()+10))
             result["delete"] = deleted
             delete_ok = deleted.get("httpStatus") == 200 and value(deleted) is None and "error" not in deleted
             result["phase"] = "verify-invalid-session"
-            after = request("GET", path+"/window/handles", None, min(deadline, clock()+5))
+            after = request("GET", path+"/window/handles", None, min(cleanup_deadline or deadline, clock()+5))
             result["afterDelete"] = after
             after_value = value(after)
             invalid = (after.get("httpStatus") == 404 and isinstance(after_value, dict)
@@ -174,6 +187,9 @@ def session_probe(request, deadline, clock=time.monotonic):
     result["phase"] = "finished"
     if created.get("softDeadlineExceeded"):
         result["reason"] = "late-session-returned-and-cleanup-attempted; creation budget exceeded"
+    elif result.get("sessionWorkError"):
+        result["outcome"] = result["sessionWorkOutcome"]
+        result["reason"] = "session work failed; exact session cleanup attempted"
     elif result.get("handlesVerified") and result["sessionCleanupVerified"]:
         result["outcome"] = "PASS"
     else:

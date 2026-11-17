@@ -226,30 +226,36 @@ class TrustedEndpoint:
             record["finishedAt"] = b.utc()
             self.persist()
 
+    def allowed_command(self, method, path, payload):
+        sid = self.report.get("acceptedSessionId")
+        return ((method, path) in (("GET", "/status"), ("POST", "/session"))
+                or bool(sid and (method, path) in (("GET", "/session/"+sid+"/window/handles"),
+                                                  ("DELETE", "/session/"+sid))))
+
     def __call__(self, method, path, payload, deadline, soft_at=None):
         record = {"method": method, "path": path, "startedAt": b.utc()}
         self.report.setdefault("trustedRequests", []).append(record)
         if self.failed:
             return {"error": "trusted-endpoint-already-failed"}
         # Limit command scope independently of the shared session helper.
-        sid = self.report.get("acceptedSessionId")
-        allowed = ((method, path) in (("GET", "/status"), ("POST", "/session"))
-                   or sid and (method, path) in (("GET", "/session/"+sid+"/window/handles"),
-                                                ("DELETE", "/session/"+sid)))
-        if not allowed or (method == "POST" and self.report.get("sessionPostSent")):
+        creating = method == "POST" and path == "/session"
+        if not self.allowed_command(method, path, payload) or (creating and self.report.get("sessionPostSent")):
             self.failed = True
             return {"error": "out-of-scope-or-duplicate-session-command"}
         try:
             before = self.snapshot(deadline, "before-"+method)
             if self.pinned is None:
                 self.pinned = before
-            if method == "POST":
+            if creating:
                 self.report["sessionPostSent"] = True
             response = self.transport(method, path, payload, deadline, soft_at=soft_at)
             record["response"] = response
             # Response is not trusted for session adoption until endpoint rechecked.
-            self.snapshot(min(self.report["cleanupDeadline"], time.monotonic()+3), "after-"+method)
-            if method == "POST":
+            post_limit = (self.report.get("workDeadline", self.report["cleanupDeadline"]) if creating else deadline)
+            self.snapshot(min(post_limit, time.monotonic()+3), "after-"+method)
+            if time.monotonic() > post_limit:
+                raise TimeoutError("HTTP request/identity postcheck deadline exceeded")
+            if creating:
                 data = b.value(response)
                 candidate_id = data.get("sessionId") if isinstance(data, dict) else None
                 if (response.get("httpStatus") == 200 and isinstance(candidate_id, str)
@@ -266,25 +272,28 @@ class TrustedEndpoint:
             self.persist()
 
 
-def run(output):
+def run(output, session_callback=None, total_seconds=b.TOTAL_SECONDS, work_seconds=None,
+        endpoint_class=None, max_response=b.MAX_RESPONSE, transport_class=None):
     if sys.platform != "darwin":
         raise RuntimeError("trusted live mode requires macOS")
     output.mkdir(mode=0o700, parents=False, exist_ok=False)
     started = time.monotonic()
-    deadline = started+b.TOTAL_SECONDS
+    deadline = started+total_seconds
+    work_deadline = started+work_seconds if work_seconds is not None else deadline-10
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     report = {"startedAt": b.utc(), "mode": "trusted-apple-service-session-only",
               "trust": "trusted local OS/Apple services; no adversarial local process resistance",
               "outcome": "BLOCK", "sessionState": "not-requested", "cleanupVerified": False,
-              "cleanupDeadline": deadline, "totalLimitSeconds": b.TOTAL_SECONDS,
+              "cleanupDeadline": deadline, "totalLimitSeconds": total_seconds,
+              "workDeadline": work_deadline,
               "port": port, "unknownHelperSignalAllowed": False, "fullMatrix": False}
     target = output/"report.json"
     def persist(): b.save_report(target, report)
     driver, gate, initial = None, None, None
     logs = []
-    transport = b.HTTPTransport(port, cleanup_deadline=deadline)
+    transport = (transport_class or b.HTTPTransport)(port, cleanup_deadline=deadline, max_response=max_response)
     try:
         for name in ("driver.stdout.log", "driver.stderr.log"):
             logs.append((output/name).open("xb"))
@@ -294,7 +303,7 @@ def run(output):
         initial = observe(driver.pid, deadline)["identity"]
         report["ownedDriver"]["identity"] = initial
         persist()
-        gate = TrustedEndpoint(port, initial, report, persist, transport)
+        gate = (endpoint_class or TrustedEndpoint)(port, initial, report, persist, transport)
         ready_deadline = min(deadline-10, time.monotonic()+10)
         while time.monotonic() < ready_deadline:
             if driver.poll() is not None:
@@ -318,7 +327,11 @@ def run(output):
         if status.get("httpStatus") != 200 or not isinstance(b.value(status), dict) or b.value(status).get("ready") is not True:
             raise RuntimeError("trusted driver not ready")
         report["sessionState"] = "unknown"
-        report.update(b.session_probe(gate, deadline-10))
+        def work(sid, result):
+            return session_callback(sid, result, report, persist, gate, work_deadline, deadline)
+        report.update(b.session_probe(gate, work_deadline,
+                                     on_session=work if session_callback else None,
+                                     cleanup_deadline=deadline-10))
     except Exception as exc:
         report["error"] = b.error_evidence(exc)
     finally:
@@ -362,11 +375,12 @@ def run(output):
         report["cleanupVerified"] = bool(report.get("sessionCleanupVerified") and driver_gone
                                           and group_gone and port_gone and not errors
                                           and report["signatureWorkersReaped"]
+                                          and report.get("additionalCleanupVerified", True)
                                           and all(r.get("workerReaped", True) for r in transport.records))
         report["cleanupScope"] = "exact session protocol invalidation + own driver/group/port/workers; no helper ownership or all-XPC claim"
         report["elapsedSeconds"] = time.monotonic()-started
         if (not report["cleanupVerified"] or "error" in report or gate is None or gate.failed
-                or report["elapsedSeconds"] > b.TOTAL_SECONDS):
+                or report["elapsedSeconds"] > total_seconds):
             report["outcome"] = "BLOCK"
         report["finishedAt"], report["phase"] = b.utc(), "finished"
         persist()
