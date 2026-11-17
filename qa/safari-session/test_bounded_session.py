@@ -240,7 +240,8 @@ class HTTPContracts(unittest.TestCase):
 
 class CleanupContracts(unittest.TestCase):
     def exercise(self, session_ok=True, identity_changed=False, helper_gone=True, bindable=True,
-                 initial_identity_error=False, listener_error=False, group_gone=True):
+                 initial_identity_error=False, listener_error=False, group_gone=True,
+                 actual_listener=False):
         class Driver:
             pid = 123456
             returncode = None
@@ -249,7 +250,13 @@ class CleanupContracts(unittest.TestCase):
             def terminate(self): self.signals.append("TERM")
             def wait(self, timeout): self.returncode = 0
         driver = Driver()
-        def fake_identity(pid, deadline):
+        snapshots = []
+        original_save = b.save_report
+        original_listeners = b.listener_owners
+        def save(path, report):
+            snapshots.append(json.loads(json.dumps(report)))
+            return original_save(path, report)
+        def fake_identity(pid, deadline, evidence=None):
             if initial_identity_error:
                 raise RuntimeError("identity unavailable at spawn")
             if pid == driver.pid and identity_changed and getattr(fake_identity, "called", False):
@@ -268,8 +275,11 @@ class CleanupContracts(unittest.TestCase):
             self.assertEqual((pgid, sig), (driver.pid, 0))
             if group_gone:
                 raise ProcessLookupError()
-        def listeners(port, snapshot, deadline):
+        def listeners(port, snapshot, deadline, evidence=None):
             if listener_error:
+                if evidence is not None:
+                    evidence.append({"port": port, "decision": "rejected", "pid": 123457,
+                                     "error": {"message": "listener helper not proven descendant of owned driver"}})
                 raise RuntimeError("listener helper not proven descendant of owned driver")
             return cmd([]), [{"pid": 123457, "identity": "helper"}]
         class Transport:
@@ -288,7 +298,8 @@ class CleanupContracts(unittest.TestCase):
              patch.object(b.subprocess, "Popen", return_value=driver), \
              patch.object(b, "identity", side_effect=fake_identity), \
              patch.object(b, "command", side_effect=cmd), \
-             patch.object(b, "listener_owners", side_effect=listeners), \
+             patch.object(b, "listener_owners", side_effect=original_listeners if actual_listener else listeners), \
+             patch.object(b, "save_report", side_effect=save), \
              patch.object(b.os, "kill", side_effect=kill), \
              patch.object(b.os, "killpg", side_effect=killpg), \
              patch.object(b.socket, "socket", return_value=Sock()), \
@@ -299,6 +310,7 @@ class CleanupContracts(unittest.TestCase):
             out = Path(tmp)/"new-run"
             code = b.live_probe(out)
             report = json.loads((out/"report.json").read_text())
+            report["testSnapshots"] = snapshots
         return code, report, driver.signals
 
     def test_owned_cleanup_positive(self):
@@ -341,11 +353,27 @@ class CleanupContracts(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(report["sessionState"], "not-requested")
         self.assertEqual(report["requests"], [])
+        self.assertEqual(report["listenerEvidence"][0]["decision"], "rejected")
+        self.assertEqual(report["listenerEvidence"][0]["pid"], 123457)
 
     def test_remaining_group_blocks_cleanup(self):
         code, report, _ = self.exercise(group_gone=False)
         self.assertEqual(code, 2)
         self.assertFalse(report["cleanupVerified"])
+
+    def test_real_guard_rejection_persists_listener_before_cleanup(self):
+        code, report, signals = self.exercise(actual_listener=True)
+        self.assertEqual(code, 2)
+        self.assertEqual(report["requests"], [])
+        self.assertEqual(signals, ["TERM"])
+        self.assertEqual([p["pid"] for p in report["ownedProcesses"]], [123456])
+        record = report["listenerEvidence"][0]
+        self.assertEqual(record["listenerRows"][0]["pid"], 123457)
+        self.assertIn("123457", record["lsof"]["stdout"]["text"])
+        self.assertEqual(record["decision"], "rejected")
+        prior = [s for s in report["testSnapshots"] if s["listenerEvidence"] and s["phase"] != "finished"]
+        self.assertTrue(prior)
+        self.assertNotIn("driverTermSent", prior[0])
 
 
 class ListenerOwnershipContracts(unittest.TestCase):
@@ -353,7 +381,7 @@ class ListenerOwnershipContracts(unittest.TestCase):
         root = {"pid": 20, "ppid": 1, "kernelUnique": "root"}
         def observe(pid, deadline):
             return observed[pid]
-        with patch.object(b, "command", return_value={"exitCode": 0, "stdout": "header\n"+row+"\n"}):
+        with patch.object(b, "command", return_value={"exitCode": 0, "stdout": "header\n"+row+"\n", "stderr": ""}):
             return b.listener_owners(45678, root, time.monotonic()+2, observe=observe)
 
     def test_valid_child_ancestry(self):

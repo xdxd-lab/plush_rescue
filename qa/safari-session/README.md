@@ -23,6 +23,23 @@ python3 -m unittest discover -s qa/safari-session -p 'test_*.py' -v
 
 測試只用 scripted responses、localhost mock HTTP server 與 mocked driver，涵蓋正常／晚到 ID、無 ID、異常回應、DELETE／失效驗證失敗、慢 headers、超大回應、PID 身分漂移、helper 存活與 port bind 失敗。不啟動 Safari。
 
+### XPC 拒絕證據增補
+
+目前 guard 不變；未能證明 listener 為 driver／可證後代，仍在任何 HTTP 前 BLOCK。這是所屬證據不足，不推論 XPC 不是正常 Safari 架構。Rejected listener 永不加入 `ownedProcesses`，不獲得 signal 權限，也不因新增診斷資料自動放行。
+
+每次查核以 `listenerEvidence` 保存 port、driver 精確身分、時間、lsof 命令與原 stdout/stderr，以及已處理 listener 行的原件、PID、逐步 parent chain、每次身分讀取與錯誤。遇第一個拒絕行即停止；後續行只留在 lsof 原文，不再額外查 PID。身分讀取保留 ps 原件、PPID／PGID／start／argv、kernel unique ID，以及可取得的 executable path／讀取失敗。原文字段最多 64 KiB，超過時標示原 bytes 與 truncated；無法讀取則 unavailable，不補猜。這些原件可能含本機使用者與路徑，只留私有 run 目錄，不直接公開。
+
+拒絕時透過具證據的例外與 report 中的同一紀錄嘗試落盤，先於外層 cleanup；正常可寫檔案系統上，即使 cleanup 另有錯誤也可讀拒絕原因。若存檔失敗，無法保證持久性且整體仍 BLOCK，不冒稱證據已保存。沒有新增簽章、launchctl、私有 XPC 或責任程序 API 查詢；目前沒有可證第三方 `driver instance → HTTPService instance` 關聯，因此這些欄位僅供獨立診斷，不能當可信關聯或可清理未知 helper 的證明。
+
+本次 evidence 增補驗證可完全不開 socket／HTTP；以下僅 scripted responses 及 mocked process，與原有 localhost integration 測試分列：
+
+```sh
+cd qa/safari-session
+/usr/bin/python3 -m unittest -v test_bounded_session.ProbeContracts test_bounded_session.CleanupContracts test_bounded_session.ListenerOwnershipContracts test_listener_evidence
+```
+
+原 c1 live3 及 retry2 的 BLOCK／cleanup=false 保留，不以離線結果回寫。未來任何 driver-only 取證或 session run 都需另排，這次增補本身不啟動或重試。
+
 ## 未執行的 live 命令
 
 須先由 PM 安排短桌面時段；Safari 可能出現自動化視窗或系統提示。操作者不可批准未知權限，不碰個人頁。使用系統 Python 3（需 3.9+），從固定工具候選執行：

@@ -195,8 +195,42 @@ def command(argv, timeout=2, deadline=None):
     return {"exitCode": p.returncode, "stdout": p.stdout, "stderr": p.stderr}
 
 
-def identity(pid, deadline):
-    read = command(["/bin/ps", "-p", str(pid), "-o", "pid=,ppid=,pgid=,lstart=,args="], deadline=deadline)
+def raw_text(value, limit=65536):
+    """Bound private diagnostic text and explicitly label truncated originals."""
+    raw = value if isinstance(value, bytes) else str(value or "").encode("utf-8", "replace")
+    return {"text": raw[:limit].decode("utf-8", "replace"), "bytes": len(raw),
+            "truncated": len(raw) > limit}
+
+
+def error_evidence(exc):
+    result = {"type": type(exc).__name__, "message": str(exc)}
+    if isinstance(exc, subprocess.TimeoutExpired):
+        result.update({"argv": exc.cmd, "timeoutSeconds": exc.timeout,
+                       "stdout": raw_text(exc.stdout), "stderr": raw_text(exc.stderr)})
+    elif isinstance(exc, OSError):
+        result.update({"errno": exc.errno, "filename": exc.filename})
+    return result
+
+
+def identity(pid, deadline, evidence=None):
+    item = {"pid": pid, "startedAt": utc(), "phase": "ps", "status": "unavailable"}
+    if evidence is not None:
+        evidence.append(item)
+    try:
+        return _identity(pid, deadline, item)
+    except Exception as exc:
+        item["error"] = error_evidence(exc)
+        raise
+    finally:
+        item["finishedAt"] = utc()
+
+
+def _identity(pid, deadline, evidence):
+    argv = ["/bin/ps", "-p", str(pid), "-o", "pid=,ppid=,pgid=,lstart=,args="]
+    evidence["psArgv"] = argv
+    read = command(argv, deadline=deadline)
+    evidence["ps"] = {"exitCode": read["exitCode"], "stdout": raw_text(read["stdout"]),
+                      "stderr": raw_text(read["stderr"])}
     if read["exitCode"] != 0 or not read["stdout"].strip():
         raise RuntimeError("process identity unavailable")
     fields = read["stdout"].strip().split(None, 8)
@@ -204,41 +238,96 @@ def identity(pid, deadline):
         raise RuntimeError("malformed process identity")
     # Kernel unique identifier protects against same-second PID reuse on macOS.
     import ctypes
+    evidence["phase"] = "kernel-unique"
     buffer = ctypes.create_string_buffer(64)
     libproc = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True)
+    ctypes.set_errno(0)
     got = libproc.proc_pidinfo(pid, 17, 0, buffer, 64)
+    evidence["kernelUniqueRead"] = {"flavor": 17, "bytesReturned": got,
+                                    "errno": ctypes.get_errno()}
     if got < 32:
         raise RuntimeError("kernel process identity unavailable")
-    return {"pid": pid, "ppid": int(fields[1]), "pgid": int(fields[2]),
+    result = {"pid": pid, "ppid": int(fields[1]), "pgid": int(fields[2]),
             "start": " ".join(fields[3:8]), "argvText": fields[8],
             "kernelUnique": buffer.raw[16:24].hex()}
+    evidence["identity"] = result.copy()
+    evidence["status"] = "observed"
+    # Executable path is supplemental diagnostic data, not an ownership grant.
+    path_buffer = ctypes.create_string_buffer(4096)
+    ctypes.set_errno(0)
+    length = libproc.proc_pidpath(pid, path_buffer, 4096)
+    evidence["executableRead"] = {"bytesReturned": length, "errno": ctypes.get_errno(),
+                                  "path": os.fsdecode(path_buffer.value) if length > 0 else None}
+    return result
 
 
-def listener_owners(port, driver_identity, deadline, observe=identity):
+class ListenerOwnershipError(RuntimeError):
+    def __init__(self, message, evidence):
+        super().__init__(message)
+        self.evidence = evidence
+
+
+def listener_owners(port, driver_identity, deadline, observe=None, evidence=None):
     """Require listener to be this driver or a proven descendant, never name alone."""
-    ls = command(["/usr/sbin/lsof", "-nP", "-iTCP:"+str(port), "-sTCP:LISTEN"], deadline=deadline)
-    rows = ls["stdout"].splitlines()[1:]
-    if ls["exitCode"] != 0 or not rows:
-        raise RuntimeError("listener unavailable")
-    owners = {}
-    for row in rows:
-        if not re.search(r" (127\.0\.0\.1|\[::1\]):"+str(port)+r" \(LISTEN\)$", row):
-            raise RuntimeError("non-loopback listener")
-        pid = int(row.split()[1])
-        current = observe(pid, deadline)
-        owners[pid] = current
-        chain = current
-        for _ in range(8):
-            if chain["pid"] == driver_identity["pid"]:
-                if chain != driver_identity:
-                    raise RuntimeError("driver identity changed")
-                break
-            if chain["ppid"] <= 1:
-                raise RuntimeError("listener helper not proven descendant of owned driver")
-            chain = observe(chain["ppid"], deadline)
-        else:
-            raise RuntimeError("listener ancestry limit")
-    return ls, list(owners.values())
+    record = {"startedAt": utc(), "port": port, "driverIdentity": driver_identity.copy(),
+              "decision": "pending", "listenerRows": [], "identityReads": [],
+              "scope": "diagnostic evidence; never grants ownership or permission to signal"}
+    if evidence is not None:
+        evidence.append(record)
+    def read_identity(pid):
+        if observe is None:
+            return identity(pid, deadline, evidence=record["identityReads"])
+        read = {"pid": pid, "startedAt": utc(), "status": "unavailable", "source": "injected-observer"}
+        record["identityReads"].append(read)
+        try:
+            result = observe(pid, deadline)
+            read.update({"status": "observed", "identity": result.copy()})
+            return result
+        except Exception as exc:
+            read["error"] = error_evidence(exc)
+            raise
+        finally:
+            read["finishedAt"] = utc()
+    try:
+        argv = ["/usr/sbin/lsof", "-nP", "-iTCP:"+str(port), "-sTCP:LISTEN"]
+        record["lsofArgv"] = argv
+        ls = command(argv, deadline=deadline)
+        record["lsof"] = {"exitCode": ls["exitCode"], "stdout": raw_text(ls["stdout"]),
+                          "stderr": raw_text(ls["stderr"])}
+        rows = ls["stdout"].splitlines()[1:]
+        if ls["exitCode"] != 0 or not rows:
+            raise RuntimeError("listener unavailable")
+        owners = {}
+        for row in rows:
+            step = {"raw": raw_text(row), "ancestry": [], "decision": "pending"}
+            record["listenerRows"].append(step)
+            if not re.search(r" (127\.0\.0\.1|\[::1\]):"+str(port)+r" \(LISTEN\)$", row):
+                raise RuntimeError("non-loopback listener")
+            pid = int(row.split()[1])
+            step["pid"] = pid
+            current = read_identity(pid)
+            owners[pid] = current
+            chain = current
+            for _ in range(8):
+                step["ancestry"].append(chain.copy())
+                if chain["pid"] == driver_identity["pid"]:
+                    if chain != driver_identity:
+                        raise RuntimeError("driver identity changed")
+                    break
+                if chain["ppid"] <= 1:
+                    raise RuntimeError("listener helper not proven descendant of owned driver")
+                chain = read_identity(chain["ppid"])
+            else:
+                raise RuntimeError("listener ancestry limit")
+            step["decision"] = "accepted-existing-guard"
+        record["decision"] = "accepted-existing-guard"
+        return ls, list(owners.values())
+    except Exception as exc:
+        record["decision"] = "rejected"
+        record["error"] = error_evidence(exc)
+        raise ListenerOwnershipError(str(exc), record) from exc
+    finally:
+        record["finishedAt"] = utc()
 
 
 def port_audit(port, deadline):
@@ -277,7 +366,8 @@ def live_probe(output):
     report = {"startedAt": utc(), "totalLimitSeconds": TOTAL_SECONDS, "driverPort": port,
               "phase": "driver-start", "outcome": "BLOCK", "cleanupVerified": False,
               "scope": "session-only; no game, settings, personal windows or audio controls",
-              "sessionState": "not-requested", "ownedProcesses": []}
+              "sessionState": "not-requested", "ownedProcesses": [], "listenerEvidence": [],
+              "processIdentityEvidence": []}
     target = output/"report.json"
     driver = None
     transport = HTTPTransport(port, cleanup_deadline=deadline)
@@ -289,16 +379,23 @@ def live_probe(output):
         driver = subprocess.Popen(argv, stdout=logs[0], stderr=logs[1], start_new_session=True)
         report["driver"] = {"pid": driver.pid, "argv": argv, "spawnedAt": utc(),
                             "ownership": "direct-unreaped-Popen-child"}
-        snapshot = identity(driver.pid, deadline)
+        snapshot = identity(driver.pid, deadline, evidence=report["processIdentityEvidence"])
         report["driver"]["identity"] = snapshot
         report["ownedProcesses"].append({"pid": driver.pid, "identity": snapshot})
         save_report(target, report)
         ready_deadline = min(deadline, time.monotonic()+10)
+        def checked_listeners(request_deadline):
+            try:
+                return listener_owners(port, snapshot, request_deadline,
+                                       evidence=report["listenerEvidence"])
+            finally:
+                # Persist the rejected listener before outer cleanup or any HTTP.
+                save_report(target, report)
         while time.monotonic() < ready_deadline:
             if driver.poll() is not None:
                 raise RuntimeError("driver exited before readiness")
             try:
-                listeners, owners = listener_owners(port, snapshot, ready_deadline)
+                listeners, owners = checked_listeners(ready_deadline)
             except RuntimeError as exc:
                 if str(exc) == "listener unavailable":
                     time.sleep(min(.1, budget(ready_deadline, .1)))
@@ -311,7 +408,7 @@ def live_probe(output):
             time.sleep(.1)
         else:
             raise RuntimeError("driver readiness deadline")
-        listeners, owners = listener_owners(port, snapshot, deadline)
+        listeners, owners = checked_listeners(deadline)
         report["preSessionListener"] = listeners
         for owner in owners:
             pid = owner["pid"]
@@ -322,7 +419,7 @@ def live_probe(output):
         # Leave at least ten seconds inside the fixed total for process/port cleanup.
         def owned_request(method, path, payload, request_deadline, soft_at=None):
             # Check every checkpoint, including helpers created after the POST.
-            _, current = listener_owners(port, snapshot, request_deadline)
+            _, current = checked_listeners(request_deadline)
             for owner in current:
                 if owner["pid"] not in [p["pid"] for p in report["ownedProcesses"]]:
                     report["ownedProcesses"].append({"pid": owner["pid"], "identity": owner, "signalAllowed": False})
@@ -331,14 +428,14 @@ def live_probe(output):
         report.update(session_probe(owned_request, deadline-10))
         save_report(target, report)
     except Exception as exc:
-        report["error"] = {"type": type(exc).__name__, "detail": str(exc)}
+        report["error"] = error_evidence(exc)
     finally:
         report["phase"] = "owned-driver-cleanup"
         errors = []
         if driver is not None and driver.poll() is None:
             try:
                 expected = report.get("driver", {}).get("identity")
-                if expected is not None and identity(driver.pid, deadline) != expected:
+                if expected is not None and identity(driver.pid, deadline, evidence=report["processIdentityEvidence"]) != expected:
                     raise RuntimeError("driver PID/start/argv identity changed; no signal sent")
                 # If initial identity lookup failed, the still-unreaped direct Popen
                 # child cannot have had its PID recycled. Terminate only that handle;
