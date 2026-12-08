@@ -37,3 +37,16 @@
 初次補建說明把本機未取得的V11祖先誤寫為不在遠端，本節更正該推論。針對`48e9e0d`取得的隔離完整鏡像，其main歷史有88個提交，根為`e472e22c89da445cd96056bdf35e93985360bac2`；`cbfa10e`父提交為`8a2c6ac5751e9c4b72d2bb0d02c2611caeb59f54`。這些是本輪該時點的證據，不代表已逐版確認所有早期版本的發布身分或測試完整性。
 
 補正不移動既有tag、不重建發布提交；歷史Release說明同步修正。備份不能只看到bundle verify成功就當可還原，還必須從空倉庫實際驗證歷史物件是否自足。
+
+## v12.7.0～v12.10.0 補建紀錄（2026-12-08）
+
+v12.7.0 至 v12.10.0 合併後未立即建立 tag 與 Release；2026-12-08 由 PM 補建，目標為各版的 prepare 提交（`build-info.json` 寫入該版 `version`／`revision` 的提交）。補建前後由 DEV 核對：各提交的 `build-info.json` 版本、`revision` 與 `source_commit` 一致，`source_commit` 等於該提交的父提交；遠端 tag 的 peeled commit 與下表相同。補建沒有重新製作、重新測試或再次部署舊版，各版驗證範圍以 [CHANGELOG](../CHANGELOG.md) 當時段落為準。
+
+| 版本 | 發布提交 | 父提交（`source_commit`） | Tag | Release |
+|---|---|---|---|---|
+| 12.10.0 | [`c2da4d0`](https://github.com/xdxd-lab/plush_rescue/commit/c2da4d0df729470af91020db2a0f1d375e288199) | `a026494` | [`v12.10.0`](https://github.com/xdxd-lab/plush_rescue/tree/v12.10.0) | [Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.10.0) |
+| 12.9.0 | [`3995402`](https://github.com/xdxd-lab/plush_rescue/commit/39954029176135cd08191f0c1f82c48bba37dc50) | `9456816` | [`v12.9.0`](https://github.com/xdxd-lab/plush_rescue/tree/v12.9.0) | [Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.9.0) |
+| 12.8.0 | [`c4f7b73`](https://github.com/xdxd-lab/plush_rescue/commit/c4f7b7354e1f9eed99999cde293f68342e09054f) | `9570584` | [`v12.8.0`](https://github.com/xdxd-lab/plush_rescue/tree/v12.8.0) | [Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.8.0) |
+| 12.7.0 | [`89ca12e`](https://github.com/xdxd-lab/plush_rescue/commit/89ca12e9885304848c884d8f8349694e334b83af) | `ca56026` | [`v12.7.0`](https://github.com/xdxd-lab/plush_rescue/tree/v12.7.0) | [Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.7.0) |
+
+CHANGELOG 對照表的「發布提交」欄同步改為上述提交，取代先前「以 tag 目標為準」或「見部署紀錄」的暫記。

@@ -61,6 +61,9 @@ const runTrack={bosses:0,evolved:new Set(),aliveBosses:new Map(),nextAlive:new M
 const crowd=createCrowd(THREE,scene,{...LIMITS,rescued:LIMITS.rescued+ALLY_VISUAL.reserve});
 const allyVisuals=createAllyVisuals(THREE,scene),shotVisuals=createShotVisuals(THREE,scene,{onAtlasReady:()=>{renderDirty=true;}});
 const weaponVisuals=createWeaponVisuals(THREE,scene);
+// since v12.11.0: a lost context (GPU reset, driver update, too many tabs) pauses the run
+// instead of letting it continue behind a frozen picture; three.js restores the context.
+canvas.addEventListener('webglcontextlost',()=>{if(game?.status==='running')pause();});
 canvas.addEventListener('webglcontextrestored',()=>{shotVisuals.reloadAtlas();renderDirty=true;});
 const bossVisuals=createBossVisuals(THREE,scene),enemyVisuals=createEnemyVisuals(THREE,scene);
 const ordinaryEnemies=[];
@@ -72,6 +75,11 @@ const fx=createEffects(THREE,scene,LIMITS),cameraDelta=cameraOffset(),cameraTarg
 const names=['鈕扣街坊庭院','荒廢溫室花園','月光遊樂場'];const params=new URLSearchParams(location.search);let debugMap=params.get('map');const mapIndex=()=>{if(debugMap===null)return null;const n=Number(debugMap);if(Number.isInteger(n)&&n>=0&&n<=2)return n;const i=MAPS.findIndex(x=>x.id===debugMap);return i>=0?i:null;};
 // Sound effects (audio.js); unlocked from the first gesture that starts or resumes play.
 const sfx=createAudio({getContextClass:()=>window.AudioContext||window.webkitAudioContext,volume:()=>prefs.volume,muted:()=>prefs.muted});
+// since v12.11.0: any later gesture may revive a context the OS suspended or
+// interrupted mid-run (iOS calls, lock screen); a hidden page releases the device.
+for(const type of ['pointerdown','keydown'])addEventListener(type,()=>sfx.wake(),{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.sleep();});
+addEventListener('pagehide',()=>sfx.sleep());
 function clearWorld(){renderSync.clearWorld();}
 function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),autoEquip:prefs.autoEquip,heroId:prefs.hero});map=buildMap(THREE,scene,game.map);game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});lastStatus='';resetPresentation();hudView.sync(game);if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();}
 function resetPresentation(){
@@ -87,7 +95,8 @@ function trackRun(){
  for(const [id,kind] of runTrack.aliveBosses)if(!next.has(id)){runTrack.bosses++;showNotice(game.bossAllies?(kind==='big'?'大首領':'首領')+`變成小夥伴，陪你戰鬥 ${ALLY.duration} 秒！`:(kind==='big'?'大首領被溫柔救回了！':'首領被溫柔救回了！'),'good',2.4,2);}
  runTrack.nextAlive=runTrack.aliveBosses;runTrack.aliveBosses=next;
 }
-function resize(){renderDirty=true;pausedRender.invalidate();let w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio,prefs.quality==='high'?2:prefs.quality==='balanced'?1.6:1));fitGameCamera(camera,w,h);}
+function resize(){renderDirty=true;pausedRender.invalidate();let w=innerWidth,h=innerHeight;// Ratio first: setPixelRatio re-runs setSize with the old size, so this order resizes the drawing buffer once.
+ renderer.setPixelRatio(Math.min(devicePixelRatio,prefs.quality==='high'?2:prefs.quality==='balanced'?1.6:1));renderer.setSize(w,h,false);fitGameCamera(camera,w,h);}
 function setQuality(v){prefs.quality=v;renderer.shadowMap.enabled=v!=='low';renderer.shadowMap.needsUpdate=true;resize();}
 function clearInput(){inputController.clearInput();}
 function pause(){game.pause();clearInput();syncOverlay();}
@@ -99,7 +108,7 @@ function input(){return inputController.input();}
 function syncStats(){hudView.syncStats({fps,game,calls:renderer.info.render.calls,quality:prefs.quality});}
 function setStatsVisible(value,persist=true){prefs.stats=Boolean(value);hud.stats.hidden=!prefs.stats;if(prefs.stats)syncStats();if(persist)settings.save();}
 function startGame(){shaderWarmup.startedBeforeReady=!shaderWarmup.ready;game.start();}
-function restart(){debugMap=null;reset();startGame();syncOverlay();}
+function restart(){sfx.unlock();debugMap=null;reset();startGame();syncOverlay();}
 function resume(){clearInput();sfx.unlock();game.resume();syncOverlay();}
 const dialogs=createDialogs({document,overlay,dialog,canvas,getGame:()=>game,getLastStatus:()=>lastStatus,setLastStatus:value=>{lastStatus=value;},setRenderDirty:()=>{renderDirty=true;},prefs,settings,choiceTimer,clearInput,hudView,runTrack,storage,heroNames,names,setQuality,sfx,setAutoEquip,touchFx,setStatsVisible,restart,resume});
 function syncOverlay(){dialogs.syncOverlay();}
@@ -159,6 +168,9 @@ function effects(dt){
 }
 const renderSync=createRenderSync({scene,getGame:()=>game,getHero:()=>hero,crowd,weaponVisuals,bossVisuals,enemyVisuals,allyVisuals,shotVisuals,fx,enemies,rescued,bullets,enemyPool,freePool,bulletPool,bulletGeometry,bulletMaterial,bulletGlowMaterial,ordinaryEnemies,camera,cameraTarget,cameraDelta,fill,sun,reduceMotion,getSize:()=>({width:innerWidth,height:innerHeight}),makePlush,positionCameraFill});
 setQuality(prefs.quality);reset();resize();renderBestLine();
+// since v12.11.0: mobile browser bars and rotation can settle after window resize fires.
+globalThis.visualViewport?.addEventListener('resize',()=>{renderDirty=true;resize();});
+addEventListener('orientationchange',()=>requestAnimationFrame(resize));
 // Visual hero cards drive the original #heroSelect value/change interface.
 const heroCards=[$('#heroCardPudding'),$('#heroCardPolar')].filter(Boolean);
 function syncHeroCards(){for(const card of heroCards)card.setAttribute('aria-pressed',String(card.dataset.hero===prefs.hero));}
@@ -168,7 +180,8 @@ $('#heroSelect').onchange=e=>{prefs.hero=e.target.value==='polar'?'polar':'puddi
 for(const card of heroCards)card.onclick=()=>{if(card.dataset.hero===prefs.hero)return;const select=$('#heroSelect');select.value=card.dataset.hero;select.onchange({target:select});};$('#start').onclick=()=>{sfx.unlock();startGame();syncOverlay();};let previous=performance.now();
 function loop(now){
  requestAnimationFrame(loop);
- const realDt=(now-previous)/1000,dt=Math.min(.05,realDt);previous=now;
+ // The first rAF timestamp can precede the load-time performance.now(): never a negative dt.
+ const realDt=Math.max(0,(now-previous)/1000),dt=Math.min(.05,realDt);previous=now;
  if(devicePixelRatio!==renderDpr){renderDpr=devicePixelRatio;resize();}
  let redrawRequested=renderDirty;
  const active=game.status==='running',movement=input();
@@ -196,4 +209,4 @@ function loop(now){
  if(frameTime>.5){fps=Math.round(frames/frameTime);frameTime=0;frames=0;if(prefs.stats)syncStats();}
 }
 requestAnimationFrame(loop);
-window.__PLUSH_QA__={revision:'v12.10.0-rescue-workshop-r1',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};
+window.__PLUSH_QA__={revision:'v12.11.0-commercial-polish-r1',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};

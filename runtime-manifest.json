@@ -1,7 +1,7 @@
 {
-  "version": "12.10.0",
-  "revision": "v12.10.0-rescue-workshop-r1",
-  "source_commit": "a0264942d6fa66764f3b9617fdf14b5711a074e4",
+  "version": "12.11.0",
+  "revision": "v12.11.0-commercial-polish-r1",
+  "source_commit": "7b16a40a2691f45c997252052b1d77a112a22a8d",
   "layout": "Static V12.9.0: sculpted world pickups, rescue field kit UI, lighter engine and effects; collision and game rules unchanged",
   "files": [
     {
@@ -56,8 +56,8 @@
     },
     {
       "path": "audio.js",
-      "bytes": 5057,
-      "sha256": "b60a38c8a6803b6aa6b2ee043f34915ab018da23ace5889d23233ef9131e2d3a"
+      "bytes": 6717,
+      "sha256": "902a236c649ed6a7ab46e554e8e4afcb98cfcb7087e95a6c9c5aed41b04a353f"
     },
     {
       "path": "boss-visuals.js",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 285,
-      "sha256": "133ad356fe60e3c22626028aee3f77eff46c67fd5ee175540574edd3002a434f"
+      "bytes": 300,
+      "sha256": "29c65183526881e3023ce37ecba710769b079ce790ac2a8838905b8cb5789666"
     },
     {
       "path": "camera.js",
@@ -126,18 +126,18 @@
     },
     {
       "path": "index.html",
-      "bytes": 14622,
-      "sha256": "72534740941cb60da615f39d8eccce3cd87df9251038820ef0df8af47ac8d9dc"
+      "bytes": 14624,
+      "sha256": "b2f108e35b325177793653c07d6cbebf8b49b92523f0d6632b3944c86188dfb6"
     },
     {
       "path": "input-controller.js",
-      "bytes": 7295,
-      "sha256": "a039ceb5282213904e366335ac2323b6616ea7e2d4d2519b60dd2f3816a0c02b"
+      "bytes": 7590,
+      "sha256": "0c686e1f180667bfb6a4be39d33fcf9190619e28dc655011aaf0ce8d16571730"
     },
     {
       "path": "keyboard.js",
-      "bytes": 1757,
-      "sha256": "7723f262b8aecf7b40b42c83eca46d2054b9fa4760ae96a9779412850573586d"
+      "bytes": 2302,
+      "sha256": "fca118e57daa7bd6edc9cea91dd4f4bf7675bd63bc7921c1397ce53178aebcf2"
     },
     {
       "path": "lighting.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 19150,
-      "sha256": "6efbf260e41e4576fd4726040d5146fb5a4c99cf029cd5ad4e93ae4d6b3bde50"
+      "bytes": 20308,
+      "sha256": "d4d4d05e9f3ec29aeafd02f9197db64a8ef54996fbaa300416f39d3d40a69dbd"
     },
     {
       "path": "maps.js",
@@ -181,8 +181,8 @@
     },
     {
       "path": "render-sync.js",
-      "bytes": 3744,
-      "sha256": "acd16e1e1a002dbfb2cfec6dba0277aa5c087138c3913732e54f85f9cc39589b"
+      "bytes": 4044,
+      "sha256": "17bc90f641330143c42dea3794f94754db3dfba2845e0fcd7d1e38a8a1b1e4b6"
     },
     {
       "path": "settings-store.js",

@@ -8,10 +8,11 @@
 
 | 版本 | `revision` | 發布提交 | `source_commit`（基礎） | 建議 tag |
 |---|---|---|---|---|
-| 12.10.0 | `v12.10.0-rescue-workshop-r1` | 見 GitHub Pages 部署紀錄 | `a0264942` | `v12.10.0` |
-| 12.9.0 | `v12.9.0-loot-field-kit-r1` | 以 `v12.9.0` 的 tag 目標為準 | `9456816d` | `v12.9.0` |
-| 12.8.0 | `v12.8.0-garden-props-r1` | 以 `v12.8.0` 的 tag 目標為準 | `95705845` | `v12.8.0` |
-| 12.7.0 | `v12.7.0-event-audio-r1` | 以 `v12.7.0` 的 tag 目標為準 | `ca560266` | `v12.7.0` |
+| 12.11.0 | `v12.11.0-commercial-polish-r1` | 見 `v12.11.0` 的 tag 目標 | `7b16a40a` | `v12.11.0` |
+| 12.10.0 | `v12.10.0-rescue-workshop-r1` | `c2da4d0` | `a0264942` | [`v12.10.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.10.0) |
+| 12.9.0 | `v12.9.0-loot-field-kit-r1` | `3995402` | `9456816d` | [`v12.9.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.9.0) |
+| 12.8.0 | `v12.8.0-garden-props-r1` | `c4f7b73` | `95705845` | [`v12.8.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.8.0) |
+| 12.7.0 | `v12.7.0-event-audio-r1` | `89ca12e` | `ca560266` | [`v12.7.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.7.0) |
 | 12.6.2 | `v12.6.2-paused-render-r1` | `3213067b` | `bd79118` | [`v12.6.2`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.6.2) |
 | 12.6.1 | `v12.6.1-webgl-recovery-r1` | `5482305` | `1572971` | `v12.6.1` |
 | 12.6.0 | `v12.6.0-atlas-flash-r1` | `c8bb435` | `9a3431c` | `v12.6.0` |
@@ -33,6 +34,16 @@
 | 11.0.0 | `v11-boss-rescue-r1` | `cbfa10e` | `8a2c6ac`（更早祖先） | `v11.0.0` |
 
 發布提交之後只改文件或 `qa/`、沒有改執行檔的提交（例如 `4d097de`、`84363c8`、`ef9d208`）不另立版本。
+
+## V12.11.0：商業化穩定度打磨
+
+- **音效恢復：**遊戲中遇到來電、鎖屏或其他分頁搶走音訊，聲音裝置被系統暫停（`suspended`）或中斷（`interrupted`）後，下一個遊戲事件或點按會自動嘗試恢復，不必再暫停／繼續；被瀏覽器關閉的音訊裝置會在下次解鎖時重建。頁面隱藏或離開時淡出並暫停音訊裝置，減少手機耗電；主音量後加一道僅在多聲重疊時作用的保護限幅。重新開始與開始、繼續一樣會解鎖音效。
+- **畫面與 WebGL：**WebGL 畫面遺失（GPU 重置、驅動更新、分頁過多）時暫停進行中的一局，不再在凍結畫面後繼續；行動瀏覽器網址列收放、旋轉後依 `visualViewport` 重新配置畫面；調整大小時先設定像素比再設定尺寸，繪圖緩衝只重配一次。
+- **輸入：**按住 Esc、F3 或 1～4 不再因系統連發反覆暫停／繼續、閃爍效能資訊或連選下一個升級；在對話框按鈕上按住 Enter 不會連點穿過下一個對話框。網址列收放等調整大小不再放掉按住中的搖桿；旋轉仍清除輸入。
+- **數值與效能：**主迴圈第一幀不再可能得到負的時間差；`Game.step` 本來已夾住 dt，模擬簽章不變。畫面同步改用遍歷標記取代每次呼叫建立的 id 集合（Node 微基準，114 個實體 × 3 次／幀：6.11 → 2.79 µs／幀，20,000 幀的 scavenge 566 → 440）；這是 Node 微基準，不是瀏覽器 frame time。
+- **已評估、不需要：**多執行緒。先前量測模擬步進約 0.1～0.2 ms／幀，不是主執行緒熱點；GitHub Pages 無法設定 COOP／COEP，不使用 SharedArrayBuffer，因此未加 Worker。各畫質共用的 2048 陰影貼圖、HUD 每幀字串配置也已評估，因缺實機量測或收益小，留待後續。
+- **驗證：**Node 276 項、DOM 模擬、匯出檢查通過；Chromium／SwiftShader `qa/browser-chrome.mjs --dialogs` 在 `3ba74c7` 68 項通過，候選版重跑結果見 PR3 交付紀錄。未驗證：實體手機、Safari（含 iOS 音訊中斷恢復）、Firefox、真實 GPU 的 frame time 改前／改後量測。
+- 同步補記 v12.7.0～v12.10.0 的發布提交與 2026-12-08 tag／Release 補建紀錄，見[歷史發布紀錄](docs/releases-history.md)。
 
 ## V12.10.0：救援工坊掉落物造型
 

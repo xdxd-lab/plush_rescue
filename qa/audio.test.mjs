@@ -90,3 +90,27 @@ test('failed construction and unknown/inherited event names are silent',async()=
  const syncResume=setup({volume:1,resume:'throw'});assert.equal(await syncResume.audio.unlock(),false);
  const missing=setup({volume:1});await missing.audio.unlock();assert.equal(missing.audio.play('constructor'),false);assert.equal(missing.audio.play('toString'),false);assert.equal(missing.audio.play('hit'),false);assert.equal(missing.audio.play('ally-rescue'),false);assert.equal(missing.audio.state.voices,0);
 });
+
+test('since v12.11.0: an interrupted context is revived by the next active event or gesture, throttled',async()=>{
+ const{audio,log}=setup();await audio.unlock();log.events.length=0;
+ log.context.state='interrupted';assert.equal(audio.play('hurt'),false,'no voice while interrupted');
+ assert.equal(log.events.filter(e=>e==='resume').length,1,'one resume attempt');assert.equal(log.context.state,'running');
+ log.context.state='suspended';audio.wake();assert.equal(log.events.filter(e=>e==='resume').length,1,'second attempt within 500 ms is throttled');
+ audio.setActive(false);const before=log.events.length;audio.wake();assert.equal(log.events.length,before,'paused audio never resumes the device');
+});
+
+test('since v12.11.0: sleep fades voices and suspends; a closed context is rebuilt at unlock',async()=>{
+ const{audio,log}=setup();await audio.unlock();assert.equal(audio.play('rescue'),true);
+ log.context.suspend=function(){log.events.push('suspend');this.state='suspended';return Promise.resolve();};
+ audio.sleep();assert.ok(log.events.includes('suspend'));assert.ok(log.events.some(e=>Array.isArray(e)&&e[0]==='stop'));
+ const first=log.context;first.state='closed';assert.equal(await audio.unlock(),true);
+ assert.notEqual(log.context,first,'a new context replaces the closed one');assert.equal(audio.state.voices,0,'voices of the closed context are released');
+ assert.equal(log.events.filter(e=>e==='new').length,2);assert.equal(audio.play('hurt'),true);
+});
+
+test('since v12.11.0: master routes through a limiter when the context offers one',async()=>{
+ const log={events:[],oscillators:[],gains:[],clock:{now:2}},links=[];
+ const Base=fakeAudio(log);class WithLimiter extends Base{createDynamicsCompressor(){const p=()=>({value:0});const c={threshold:p(),knee:p(),ratio:p(),attack:p(),release:p(),connect:t=>links.push(['limiter',t])};log.limiter=c;return c;}createGain(){const g=super.createGain();g.connect=t=>links.push(['gain',t]);return g;}}
+ const audio=createAudio({getContextClass:()=>WithLimiter,volume:()=>.5});assert.equal(await audio.unlock(),true);
+ assert.deepEqual(links.slice(0,2),[['gain',log.limiter],['limiter',log.context.destination]]);assert.equal(log.limiter.threshold.value,-10);assert.equal(log.limiter.ratio.value,8);
+});
