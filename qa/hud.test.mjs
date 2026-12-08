@@ -41,3 +41,30 @@ test('hurt and rescue feedback last .5 s and .32 s; a dialog clears the hurt fla
  h.tick(.25);assert.ok(vignette.classList.set.has('hurt'));assert.ok(!rescues.classList.set.has('bump'));
  h.clearHurt();assert.ok(!vignette.classList.set.has('hurt'));
 });
+
+test('sync formats only on input changes, yet the DOM always matches a fresh HUD synced once',async()=>{
+ const {Game}=await import('../core.js');
+ function seeded(s){return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0)>>>0)/4294967296;}
+ // A fake page keeping each node's final text, properties, attributes, styles and classes.
+ function statePage(){
+  const nodes=new Map();
+  const node=()=>{const st={};const el={style:{setProperty(k,v){st['style:'+k]=v;}},classList:{toggle(c,on){st['class:'+c]=on;}},setAttribute(k,v){st['attr:'+k]=v;},st};
+   for(const k of ['textContent','className','innerHTML','hidden','title','disabled'])Object.defineProperty(el,k,{set(v){st[k]=v;},get(){return st[k];}});return el;};
+  return {nodes,doc:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,node());return nodes.get(s);},querySelectorAll:()=>[]}};
+ }
+ // A hidden boss panel or two-handed bar keeps its last text by design; compare it only while shown.
+ const inside={'#bossPanel':['#bossName','#bossHp','#bossFill'],'#twoHandedBar':['#twoHandedName']};
+ const hiddenInside=page=>Object.entries(inside).flatMap(([box,ids])=>page.nodes.get(box).st.hidden?ids:[]);
+ const snapshot=page=>{const skip=hiddenInside(page);return Object.fromEntries([...page.nodes].filter(([k])=>!skip.includes(k)).map(([k,el])=>[k,el.st]));};
+ const live=statePage(),h=createHud({doc:live.doc,heroNames:{pudding:'布丁狗',polar:'北極熊'}});
+ let g=new Game({random:seeded(23),map:2,heroId:'pudding'});g.start();let checks=0;
+ for(let frame=0;frame<24000;frame++){
+  if(frame===12000){g=new Game({random:seeded(24),map:0,heroId:'polar'});g.start();}
+  if(g.status==='upgrade')g.upgrade(g.upgradeChoices[frame%g.upgradeChoices.length]);
+  else if(g.status==='pickup')g.resolvePickup(frame%3!==0);
+  else if(g.status==='running'){g.invuln=1;g.step(1/60,{x:Math.sin(frame/200),z:Math.cos(frame/170)});if(frame%900===450&&g.twoHandedWeapon)g.toggleTwoHanded();}
+  h.sync(g);
+  if(frame%400===399){const fresh=statePage();createHud({doc:fresh.doc,heroNames:{pudding:'布丁狗',polar:'北極熊'}}).sync(g);assert.deepEqual(snapshot(live),snapshot(fresh),'frame '+frame);checks++;}
+ }
+ assert.equal(checks,60);
+});
