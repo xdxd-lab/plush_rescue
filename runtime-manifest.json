@@ -1,7 +1,7 @@
 {
-  "version": "12.11.0",
-  "revision": "v12.11.0-commercial-polish-r1",
-  "source_commit": "7b16a40a2691f45c997252052b1d77a112a22a8d",
+  "version": "12.12.0",
+  "revision": "v12.12.0-render-hud-polish-r1",
+  "source_commit": "775cd24e25a0fe50a41d44bb3a66afbeeec0ff9f",
   "layout": "Static V12.9.0: sculpted world pickups, rescue field kit UI, lighter engine and effects; collision and game rules unchanged",
   "files": [
     {
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 300,
-      "sha256": "29c65183526881e3023ce37ecba710769b079ce790ac2a8838905b8cb5789666"
+      "bytes": 302,
+      "sha256": "2cc7ac36c2d0c2454ebe8eda9b2bb8f2eb0f8aa078f182c550bae6f475f98a85"
     },
     {
       "path": "camera.js",
@@ -127,7 +127,7 @@
     {
       "path": "index.html",
       "bytes": 14624,
-      "sha256": "b2f108e35b325177793653c07d6cbebf8b49b92523f0d6632b3944c86188dfb6"
+      "sha256": "076d91f4a28a4c9da0c48e2afbb73d3924098482c5c89ec26dff5f7113f0229e"
     },
     {
       "path": "input-controller.js",
@@ -162,7 +162,7 @@
     {
       "path": "main.js",
       "bytes": 21122,
-      "sha256": "810a1f391b09e4a905007fd6b31083c0a515568c746d956019654f06ff6e80ed"
+      "sha256": "62205b6d90add7d2000ef2b23e948f295101f38f755dbee2146e5d65ee1c023f"
     },
     {
       "path": "maps.js",
