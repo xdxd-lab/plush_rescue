@@ -8,10 +8,10 @@
 
 | 版本 | `revision` | 發布提交 | `source_commit`（基礎） | 建議 tag |
 |---|---|---|---|---|
-| 12.10.0 | `v12.10.0-rescue-workshop-r1` | 見 GitHub Pages 部署紀錄 | `a0264942` | `v12.10.0` |
-| 12.9.0 | `v12.9.0-loot-field-kit-r1` | 以 `v12.9.0` 的 tag 目標為準 | `9456816d` | `v12.9.0` |
-| 12.8.0 | `v12.8.0-garden-props-r1` | 以 `v12.8.0` 的 tag 目標為準 | `95705845` | `v12.8.0` |
-| 12.7.0 | `v12.7.0-event-audio-r1` | 以 `v12.7.0` 的 tag 目標為準 | `ca560266` | `v12.7.0` |
+| 12.10.0 | `v12.10.0-rescue-workshop-r1` | `c2da4d0` | `a0264942` | [`v12.10.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.10.0) |
+| 12.9.0 | `v12.9.0-loot-field-kit-r1` | `3995402` | `9456816d` | [`v12.9.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.9.0) |
+| 12.8.0 | `v12.8.0-garden-props-r1` | `c4f7b73` | `95705845` | [`v12.8.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.8.0) |
+| 12.7.0 | `v12.7.0-event-audio-r1` | `89ca12e` | `ca560266` | [`v12.7.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.7.0) |
 | 12.6.2 | `v12.6.2-paused-render-r1` | `3213067b` | `bd79118` | [`v12.6.2`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.6.2) |
 | 12.6.1 | `v12.6.1-webgl-recovery-r1` | `5482305` | `1572971` | `v12.6.1` |
 | 12.6.0 | `v12.6.0-atlas-flash-r1` | `c8bb435` | `9a3431c` | `v12.6.0` |
