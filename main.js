@@ -73,8 +73,16 @@ const touchFx=createTouchVisuals($('#touchFx'),{doc:document});touchFx.setEnable
 const bulletGeometry=new THREE.SphereGeometry(1,12,8),bulletMaterial=new THREE.MeshBasicMaterial({color:'#d8fcff'}),bulletGlowMaterial=new THREE.MeshBasicMaterial({color:'#63e3ff',transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending});
 const fx=createEffects(THREE,scene,LIMITS),cameraDelta=cameraOffset(),cameraTarget=new THREE.Vector3();
 const names=['鈕扣街坊庭院','荒廢溫室花園','月光遊樂場'];const params=new URLSearchParams(location.search);let debugMap=params.get('map');const mapIndex=()=>{if(debugMap===null)return null;const n=Number(debugMap);if(Number.isInteger(n)&&n>=0&&n<=2)return n;const i=MAPS.findIndex(x=>x.id===debugMap);return i>=0?i:null;};
-// Sound effects (audio.js); unlocked from the first gesture that starts or resumes play.
-const sfx=createAudio({getContextClass:()=>window.AudioContext||window.webkitAudioContext,volume:()=>prefs.volume,muted:()=>prefs.muted});
+// Sound effects and background music (audio.js, music.js); unlocked from the first gesture that starts or resumes play.
+const sfx=createAudio({getContextClass:()=>window.AudioContext||window.webkitAudioContext,volume:()=>prefs.volume,muted:()=>prefs.muted,musicVolume:()=>prefs.musicVolume});
+// since v12.12.0: the boss track plays while any boss is on the field; a run in a menu
+// (pause, level-up, pickup) keeps its track at a lower level; the title and results are silent.
+const MUSIC_STATUSES=new Set(['running','paused','pickup','upgrade']);
+function musicSong(game){
+ if(!MUSIC_STATUSES.has(game.status))return null;
+ for(const enemy of game.enemies)if(enemy.boss)return 'boss';
+ return 'main';
+}
 // since v12.11.0: any later gesture may revive a context the OS suspended or
 // interrupted mid-run (iOS calls, lock screen); a hidden page releases the device.
 for(const type of ['pointerdown','keydown'])addEventListener(type,()=>sfx.wake(),{capture:true,passive:true});
@@ -205,6 +213,7 @@ function loop(now){
  resolveHover(realDt);
  updateCamera();
  sfx.setActive(game.status==='running'&&!document.hidden);
+ sfx.updateMusic(musicSong(game),game.status==='running'?'full':'low',game);
  if(active)effects(dt);else{fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);}
  redrawRequested=redrawRequested||renderDirty;
  if(active||renderDirty){syncModels();hudView.sync(game);renderDirty=false;}

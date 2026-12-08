@@ -35,7 +35,7 @@
 | Q5 | P2 | 可讀性、遮擋與減少動態效果 | 桌面限定驗證完成／v12.5.1，遮擋與真機限制見 QA 紀錄 | [#8](https://github.com/xdxd-lab/plush_rescue/issues/8) |
 | Q6 | P2 | 真人平衡與長局測試 | 可重現 core-only 長局基準與試玩表已備妥；真人驗收未完成 | [#9](https://github.com/xdxd-lab/plush_rescue/issues/9) |
 | V2 | P2 | 粒子與特效素材整合 | 首階段命中 star_09 試點完成／v12.6.0；其餘 17 格未接入 | [#10](https://github.com/xdxd-lab/plush_rescue/issues/10) |
-| V3 | P3 | 背景音樂與音效 | 候選待決定 | [#11](https://github.com/xdxd-lab/plush_rescue/issues/11) |
+| V3 | P3 | 背景音樂與音效 | 即時合成一般曲與首領曲、音樂音量獨立／v12.12.0 候選；聽感待使用者試聽驗收，實機未驗 | [#11](https://github.com/xdxd-lab/plush_rescue/issues/11) |
 | V4 | P2 | WebGL 啟動失敗復原 | 首次建構失敗之重試／指引與四尺寸真瀏覽器驗證完成／v12.6.1 | [#12](https://github.com/xdxd-lab/plush_rescue/issues/12) |
 | S2 | P1（商用前） | 專案 LICENSE 與商用 IP 策略 | 2026-12-09 加入保留所有權利的 LICENSE，不授權他人使用；第三方元件各依原授權。角色與品牌權利待釐清，商用 IP 策略未定 | [#13](https://github.com/xdxd-lab/plush_rescue/issues/13) |
 | S3 | P2 | 品牌原圖與衍生流程保全 | 原圖核對與限定同機副本完成；逐位元重製未驗、離機另由 R1／R2 追蹤 | [#14](https://github.com/xdxd-lab/plush_rescue/issues/14) |

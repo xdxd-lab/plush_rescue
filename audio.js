@@ -1,5 +1,8 @@
-// Event-only synthesized audio. No files, background music or game-state writes.
-// Values are prototype choices: audible balance still requires independent listening.
+// Synthesized audio: event sounds plus, since v12.12.0, background music (music.js).
+// No audio files and no game-state writes. Sound effects and music have separate
+// volumes on separate buses; "mute all" silences both. Values are prototype choices:
+// audible balance still requires independent listening.
+import {createMusic} from './music.js';
 export const AUDIO_EVENTS=Object.freeze({
  hurt:{priority:0,cooldown:.12,type:'triangle',from:120,to:65,level:.12},
  boss:{priority:0,cooldown:.8,type:'triangle',from:220,to:330,level:.10},
@@ -10,12 +13,22 @@ export const AUDIO_EVENTS=Object.freeze({
  explosion:{priority:2,cooldown:.25,type:'triangle',from:180,to:75,level:.06}
 });
 const MAX_VOICES=4,LOWER_VOICES=3;
-export function createAudio({getContextClass,volume,muted=()=>false}){
- let context,master,masterLevel=null,active=true,lastError=null,lastWake=-Infinity;
+// Music sits under the cues: at 100 % music volume its bus gain is MUSIC_MIX.
+export const MUSIC_MIX=.6;
+// Cues the music ducks under.
+const DUCK_EVENTS=new Set(['hurt','boss']);
+export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=()=>0}){
+ let context,master,masterLevel=null,musicBus=null,musicLevelNow=null,music=null,musicSong=null,musicMode='full',musicRun,active=true,lastError=null,lastWake=-Infinity;
  const voices=new Set(),lastPlayed=new Map();
  const counts={played:0,dropped:0,errors:0};
  function fail(error){lastError=String(error?.message||error);counts.errors++;}
  function level(){const v=volume();return muted()||!Number.isFinite(v)?0:Math.min(1,Math.max(0,v));}
+ function musicLevel(){const v=musicVolume();return muted()||!Number.isFinite(v)?0:Math.min(1,Math.max(0,v))*MUSIC_MIX;}
+ function rampTo(param,value,t){
+  if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(t);
+  else{param.cancelScheduledValues(t);param.setValueAtTime(param.value,t);}
+  param.linearRampToValueAtTime(value,t+.01);
+ }
  function release(voice){voices.delete(voice);try{voice.oscillator.disconnect();}catch{}try{voice.gain.disconnect();}catch{}}
  function stopAll(){
   for(const voice of voices){
@@ -35,41 +48,45 @@ export function createAudio({getContextClass,volume,muted=()=>false}){
    const value=level();
    if(master&&value!==masterLevel){
     const t=context.currentTime;
-    if(masterLevel===null)master.gain.setValueAtTime(value,t);
-    else{
-     if(typeof master.gain.cancelAndHoldAtTime==='function')master.gain.cancelAndHoldAtTime(t);
-     else{master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);}
-     master.gain.linearRampToValueAtTime(value,t+.01);
-    }
+    if(masterLevel===null)master.gain.setValueAtTime(value,t);else rampTo(master.gain,value,t);
     masterLevel=value;
    }
    if(value===0)stopAll();
-  }catch(error){fail(error);stopAll();}
+   const musicValue=musicLevel();
+   if(musicBus&&musicValue!==musicLevelNow){
+    const t=context.currentTime;
+    if(musicLevelNow===null)musicBus.gain.setValueAtTime(musicValue,t);else rampTo(musicBus.gain,musicValue,t);
+    musicLevelNow=musicValue;
+   }
+   if(musicValue===0)music?.halt();
+  }catch(error){fail(error);stopAll();music?.halt();}
  }
  // A context the browser closed (iOS can reclaim one) never runs again: drop it and
  // build a fresh one at the next unlock instead of staying silent for the session.
  function discardClosed(){
   if(context?.state!=='closed')return;
   for(const voice of voices)release(voice);
-  context=null;master=null;masterLevel=null;lastPlayed.clear();
+  try{music?.dispose();}catch{}
+  context=null;master=null;masterLevel=null;musicBus=null;musicLevelNow=null;music=null;lastPlayed.clear();
  }
  // since v12.11.0: recover from a suspended or interrupted state (iOS calls, lock screen,
  // another tab taking audio) without waiting for the next pause/resume. Throttled to
  // one attempt per 500 ms of wall time; a rejected resume only records the error.
  function wake(){
-  if(!context||context.state==='running'||context.state==='closed'||!active||level()===0)return;
+  if(!context||context.state==='running'||context.state==='closed'||!wanted())return;
   const now=Date.now();if(now-lastWake<500)return;lastWake=now;
   try{Promise.resolve(context.resume()).catch(fail);}catch(error){fail(error);}
  }
  // since v12.11.0: a hidden page releases the audio device (battery, iOS audio session).
+ function wanted(){return (active&&level()>0)||(musicSong!==null&&musicLevel()>0);}
  function sleep(){
-  stopAll();
+  stopAll();music?.halt();
   try{if(context?.state==='running'&&typeof context.suspend==='function')Promise.resolve(context.suspend()).catch(fail);}catch(error){fail(error);}
  }
  function unlock(){
   try{
    discardClosed();
-   if(level()===0){syncSettings();return Promise.resolve(false);}
+   if(level()===0&&musicLevel()===0){syncSettings();return Promise.resolve(false);}
    if(!context){const Context=getContextClass();if(typeof Context!=='function')return Promise.resolve(false);context=new Context();}
    if(!master){
     master=context.createGain();
@@ -78,7 +95,9 @@ export function createAudio({getContextClass,volume,muted=()=>false}){
      const limiter=context.createDynamicsCompressor();
      for(const [key,value] of [['threshold',-10],['knee',6],['ratio',8],['attack',.002],['release',.12]])if(limiter[key])limiter[key].value=value;
      master.connect(limiter);limiter.connect(context.destination);
-    }else master.connect(context.destination);
+     musicBus=context.createGain();musicBus.connect(limiter);
+    }else{master.connect(context.destination);musicBus=context.createGain();musicBus.connect(context.destination);}
+    music=createMusic({context,output:musicBus});
    }
    syncSettings();
    return Promise.resolve(context.resume()).then(()=>context.state==='running',error=>{fail(error);return false;});
@@ -89,6 +108,7 @@ export function createAudio({getContextClass,volume,muted=()=>false}){
   const spec=Object.hasOwn(AUDIO_EVENTS,kind)?AUDIO_EVENTS[kind]:null;
   try{
    if(!spec||!active||!context||!master||context.state!=='running'||level()===0){if(spec)wake();counts.dropped++;return false;}
+   if(DUCK_EVENTS.has(kind))try{music?.duck();}catch(error){fail(error);}
    const now=context.currentTime;
    if(now-(lastPlayed.get(kind)??-Infinity)<spec.cooldown||voices.size>=MAX_VOICES||
       (spec.priority>0&&[...voices].filter(v=>v.priority>0).length>=LOWER_VOICES)){counts.dropped++;return false;}
@@ -117,8 +137,22 @@ export function createAudio({getContextClass,volume,muted=()=>false}){
   kinds.sort((a,b)=>AUDIO_EVENTS[a].priority-AUDIO_EVENTS[b].priority||a.localeCompare(b));
   let started=0;for(const kind of kinds){if(started===MAX_VOICES)break;if(play(kind))started++;}return started;
  }
- return {play,playEvents,unlock,setActive,syncSettings,stopAll,wake,sleep,
+ // Each frame: which track should sound (null, 'main', 'boss'), at 'full' or 'low' level.
+ // A new `run` value (the game object) restarts the track from its first bar.
+ function updateMusic(song,mode='full',run){
+  const next=song??null,restart=next!==null&&run!==undefined&&musicRun!==undefined&&run!==musicRun;
+  musicSong=next;musicMode=mode;if(run!==undefined)musicRun=run;
+  if(!music)return;
+  try{
+   if(musicLevel()===0){music.halt();music.update(null,mode);return;}
+   if(restart)music.restart(next);
+   music.update(next,mode);
+   if(next)wake();
+  }catch(error){fail(error);try{music.halt();}catch{}}
+ }
+ return {play,playEvents,unlock,setActive,syncSettings,stopAll,wake,sleep,updateMusic,
   get unlocked(){return Boolean(context);},
-  get state(){return {context:context?.state??'unavailable',active,voices:voices.size,muted:Boolean(muted()),volume:volume(),...counts,lastError};}
+  get state(){return {context:context?.state??'unavailable',active,voices:voices.size,muted:Boolean(muted()),volume:volume(),musicVolume:musicVolume(),...counts,lastError};},
+  get music(){return {wanted:musicSong,mode:musicMode,level:musicLevelNow??0,...(music?.state??{song:null,decks:0,voices:0})};}
  };
 }
