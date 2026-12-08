@@ -2,7 +2,7 @@
 
 ## 目的與界線
 
-此 QA harness 用固定亂數與固定 50 ms timestep 重複執行 `core.js` 的 `Game.step`，記錄可重現的長局指標。它提供核心模擬基準，不是遊戲平衡驗收，也不代替完整瀏覽器、3D 地圖碰撞或真人遊玩。測試開始時固定在 `test/longrun-q6` 基準分支；更換核心版本時，另開結果檔並記錄對應 commit，不覆寫舊結果。
+此 QA harness 用固定亂數與固定 50 ms timestep 重複執行 `core.js` 的 `Game.step`，記錄可重現的長局指標。它提供核心模擬基準，不是遊戲平衡驗收，也不代替完整瀏覽器、3D 地圖碰撞或真人遊玩。測試開始時固定在 `test/longrun-q6` 基準分支（head `644c32a`；該分支已刪除，請以此 SHA 核對）；更換核心版本時，另開結果檔並記錄對應 commit，不覆寫舊結果。
 
 `Game` 只接收地圖索引，實際地圖碰撞圓由 `maps.js` 的 Three.js `buildMap` 動態建立。本測試刻意不初始化 Three.js，因此記錄的是三個 map index 的 core-only case，並沒有地圖幾何、碰撞圓或視覺內容。瀏覽器或真人結果需另行記錄。
 

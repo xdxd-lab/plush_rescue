@@ -1,6 +1,6 @@
 # V3-A1 audio prototype offline validation
 
-Date: 2026-11-12. Branch: `feat/v3-audio-a-20261112`. This note records QA-only validation against the approved A prototype design. It does not claim audible quality or browser playback acceptance.
+Date: 2026-11-12. Branch: `feat/v3-audio-a-20261112` (since deleted; the audio work landed on `main` in `b318f11`). This note records QA-only validation against the approved A prototype design. It does not claim audible quality or browser playback acceptance.
 
 ## Full offline Node suite
 

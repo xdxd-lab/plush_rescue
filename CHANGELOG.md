@@ -42,7 +42,7 @@
 - **輸入：**按住 Esc、F3 或 1～4 不再因系統連發反覆暫停／繼續、閃爍效能資訊或連選下一個升級；在對話框按鈕上按住 Enter 不會連點穿過下一個對話框。網址列收放等調整大小不再放掉按住中的搖桿；旋轉仍清除輸入。
 - **數值與效能：**主迴圈第一幀不再可能得到負的時間差；`Game.step` 本來已夾住 dt，模擬簽章不變。畫面同步改用遍歷標記取代每次呼叫建立的 id 集合（Node 微基準，114 個實體 × 3 次／幀：6.11 → 2.79 µs／幀，20,000 幀的 scavenge 566 → 440）；這是 Node 微基準，不是瀏覽器 frame time。
 - **已評估、不需要：**多執行緒。先前量測模擬步進約 0.1～0.2 ms／幀，不是主執行緒熱點；GitHub Pages 無法設定 COOP／COEP，不使用 SharedArrayBuffer，因此未加 Worker。各畫質共用的 2048 陰影貼圖、HUD 每幀字串配置也已評估，因缺實機量測或收益小，留待後續。
-- **驗證：**Node 276 項、DOM 模擬、匯出檢查通過；Chromium／SwiftShader `qa/browser-chrome.mjs --dialogs` 在 `3ba74c7` 68 項通過，候選版重跑結果見 PR3 交付紀錄。未驗證：實體手機、Safari（含 iOS 音訊中斷恢復）、Firefox、真實 GPU 的 frame time 改前／改後量測。
+- **驗證：**Node 276 項、DOM 模擬、匯出檢查通過；Chromium／SwiftShader `qa/browser-chrome.mjs --dialogs` 在 `3ba74c7` 68 項通過；候選版 `ed38808` 以同一腳本重跑 1280×720、390×844、360×640、844×390 四種視窗，68 項通過、0 失敗、0 未執行，console 無錯誤（SwiftShader）。未驗證：實體手機、Safari（含 iOS 音訊中斷恢復）、Firefox、真實 GPU 的 frame time 改前／改後量測。
 - 同步補記 v12.7.0～v12.10.0 的發布提交與 2026-12-08 tag／Release 補建紀錄，見[歷史發布紀錄](docs/releases-history.md)。
 
 ## V12.10.0：救援工坊掉落物造型

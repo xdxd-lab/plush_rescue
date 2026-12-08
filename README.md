@@ -2,7 +2,7 @@
 
 **立即遊玩：**[GitHub Pages](https://xdxd-lab.github.io/plush_rescue/)
 
-# 布偶救援隊 · Plush Rescue V12.10.0
+# 布偶救援隊 · Plush Rescue V12.11.0
 
 這是一款可直接在瀏覽器遊玩的單人生存救援遊戲，不需要下載或安裝。GitHub Pages 版本是免建置的靜態網站；`index.html`、遊戲模組與素材都放在本儲存庫根目錄。執行遊戲不需要 CDN、`npm install` 或後端服務。
 
@@ -85,11 +85,13 @@ node qa/ui-smoke.mjs
 
 ## 版本紀錄
 
-**本版 12.10.0（`v12.10.0-rescue-workshop-r1`）：**以布偶的布料、針腳與鈕扣為主題，重新設計八款地上武器與八種技能獎勵。只更新掉落造型；拾取、持握外觀與戰鬥數值不變。見 [12.10.0 變更紀錄](CHANGELOG.md#v12100救援工坊掉落物造型)。
+**本版 12.11.0（`v12.11.0-commercial-polish-r1`）：**來電、鎖屏或其他分頁搶走音訊後，下一次遊戲事件或點按會自動恢復聲音；頁面隱藏時暫停音訊裝置。WebGL 畫面遺失時暫停進行中的一局；行動瀏覽器網址列收放或旋轉後重新配置畫面。按住 Esc、F3、1～4 或對話框上的 Enter 不再因系統連發重複觸發。玩法與模擬結果不變。見 [12.11.0 變更紀錄](CHANGELOG.md#v12110商業化穩定度打磨)，正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.11.0) 與部署紀錄為準；實體手機、Safari 與 Firefox 未驗證。
 
-**上一版 12.9.0（`v12.9.0-loot-field-kit-r1`）：**重製掉落的 8 種武器和 8 種獎品，提高模型與字樣細節；重新整理按鈕、操作說明與暫停設定，減少首次載入的引擎與特效素材大小。保留原拾取與戰鬥規則。見 [12.9.0 變更紀錄](CHANGELOG.md#v1290掉落物重製與救援工具箱)與[程式與目錄導覽](docs/architecture.md)。
+**上一版 12.10.0（`v12.10.0-rescue-workshop-r1`）：**以布偶的布料、針腳與鈕扣為主題，重新設計八款地上武器與八種技能獎勵。只更新掉落造型；拾取、持握外觀與戰鬥數值不變。見 [12.10.0 變更紀錄](CHANGELOG.md#v12100救援工坊掉落物造型)。
 
-**前版 12.8.0（`v12.8.0-garden-props-r1`）：**三張地圖換上新的路燈，荒廢溫室花園的兩處工作台各換上一盆植物，月光遊樂場加上草莓奶油螺旋糖及遠景熱氣球。只更新擺設，保留場景邊界、六個原有障礙、出生點、玩法和音效。素材已轉成遊戲內建網格，不用連線下載。見 [12.8.0 變更紀錄](CHANGELOG.md#v12803dgarden-場景擺設)與[素材來源](docs/garden-props.md)；正式交付以 GitHub Release 與部署紀錄為準。
+**前版 12.9.0（`v12.9.0-loot-field-kit-r1`）：**重製掉落的 8 種武器和 8 種獎品，提高模型與字樣細節；重新整理按鈕、操作說明與暫停設定，減少首次載入的引擎與特效素材大小。保留原拾取與戰鬥規則。見 [12.9.0 變更紀錄](CHANGELOG.md#v1290掉落物重製與救援工具箱)與[程式與目錄導覽](docs/architecture.md)。
+
+**更早的 12.8.0（`v12.8.0-garden-props-r1`）：**三張地圖換上新的路燈，荒廢溫室花園的兩處工作台各換上一盆植物，月光遊樂場加上草莓奶油螺旋糖及遠景熱氣球。只更新擺設，保留場景邊界、六個原有障礙、出生點、玩法和音效。素材已轉成遊戲內建網格，不用連線下載。見 [12.8.0 變更紀錄](CHANGELOG.md#v12803dgarden-場景擺設)與[素材來源](docs/garden-props.md)；正式交付以 GitHub Release 與部署紀錄為準。
 
 更早的 **12.7.0（`v12.7.0-event-audio-r1`）**：受傷、首領出現、衝刺、救援、技能、射擊與爆炸改為短促的即時合成音效，不加入背景音樂或需下載的音檔。在暫停設定中，可分別調整「音效音量」和「全部靜音」；靜音會保留音量，解除後不用重調。玩法不變。建置與測試範圍見 [12.7.0 變更紀錄](CHANGELOG.md#v1270事件音效與獨立靜音)，正式交付以對應的 GitHub Release 與部署紀錄為準。
 
@@ -97,6 +99,6 @@ node qa/ui-smoke.mjs
 
 ## 素材與後續修改
 
-`runtime-manifest.json` 記錄目前每個遊戲執行檔的大小與 SHA-256 雜湊。內附的 Three.js 授權條款位於 `vendor/THREE-LICENSE.txt`。角色美術與其他素材依原提供內容收錄，並不因此取得額外的再散布授權。
+`runtime-manifest.json` 記錄目前每個遊戲執行檔的大小與 SHA-256 雜湊。本儲存庫及遊戲保留所有權利（見根目錄 [`LICENSE`](LICENSE)），未授權他人使用、複製、修改或散布。第三方元件各依原授權，不在此限：Three.js 依 [`vendor/THREE-LICENSE.txt`](vendor/THREE-LICENSE.txt)（MIT）；Kenney 粒子素材依 CC0，見 [素材來源](docs/materials-selection.md)；3DGarden 模型依 3DGarden Licence，見 [場景擺設](docs/garden-props.md)。角色設計、角色頭像與品牌圖片的權利狀態待釐清（[#13](https://github.com/xdxd-lab/plush_rescue/issues/13)），不代表已取得授權。
 
 修改遊戲時請直接編輯本儲存庫，確認變更後依「版本識別與標注慣例」的發布步驟重新產生 manifest 並驗證。早期歷史與測試可用性請按完整遠端及指定提交核對，不以本機 shallow clone 的缺失判定遠端不存在（見「維護方式與開發來源」）。

@@ -1,0 +1,23 @@
+Copyright (c) 2026 xdxd-lab. All rights reserved.
+
+This repository and the Plush Rescue game are proprietary. No license is
+granted to use, copy, modify, merge, publish, distribute, sublicense or sell
+any part of it, except where a third-party component below says otherwise.
+Making the source publicly viewable on GitHub does not grant a license beyond
+the rights GitHub's Terms of Service give to view and fork the repository on
+GitHub.
+
+Third-party components are not covered by the notice above. Each stays under
+its own terms:
+
+- Three.js r186 (vendor/three.core.js, vendor/three.module.js):
+  MIT License, see vendor/THREE-LICENSE.txt.
+- Kenney Particle Pack, Light Masks and Smoke Particles (tools/atlas/sources/,
+  tools/atlas/reference/particles.png, assets/hit-star.png):
+  CC0 1.0, see docs/licenses/ and tools/atlas/sources/*/License.txt.
+- 3DGarden models converted into garden-prop-data.js:
+  3DGarden Licence, https://www.3dgarden.app/licence ; sources listed in
+  docs/garden-props.md.
+
+The rights status of the character designs, character portraits and brand
+images has not been clarified; see issue #13.

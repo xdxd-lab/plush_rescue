@@ -25,6 +25,7 @@ index.html + style.css   網頁骨架、控制項和外觀
 ├── index.html、style.css、*.js       玩家直接載入的頁面與模組
 ├── assets/                           玩家畫面使用的圖片、特效貼圖與品牌資料
 ├── vendor/                           隨遊戲提供的 Three.js 與其授權
+├── LICENSE                           保留所有權利，並列出依原授權的第三方元件
 ├── build-info.json                   版本與建置當時的驗證快照
 ├── runtime-manifest.json             指定執行檔的位元組數與 SHA-256
 ├── verify-export.py                  檢查 manifest、資源路徑與 JS 語法
@@ -60,4 +61,4 @@ Sites 連結與 GitHub Pages 亦可能部署不同版本，排查時請記錄玩
 
 ## 素材及授權
 
-本儲存庫沒有整體專案授權檔；公開可讀不等於可自由再散布。Three.js [授權](../vendor/THREE-LICENSE.txt)與[執行檔重建](../tools/vendor/README.md)分別有紀錄；3DGarden 模型使用方式與來源見 [garden-props.md](garden-props.md)；Kenney 粒子素材與授權紀錄見 [materials-selection.md](materials-selection.md)。角色、品牌與其他素材的權利應各自確認。新增或替換素材時，記錄來源、授權版本、作者／署名條件、是否允許重製與公開散布，必要時保存授權證據；不要把某一素材的授權推及整個遊戲。
+本儲存庫及遊戲保留所有權利，見 [LICENSE](../LICENSE)；公開可讀不等於授權使用或再散布。Three.js [授權](../vendor/THREE-LICENSE.txt)與[執行檔重建](../tools/vendor/README.md)分別有紀錄；3DGarden 模型使用方式與來源見 [garden-props.md](garden-props.md)；Kenney 粒子素材與授權紀錄見 [materials-selection.md](materials-selection.md)。角色、品牌與其他素材的權利應各自確認。新增或替換素材時，記錄來源、授權版本、作者／署名條件、是否允許重製與公開散布，必要時保存授權證據；不要把某一素材的授權推及整個遊戲。
