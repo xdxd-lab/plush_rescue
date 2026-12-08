@@ -131,13 +131,13 @@
     },
     {
       "path": "input-controller.js",
-      "bytes": 7295,
-      "sha256": "a039ceb5282213904e366335ac2323b6616ea7e2d4d2519b60dd2f3816a0c02b"
+      "bytes": 7590,
+      "sha256": "0c686e1f180667bfb6a4be39d33fcf9190619e28dc655011aaf0ce8d16571730"
     },
     {
       "path": "keyboard.js",
-      "bytes": 1757,
-      "sha256": "7723f262b8aecf7b40b42c83eca46d2054b9fa4760ae96a9779412850573586d"
+      "bytes": 2302,
+      "sha256": "fca118e57daa7bd6edc9cea91dd4f4bf7675bd63bc7921c1397ce53178aebcf2"
     },
     {
       "path": "lighting.js",

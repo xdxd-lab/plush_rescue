@@ -58,7 +58,9 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])document.ad
 });
 function endStick(){const id=stick.id;stick.reset();if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);updateStick();}
 function clearInput(){touchFx.clear();clearHover();taps.clear();pendingTaps.length=0;endStick();keys.clear();}
-window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});window.addEventListener('resize',()=>{clearInput();resize();});
+window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});// since v12.11.0: a resize (mobile browser bar, split view) still resets taps, hover and keys
+// but keeps a held stick and its touch dot; a rotation, which moves every anchor, drops it all.
+window.addEventListener('resize',()=>{clearHover();taps.clear();pendingTaps.length=0;keys.clear();resize();});window.addEventListener('orientationchange',clearInput);
 window.addEventListener('keydown',e=>{const game=getGame();const action=routeKeyDown(e,game.status,keys);if(action==='pause')pause();else if(action==='resume'){resume();}else if(action==='stats'){setStatsVisible(!prefs.stats);}else if(action?.startsWith('upgrade:')){dialog.querySelectorAll('[data-upgrade]')[Number(action.slice(8))-1]?.onclick?.();}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 // Keep keyboard navigation inside the active menu without changing native
