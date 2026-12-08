@@ -56,8 +56,8 @@
     },
     {
       "path": "audio.js",
-      "bytes": 5057,
-      "sha256": "b60a38c8a6803b6aa6b2ee043f34915ab018da23ace5889d23233ef9131e2d3a"
+      "bytes": 6717,
+      "sha256": "902a236c649ed6a7ab46e554e8e4afcb98cfcb7087e95a6c9c5aed41b04a353f"
     },
     {
       "path": "boss-visuals.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 19150,
-      "sha256": "6efbf260e41e4576fd4726040d5146fb5a4c99cf029cd5ad4e93ae4d6b3bde50"
+      "bytes": 19673,
+      "sha256": "542f2336b4577e63e6f43e02f5991f5e408c310327552e8dad3a597c9925c312"
     },
     {
       "path": "maps.js",

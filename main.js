@@ -72,6 +72,11 @@ const fx=createEffects(THREE,scene,LIMITS),cameraDelta=cameraOffset(),cameraTarg
 const names=['鈕扣街坊庭院','荒廢溫室花園','月光遊樂場'];const params=new URLSearchParams(location.search);let debugMap=params.get('map');const mapIndex=()=>{if(debugMap===null)return null;const n=Number(debugMap);if(Number.isInteger(n)&&n>=0&&n<=2)return n;const i=MAPS.findIndex(x=>x.id===debugMap);return i>=0?i:null;};
 // Sound effects (audio.js); unlocked from the first gesture that starts or resumes play.
 const sfx=createAudio({getContextClass:()=>window.AudioContext||window.webkitAudioContext,volume:()=>prefs.volume,muted:()=>prefs.muted});
+// since v12.11.0: any later gesture may revive a context the OS suspended or
+// interrupted mid-run (iOS calls, lock screen); a hidden page releases the device.
+for(const type of ['pointerdown','keydown'])addEventListener(type,()=>sfx.wake(),{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.sleep();});
+addEventListener('pagehide',()=>sfx.sleep());
 function clearWorld(){renderSync.clearWorld();}
 function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),autoEquip:prefs.autoEquip,heroId:prefs.hero});map=buildMap(THREE,scene,game.map);game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});lastStatus='';resetPresentation();hudView.sync(game);if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();}
 function resetPresentation(){
@@ -99,7 +104,7 @@ function input(){return inputController.input();}
 function syncStats(){hudView.syncStats({fps,game,calls:renderer.info.render.calls,quality:prefs.quality});}
 function setStatsVisible(value,persist=true){prefs.stats=Boolean(value);hud.stats.hidden=!prefs.stats;if(prefs.stats)syncStats();if(persist)settings.save();}
 function startGame(){shaderWarmup.startedBeforeReady=!shaderWarmup.ready;game.start();}
-function restart(){debugMap=null;reset();startGame();syncOverlay();}
+function restart(){sfx.unlock();debugMap=null;reset();startGame();syncOverlay();}
 function resume(){clearInput();sfx.unlock();game.resume();syncOverlay();}
 const dialogs=createDialogs({document,overlay,dialog,canvas,getGame:()=>game,getLastStatus:()=>lastStatus,setLastStatus:value=>{lastStatus=value;},setRenderDirty:()=>{renderDirty=true;},prefs,settings,choiceTimer,clearInput,hudView,runTrack,storage,heroNames,names,setQuality,sfx,setAutoEquip,touchFx,setStatsVisible,restart,resume});
 function syncOverlay(){dialogs.syncOverlay();}
@@ -168,7 +173,8 @@ $('#heroSelect').onchange=e=>{prefs.hero=e.target.value==='polar'?'polar':'puddi
 for(const card of heroCards)card.onclick=()=>{if(card.dataset.hero===prefs.hero)return;const select=$('#heroSelect');select.value=card.dataset.hero;select.onchange({target:select});};$('#start').onclick=()=>{sfx.unlock();startGame();syncOverlay();};let previous=performance.now();
 function loop(now){
  requestAnimationFrame(loop);
- const realDt=(now-previous)/1000,dt=Math.min(.05,realDt);previous=now;
+ // The first rAF timestamp can precede the load-time performance.now(): never a negative dt.
+ const realDt=Math.max(0,(now-previous)/1000),dt=Math.min(.05,realDt);previous=now;
  if(devicePixelRatio!==renderDpr){renderDpr=devicePixelRatio;resize();}
  let redrawRequested=renderDirty;
  const active=game.status==='running',movement=input();
