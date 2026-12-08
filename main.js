@@ -61,6 +61,9 @@ const runTrack={bosses:0,evolved:new Set(),aliveBosses:new Map(),nextAlive:new M
 const crowd=createCrowd(THREE,scene,{...LIMITS,rescued:LIMITS.rescued+ALLY_VISUAL.reserve});
 const allyVisuals=createAllyVisuals(THREE,scene),shotVisuals=createShotVisuals(THREE,scene,{onAtlasReady:()=>{renderDirty=true;}});
 const weaponVisuals=createWeaponVisuals(THREE,scene);
+// since v12.11.0: a lost context (GPU reset, driver update, too many tabs) pauses the run
+// instead of letting it continue behind a frozen picture; three.js restores the context.
+canvas.addEventListener('webglcontextlost',()=>{if(game?.status==='running')pause();});
 canvas.addEventListener('webglcontextrestored',()=>{shotVisuals.reloadAtlas();renderDirty=true;});
 const bossVisuals=createBossVisuals(THREE,scene),enemyVisuals=createEnemyVisuals(THREE,scene);
 const ordinaryEnemies=[];
@@ -92,7 +95,8 @@ function trackRun(){
  for(const [id,kind] of runTrack.aliveBosses)if(!next.has(id)){runTrack.bosses++;showNotice(game.bossAllies?(kind==='big'?'大首領':'首領')+`變成小夥伴，陪你戰鬥 ${ALLY.duration} 秒！`:(kind==='big'?'大首領被溫柔救回了！':'首領被溫柔救回了！'),'good',2.4,2);}
  runTrack.nextAlive=runTrack.aliveBosses;runTrack.aliveBosses=next;
 }
-function resize(){renderDirty=true;pausedRender.invalidate();let w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio,prefs.quality==='high'?2:prefs.quality==='balanced'?1.6:1));fitGameCamera(camera,w,h);}
+function resize(){renderDirty=true;pausedRender.invalidate();let w=innerWidth,h=innerHeight;// Ratio first: setPixelRatio re-runs setSize with the old size, so this order resizes the drawing buffer once.
+ renderer.setPixelRatio(Math.min(devicePixelRatio,prefs.quality==='high'?2:prefs.quality==='balanced'?1.6:1));renderer.setSize(w,h,false);fitGameCamera(camera,w,h);}
 function setQuality(v){prefs.quality=v;renderer.shadowMap.enabled=v!=='low';renderer.shadowMap.needsUpdate=true;resize();}
 function clearInput(){inputController.clearInput();}
 function pause(){game.pause();clearInput();syncOverlay();}
@@ -164,6 +168,9 @@ function effects(dt){
 }
 const renderSync=createRenderSync({scene,getGame:()=>game,getHero:()=>hero,crowd,weaponVisuals,bossVisuals,enemyVisuals,allyVisuals,shotVisuals,fx,enemies,rescued,bullets,enemyPool,freePool,bulletPool,bulletGeometry,bulletMaterial,bulletGlowMaterial,ordinaryEnemies,camera,cameraTarget,cameraDelta,fill,sun,reduceMotion,getSize:()=>({width:innerWidth,height:innerHeight}),makePlush,positionCameraFill});
 setQuality(prefs.quality);reset();resize();renderBestLine();
+// since v12.11.0: mobile browser bars and rotation can settle after window resize fires.
+globalThis.visualViewport?.addEventListener('resize',()=>{renderDirty=true;resize();});
+addEventListener('orientationchange',()=>requestAnimationFrame(resize));
 // Visual hero cards drive the original #heroSelect value/change interface.
 const heroCards=[$('#heroCardPudding'),$('#heroCardPolar')].filter(Boolean);
 function syncHeroCards(){for(const card of heroCards)card.setAttribute('aria-pressed',String(card.dataset.hero===prefs.hero));}

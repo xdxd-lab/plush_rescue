@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 19673,
-      "sha256": "542f2336b4577e63e6f43e02f5991f5e408c310327552e8dad3a597c9925c312"
+      "bytes": 20306,
+      "sha256": "c2cbb11ac826f3a1857e5d74389b3b8e4edc5f32846a5cd9fc8a4e2e084cfbad"
     },
     {
       "path": "maps.js",
@@ -181,8 +181,8 @@
     },
     {
       "path": "render-sync.js",
-      "bytes": 3744,
-      "sha256": "acd16e1e1a002dbfb2cfec6dba0277aa5c087138c3913732e54f85f9cc39589b"
+      "bytes": 4044,
+      "sha256": "17bc90f641330143c42dea3794f94754db3dfba2845e0fcd7d1e38a8a1b1e4b6"
     },
     {
       "path": "settings-store.js",
