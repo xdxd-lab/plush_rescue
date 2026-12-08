@@ -68,7 +68,7 @@ function buildSong(id,score){
  return Object.freeze({id,bpm:score.bpm,steps,stepDur,loopSeconds:steps*stepDur,events});
 }
 export const SONGS=Object.freeze({main:buildSong('main',SCORES.main),boss:buildSong('boss',SCORES.boss)});
-export const MUSIC_TIMING=Object.freeze({lookahead:.2,fadeIn:.6,crossfade:1.2,bossDelay:.35,fadeOut:1,halt:.06,low:.4,maxVoices:64});
+export const MUSIC_TIMING=Object.freeze({lookahead:.2,fadeIn:.6,crossfade:1.2,bossDelay:.35,fadeOut:1,halt:.06,low:.4,duck:.15,duckAttack:.015,maxVoices:64});
 
 function ramp(param,value,t,dur){
  if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(t);
@@ -165,7 +165,7 @@ export function createMusic({context,output}){
  function halt(){const t=context.currentTime;for(const deck of [...decks])stopDeck(deck,t,MUSIC_TIMING.halt);}
  function duckUnder(){
   const t=context.currentTime,g=duck.gain;
-  ramp(g,.35,t,.03);g.setValueAtTime(.35,t+.45);g.linearRampToValueAtTime(1,t+1);
+  ramp(g,MUSIC_TIMING.duck,t,MUSIC_TIMING.duckAttack);g.setValueAtTime(MUSIC_TIMING.duck,t+.45);g.linearRampToValueAtTime(1,t+1);
  }
  function dispose(){for(const deck of [...decks])finish(deck,context.currentTime,true);for(const node of [scene,duck])try{node.disconnect();}catch{}}
  return {update,restart,halt,duck:duckUnder,dispose,

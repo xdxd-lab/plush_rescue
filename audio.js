@@ -13,8 +13,9 @@ export const AUDIO_EVENTS=Object.freeze({
  explosion:{priority:2,cooldown:.25,type:'triangle',from:180,to:75,level:.06}
 });
 const MAX_VOICES=4,LOWER_VOICES=3;
-// Music sits under the cues: at 100 % music volume its bus gain is MUSIC_MIX.
-export const MUSIC_MIX=.6;
+// Music sits under the cues: at 100 % music volume its bus gain is MUSIC_MIX. Tuned with
+// offline renders so a ducked default-level track stays >= 6 dB under the hurt and boss cues.
+export const MUSIC_MIX=.3;
 // Cues the music ducks under.
 const DUCK_EVENTS=new Set(['hurt','boss']);
 export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=()=>0}){

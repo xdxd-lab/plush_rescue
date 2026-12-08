@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMusic,SONGS,MUSIC_TIMING,noteFrequency} from '../music.js';
-import {createAudio,MUSIC_MIX} from '../audio.js';
+import {createAudio,MUSIC_MIX,AUDIO_EVENTS} from '../audio.js';
+import {defaultSettings} from '../ui.js';
 
 function param(value=0){
  const p={value,events:[],
@@ -107,7 +108,7 @@ test('low mode and ducking change only the shared gains, never the score',()=>{
  music.update('main','low');assert.equal(music.state.mode,'low');
  const scene=context.nodes.gains[1],duck=context.nodes.gains[2];
  assert.ok(scene.gain.events.some(e=>e[0]==='linear'&&e[1]===MUSIC_TIMING.low));
- music.duck();assert.ok(duck.gain.events.some(e=>e[0]==='linear'&&e[1]===.35));assert.deepEqual(duck.gain.events.at(-1),['linear',1,context.now+1]);
+ music.duck();assert.ok(duck.gain.events.some(e=>e[0]==='linear'&&e[1]===MUSIC_TIMING.duck&&Math.abs(e[2]-(context.now+MUSIC_TIMING.duckAttack))<1e-9));assert.deepEqual(duck.gain.events.at(-1),['linear',1,context.now+1]);
  run(context,music,'main',.5,'low');assert.ok(music.state.notes>n,'music keeps playing under menus');
 });
 
@@ -153,4 +154,12 @@ test('title and results are silent; menus keep the run track at the low level',a
  a.audio.updateMusic(null,'low',game);assert.equal(a.audio.music.decks,0);
  a.audio.updateMusic('main','full',game);ctx.now+=.2;a.audio.updateMusic('main','low',game);assert.equal(a.audio.music.mode,'low');assert.equal(a.audio.music.song,'main');
  a.audio.updateMusic(null,'low',game);ctx.now+=2;settle(ctx);a.audio.updateMusic(null,'low',game);assert.equal(a.audio.music.decks,0);assert.equal(a.audio.music.voices,0);
+});
+
+test('mix guard: at default volumes a ducked track stays well under the hurt and boss cues',()=>{
+ // Offline renders (PR8 evidence) put the ducked default track >= 6 dB under both cues with
+ // these gains; this keeps a later retune from quietly raising the music above them.
+ const d=defaultSettings(),ducked=d.musicVolume*MUSIC_MIX*MUSIC_TIMING.duck;
+ for(const kind of ['hurt','boss'])assert.ok(ducked<=AUDIO_EVENTS[kind].level*d.volume*1.5,kind+': ducked music bus '+ducked);
+ assert.ok(MUSIC_TIMING.duckAttack<=.02,'duck lands within the first 20 ms of the cue');
 });
