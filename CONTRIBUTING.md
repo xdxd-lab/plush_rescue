@@ -51,4 +51,4 @@ node qa/browser-chrome.mjs --dialogs
 
 ## 授權與素材
 
-本儲存庫目前沒有專案授權檔。內附的 Three.js 依 `vendor/THREE-LICENSE.txt`（MIT）授權；角色美術與其他素材依原提供內容收錄，不因此取得額外的再散布授權。提交新素材前，請先確認你有權以本儲存庫的方式公開散布。
+本儲存庫及遊戲保留所有權利（見根目錄 [`LICENSE`](LICENSE)），未授權他人使用、複製、修改或散布。第三方元件各依原授權，不在此限：Three.js 依 [`vendor/THREE-LICENSE.txt`](vendor/THREE-LICENSE.txt)（MIT）；Kenney 粒子素材依 CC0，見 [素材來源](docs/materials-selection.md)；3DGarden 模型依 3DGarden Licence，見 [場景擺設](docs/garden-props.md)。角色設計、角色頭像與品牌圖片的權利狀態待釐清（[#13](https://github.com/xdxd-lab/plush_rescue/issues/13)），不代表已取得授權。提交新素材前，請先確認你有權以本儲存庫的方式公開散布。
