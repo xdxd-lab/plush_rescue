@@ -16,17 +16,27 @@ export function createHud({doc,heroNames}){
  hud.loadout=$('.loadout');hud.rescues=$('.rescues');hud.root=$('#hud');
  // Opaque HUD panels that hide the world under them (see pointCovered in ui.js).
  const occluders=[...doc.querySelectorAll(HUD_OCCLUDERS)];
- const hudValues=new WeakMap();
+ // One store per kind of write, so a lookup needs no 'kind:key' string per call
+ // and an unchanged value allocates nothing (no closure, no key).
+ const stores={any:new WeakMap(),prop:new WeakMap(),attr:new WeakMap(),style:new WeakMap(),cls:new WeakMap()};
+ function slot(store,el){let values=store.get(el);if(!values){values=new Map();store.set(el,values);}return values;}
+ function same(values,key,value){return values.has(key)&&values.get(key)===value;}
  function hudWrite(el,key,value,apply){
-  let values=hudValues.get(el);if(!values){values=new Map();hudValues.set(el,values);}
-  if(values.has(key)&&values.get(key)===value)return;
+  const values=slot(stores.any,el);if(same(values,key,value))return;
   apply();values.set(key,value);
  }
- function hudText(el,value){value=String(value);hudWrite(el,'text',value,()=>{el.textContent=value;});}
- function hudProp(el,key,value){hudWrite(el,'prop:'+key,value,()=>{el[key]=value;});}
- function hudAttr(el,key,value){value=String(value);hudWrite(el,'attr:'+key,value,()=>{el.setAttribute(key,value);});}
- function hudStyle(el,key,value){hudWrite(el,'style:'+key,value,()=>{el.style.setProperty(key,value);});}
- function hudClass(el,key,value){value=Boolean(value);hudWrite(el,'class:'+key,value,()=>{el.classList.toggle(key,value);});}
+ function hudText(el,value){value=String(value);const values=slot(stores.any,el);if(same(values,'text',value))return;el.textContent=value;values.set('text',value);}
+ function hudProp(el,key,value){const values=slot(stores.prop,el);if(same(values,key,value))return;el[key]=value;values.set(key,value);}
+ function hudAttr(el,key,value){value=String(value);const values=slot(stores.attr,el);if(same(values,key,value))return;el.setAttribute(key,value);values.set(key,value);}
+ function hudStyle(el,key,value){const values=slot(stores.style,el);if(same(values,key,value))return;el.style.setProperty(key,value);values.set(key,value);}
+ function hudClass(el,key,value){value=Boolean(value);const values=slot(stores.cls,el);if(same(values,key,value))return;el.classList.toggle(key,value);values.set(key,value);}
+ // Raw inputs of the last sync, per HUD section. A section formats its strings
+ // only when one of its inputs changed; every string is a pure function of the
+ // inputs compared, so the DOM receives exactly the writes it did before.
+ const last={hero:undefined,bossKind:undefined,bossHp:NaN,bossMax:NaN,bossWidth:NaN,hp:NaN,maxHp:NaN,
+  pending:undefined,bossMinute:NaN,second:NaN,status:undefined,clock:NaN,saved:NaN,level:NaN,exp:NaN,nextExp:NaN,
+  main:undefined,mainLevel:NaN,offhand:undefined,offhandLevel:NaN,twoHanded:undefined,stored:undefined,storedLevel:NaN,
+  charge:NaN,goal:NaN,evolved:undefined,magicTwo:undefined};
  let noticeTimer=0,noticePriority=0,hurtTimer=0,bumpTimer=0;
  function showNotice(text,tone,seconds,priority){
   // A big-boss warning is not replaced by a smaller event while it is still showing.
@@ -45,45 +55,65 @@ export function createHud({doc,heroNames}){
  }
  function sync(game){
   const p=game.player;
-  hudAttr(hud.heroPortrait,'src','assets/'+game.heroId+'-portrait.png');hudAttr(hud.heroPortrait,'alt',heroNames[game.heroId]+'救援隊員');
+  if(game.heroId!==last.hero){last.hero=game.heroId;hudAttr(hud.heroPortrait,'src','assets/'+game.heroId+'-portrait.png');hudAttr(hud.heroPortrait,'alt',heroNames[game.heroId]+'救援隊員');}
   let active=null;for(const e of game.enemies)if(e.boss&&(!active||e.boss==='big'&&active.boss!=='big'))active=e;
-  hudProp(hud.bossPanel,'hidden',!active);if(active){const boss=active;hudText(hud.bossName,(boss.boss==='big'?'大首領 · 星冠守護者':'小首領 · 補丁隊長'));hudText(hud.bossHp,Math.ceil(boss.hp)+' / '+boss.maxHp);hudStyle(hud.bossFill,'width',Math.max(0,boss.hp/boss.maxHp*100)+'%');}
+  hudProp(hud.bossPanel,'hidden',!active);if(active){const boss=active,hp=Math.ceil(boss.hp),width=Math.max(0,boss.hp/boss.maxHp*100);
+   if(boss.boss!==last.bossKind){last.bossKind=boss.boss;hudText(hud.bossName,(boss.boss==='big'?'大首領 · 星冠守護者':'小首領 · 補丁隊長'));}
+   if(hp!==last.bossHp||boss.maxHp!==last.bossMax){last.bossHp=hp;last.bossMax=boss.maxHp;hudText(hud.bossHp,hp+' / '+boss.maxHp);}
+   if(width!==last.bossWidth){last.bossWidth=width;hudStyle(hud.bossFill,'width',width+'%');}}
 
-  hudText(hud.hearts,healthLabel(p.hp,p.maxHp));hudStyle(hud.healthFill,'width',p.hp/p.maxHp*100+'%');
-  hudAttr(hud.hearts,'role','img');hudAttr(hud.hearts,'aria-label','生命 '+Math.max(0,p.hp)+' / '+p.maxHp);
+  if(p.hp!==last.hp||p.maxHp!==last.maxHp){last.hp=p.hp;last.maxHp=p.maxHp;
+   hudText(hud.hearts,healthLabel(p.hp,p.maxHp));hudStyle(hud.healthFill,'width',p.hp/p.maxHp*100+'%');
+   hudAttr(hud.hearts,'role','img');hudAttr(hud.hearts,'aria-label','生命 '+Math.max(0,p.hp)+' / '+p.maxHp);}
   const critical=game.status==='running'&&p.hp>0&&p.hp<=1;hudClass(hud.vignette,'critical',critical);hudClass(hud.root,'critical',critical);
   hudClass(hud.game,'hero-polar',game.heroId==='polar');
   // The movement hint frees its footer row once the opening seconds have passed.
   hudClass(hud.game,'hint-done',game.time>12);
-  const nextBoss=nextBossCountdown(game,bossKind,LIMITS.duration);hudText(hud.bossClockText,bossClockLabel(nextBoss));
-  hudClass(hud.bossClock,'big',nextBoss.kind==='big'&&nextBoss.state!=='none');hudClass(hud.bossClock,'calm',nextBoss.state==='none');
-  hudClass(hud.bossClock,'imminent',nextBoss.state==='soon'&&nextBoss.seconds<=10&&game.status==='running');
-  hudText(hud.timer,formatClock(game.time));
-  hudText(hud.saved,game.saved);hudText(hud.level,'Lv. '+game.level);hudStyle(hud.xpFill,'width',game.exp/game.nextExp*100+'%');hudText(hud.xpLabel,game.exp+' / '+game.nextExp);
-  for(const slot of ['main','offhand']){
-   const weapon=WEAPONS[game.loadout[slot]],card=hud[slot+'Weapon'];
-   hudText(hud[slot+'WeaponName'],weapon.name+' Lv.'+game.weaponLevel(weapon.id));const icon=hud[slot+'WeaponIcon'];hudWrite(icon,'icon',weapon.id,()=>{icon.innerHTML=weaponIcon(weapon.id);});
-   hudStyle(card,'--weapon-color',weapon.color);hudProp(card,'title',weapon.description);
-  }
-  const twoHanded=WEAPONS[game.twoHanded],storedTwoHanded=WEAPONS[game.twoHandedWeapon];
-  hudClass(hud.game,'has-twohand',Boolean(storedTwoHanded));
-  hudProp(hud.twoHandedBar,'hidden',!storedTwoHanded);
-  hudClass(hud.twoHandedBar,'active',Boolean(twoHanded));
-  if(storedTwoHanded)hudText(hud.twoHandedName,storedTwoHanded.name+' Lv.'+game.weaponLevel(storedTwoHanded.id));
-  hudText(hud.twoHandedSlotLabel,twoHanded?'雙手 · 使用中':'雙手 · 背負');
-  hudText(hud.stowTwoHanded,twoHanded?'收起雙手砲':'使用雙手砲');
-  hudAttr(hud.stowTwoHanded,'aria-pressed',String(Boolean(twoHanded)));
-  hudText(hud.mainSlotLabel,twoHanded?'主手 · 背負':'主手');
-  hudText(hud.offhandSlotLabel,twoHanded?'副手 · 暫停':'副手');
-  hudClass(hud.loadout,'stowed',Boolean(twoHanded));
+  // The countdown shows whole seconds, the same ceil nextBossCountdown takes.
+  const bossSecond=Math.ceil(game.nextBossMinute*60-game.time);
+  if(game.pendingBoss!==last.pending||game.nextBossMinute!==last.bossMinute||bossSecond!==last.second||game.status!==last.status){
+   last.pending=game.pendingBoss;last.bossMinute=game.nextBossMinute;last.second=bossSecond;last.status=game.status;
+   const nextBoss=nextBossCountdown(game,bossKind,LIMITS.duration);hudText(hud.bossClockText,bossClockLabel(nextBoss));
+   hudClass(hud.bossClock,'big',nextBoss.kind==='big'&&nextBoss.state!=='none');hudClass(hud.bossClock,'calm',nextBoss.state==='none');
+   hudClass(hud.bossClock,'imminent',nextBoss.state==='soon'&&nextBoss.seconds<=10&&game.status==='running');}
+  const clock=Math.max(0,Math.floor(game.time));if(clock!==last.clock){last.clock=clock;hudText(hud.timer,formatClock(game.time));}
+  if(game.saved!==last.saved){last.saved=game.saved;hudText(hud.saved,game.saved);}
+  if(game.level!==last.level){last.level=game.level;hudText(hud.level,'Lv. '+game.level);}
+  if(game.exp!==last.exp||game.nextExp!==last.nextExp){last.exp=game.exp;last.nextExp=game.nextExp;hudStyle(hud.xpFill,'width',game.exp/game.nextExp*100+'%');hudText(hud.xpLabel,game.exp+' / '+game.nextExp);}
+  syncSlot('main','mainLevel',game);syncSlot('offhand','offhandLevel',game);
+  const twoHanded=WEAPONS[game.twoHanded],storedTwoHanded=WEAPONS[game.twoHandedWeapon],storedLevel=storedTwoHanded?game.weaponLevel(storedTwoHanded.id):0;
+  if(game.twoHanded!==last.twoHanded||game.twoHandedWeapon!==last.stored||storedLevel!==last.storedLevel){
+   last.stored=game.twoHandedWeapon;last.storedLevel=storedLevel;
+   hudClass(hud.game,'has-twohand',Boolean(storedTwoHanded));
+   hudProp(hud.twoHandedBar,'hidden',!storedTwoHanded);
+   hudClass(hud.twoHandedBar,'active',Boolean(twoHanded));
+   if(storedTwoHanded)hudText(hud.twoHandedName,storedTwoHanded.name+' Lv.'+storedLevel);
+   hudText(hud.twoHandedSlotLabel,twoHanded?'雙手 · 使用中':'雙手 · 背負');
+   hudText(hud.stowTwoHanded,twoHanded?'收起雙手砲':'使用雙手砲');
+   hudAttr(hud.stowTwoHanded,'aria-pressed',twoHanded?'true':'false');
+   hudText(hud.mainSlotLabel,twoHanded?'主手 · 背負':'主手');
+   hudText(hud.offhandSlotLabel,twoHanded?'副手 · 暫停':'副手');
+   hudClass(hud.loadout,'stowed',Boolean(twoHanded));}
   const magic=game.magic,charge=Math.min(magic.goal,Math.max(0,magic.charge));
-  hudStyle(hud.magicFill,'width',(magic.evolved?100:charge/magic.goal*100)+'%');hudStyle(hud.offhandWeapon,'--charge',String(magic.evolved?100:Math.round(charge/magic.goal*100)));
-  hudText(hud.magicLabel,(magic.evolved?'法器已進化':'魔力 '+charge+' / '+magic.goal)+(twoHanded?' · 暫停':''));
-  hudClass(hud.magicMeter,'evolved',magic.evolved);
-  hudAttr(hud.magicMeter,'aria-label',(magic.evolved?'副手法器已進化，本局保留此法器的進化':'副手魔力 '+charge+' / '+magic.goal+'，救援朋友可充能')+(twoHanded?'。使用雙手砲時暫停，收起後恢復。':''));
-  hudAttr(hud.magicMeter,'aria-valuenow',magic.evolved?magic.goal:charge);hudAttr(hud.magicMeter,'aria-valuemax',magic.goal);
-  hudClass(hud.offhandWeapon,'evolved',magic.evolved);
+  if(charge!==last.charge||magic.goal!==last.goal||magic.evolved!==last.evolved||game.twoHanded!==last.twoHanded){
+   last.charge=charge;last.goal=magic.goal;last.evolved=magic.evolved;
+   hudStyle(hud.magicFill,'width',(magic.evolved?100:charge/magic.goal*100)+'%');hudStyle(hud.offhandWeapon,'--charge',String(magic.evolved?100:Math.round(charge/magic.goal*100)));
+   hudText(hud.magicLabel,(magic.evolved?'法器已進化':'魔力 '+charge+' / '+magic.goal)+(twoHanded?' · 暫停':''));
+   hudClass(hud.magicMeter,'evolved',magic.evolved);
+   hudAttr(hud.magicMeter,'aria-label',(magic.evolved?'副手法器已進化，本局保留此法器的進化':'副手魔力 '+charge+' / '+magic.goal+'，救援朋友可充能')+(twoHanded?'。使用雙手砲時暫停，收起後恢復。':''));
+   hudAttr(hud.magicMeter,'aria-valuenow',magic.evolved?magic.goal:charge);hudAttr(hud.magicMeter,'aria-valuemax',magic.goal);
+   hudClass(hud.offhandWeapon,'evolved',magic.evolved);}
+  last.twoHanded=game.twoHanded;
   hudProp(hud.stowTwoHanded,'disabled',game.status!=='running');
+ }
+ // One weapon card: name, level, icon, colour and tooltip change only with the weapon or its level.
+ function syncSlot(slot,levelKey,game){
+  const id=game.loadout[slot],level=game.weaponLevel(id);
+  if(id===last[slot]&&level===last[levelKey])return;
+  last[slot]=id;last[levelKey]=level;
+  const weapon=WEAPONS[id],card=hud[slot+'Weapon'];
+  hudText(hud[slot+'WeaponName'],weapon.name+' Lv.'+level);const icon=hud[slot+'WeaponIcon'];hudWrite(icon,'icon',weapon.id,()=>{icon.innerHTML=weaponIcon(weapon.id);});
+  hudStyle(card,'--weapon-color',weapon.color);hudProp(card,'title',weapon.description);
  }
  return {els:hud,occluders,write:hudWrite,text:hudText,prop:hudProp,attr:hudAttr,style:hudStyle,cls:hudClass,sync,syncStats,showNotice,tick,resetFeedback,
   hurt(){hurtTimer=.5;},bump(){bumpTimer=.32;},

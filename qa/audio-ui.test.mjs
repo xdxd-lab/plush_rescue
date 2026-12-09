@@ -37,7 +37,7 @@ test('mute control is a semantic button, persists mute, and slider changes do no
  nodes.get('#volume').oninput({target:{value:'0.7'}});
  assert.equal(nodes.get('#volumeValue').textContent,'70%');assert.equal(nodes.get('#volume').attrs.get('aria-valuetext'),'70%');
  assert.equal(prefs.muted,true,'slider does not toggle mute');assert.equal(prefs.volume,.7);assert.equal(counter.count(),0,'muted slider change does not create a context');
- assert.deepEqual(JSON.parse(map.get(SETTINGS_KEY)),{quality:'balanced',volume:.7,muted:true,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
+ assert.deepEqual(JSON.parse(map.get(SETTINGS_KEY)),{quality:'balanced',volume:.7,musicVolume:.5,muted:true,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
  mute.onclick({currentTarget:mute});await Promise.resolve();
  assert.equal(prefs.muted,false);assert.equal(prefs.volume,.7,'unmute preserves the chosen volume');assert.equal(mute.attrs.get('aria-pressed'),'false');assert.equal(mute.textContent,'未靜音');assert.equal(counter.count(),1,'unmute gesture can create context');
 });

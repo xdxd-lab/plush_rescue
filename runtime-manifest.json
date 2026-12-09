@@ -1,7 +1,7 @@
 {
-  "version": "12.11.0",
-  "revision": "v12.11.0-commercial-polish-r1",
-  "source_commit": "7b16a40a2691f45c997252052b1d77a112a22a8d",
+  "version": "12.12.0",
+  "revision": "v12.12.0-bgm-polish-r3",
+  "source_commit": "ae2e804fe792bd09b0a0e9c929ad78d2727a40f9",
   "layout": "Static V12.9.0: sculpted world pickups, rescue field kit UI, lighter engine and effects; collision and game rules unchanged",
   "files": [
     {
@@ -56,8 +56,8 @@
     },
     {
       "path": "audio.js",
-      "bytes": 6717,
-      "sha256": "902a236c649ed6a7ab46e554e8e4afcb98cfcb7087e95a6c9c5aed41b04a353f"
+      "bytes": 8947,
+      "sha256": "45738684567b15e760bb16887b05b17daac7e9f11965e7beea9e77d797faa65c"
     },
     {
       "path": "boss-visuals.js",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 300,
-      "sha256": "29c65183526881e3023ce37ecba710769b079ce790ac2a8838905b8cb5789666"
+      "bytes": 341,
+      "sha256": "e4fe153a5eda7b42aae29c4c283b7977d44d5f7dae9be1b82453cd7ef06dd6ba"
     },
     {
       "path": "camera.js",
@@ -96,8 +96,8 @@
     },
     {
       "path": "dialogs.js",
-      "bytes": 12228,
-      "sha256": "175a903de95b63f18b7c4e6945ff73076fe5d638a5005d682c6b26e5da1872bd"
+      "bytes": 12950,
+      "sha256": "5b6fedb5b06a60539cdcfb327bd0a257ce36c28dd1ccd2b95b00902ef4604f51"
     },
     {
       "path": "effects.js",
@@ -121,13 +121,13 @@
     },
     {
       "path": "hud.js",
-      "bytes": 7769,
-      "sha256": "3053eae24cd14ed9c1c5cdb400ead3cbe552c00a0d9b5e4c614f28f102fafb61"
+      "bytes": 10793,
+      "sha256": "30e097565ce1f9a641165aaa6ffc473e2f25930a655c9b918af1caf0c6df683b"
     },
     {
       "path": "index.html",
-      "bytes": 14624,
-      "sha256": "b2f108e35b325177793653c07d6cbebf8b49b92523f0d6632b3944c86188dfb6"
+      "bytes": 14617,
+      "sha256": "60abed22e553e9166facd6e047f7f9783d18014ea79a4d5f5fa5e972f69ad134"
     },
     {
       "path": "input-controller.js",
@@ -161,13 +161,18 @@
     },
     {
       "path": "main.js",
-      "bytes": 20308,
-      "sha256": "d4d4d05e9f3ec29aeafd02f9197db64a8ef54996fbaa300416f39d3d40a69dbd"
+      "bytes": 21669,
+      "sha256": "61f8f60b1fa72666252d786b58c3d4d3ad3e07fd3454b9b8399f7d0ac428950b"
     },
     {
       "path": "maps.js",
       "bytes": 45625,
       "sha256": "5abf04ad20665eac1df722cd5c2a3213beb26c4f04051145bba07fd542480832"
+    },
+    {
+      "path": "music.js",
+      "bytes": 11506,
+      "sha256": "14bf5b479d16cc35c4a9429f194d34ea628e6dcbf41ff69aa0d4668f94b2f872"
     },
     {
       "path": "paused-render.js",
@@ -186,8 +191,8 @@
     },
     {
       "path": "settings-store.js",
-      "bytes": 1332,
-      "sha256": "1489a83c42290c8bb80d27271cb6c3578ec9e36badad94d1b7936a67e6cb0195"
+      "bytes": 1392,
+      "sha256": "c9480300be78180260f66e30d0d9237d6b239cf3d70cb1df6b78e8d7c1139d71"
     },
     {
       "path": "shader-warmup.js",
@@ -211,8 +216,8 @@
     },
     {
       "path": "ui.js",
-      "bytes": 15525,
-      "sha256": "7d08dbb85cb8c16539525d418fdf93bbdc21a96d1efa27f4bbc7522071eb4d2a"
+      "bytes": 15675,
+      "sha256": "04b608473841fa404dbd52ee49c34d5df94266265e71cd5cd0121a4f854bcec9"
     },
     {
       "path": "vendor/THREE-LICENSE.txt",

@@ -12,6 +12,10 @@ function png(w,h){
 }
 const images=Object.fromEntries(v3ShotNames.map(name=>{const [,w,h]=/^v3-(\d+)x(\d+)-/.exec(name);return [name,png(+w,+h)];}));
 const state=muted=>({status:'paused',muted,volume:0,pressed:String(muted),text:muted?'已靜音':'未靜音',visible:true});
+test('V3 expects the three viewport checks, then the music loudness check',()=>{
+ assert.equal(v3CheckNames.length,4);
+ assert.match(v3CheckNames.at(-1),/^music: /);
+});
 test('cleanup ownership rejects PID reuse, wrong group/profile and missing identity',()=>{
  const owner={pid:123,start:'456',profile:'/tmp/plush-chrome-owned'};
  const id={group:123,start:'456',cmd:['chrome','--user-data-dir=/tmp/plush-chrome-owned']};
@@ -20,7 +24,7 @@ test('cleanup ownership rejects PID reuse, wrong group/profile and missing ident
  assert.equal(ownedIdentityMatches(id,{...owner,start:undefined}),false);
 });
 const valid=()=>({exit:{code:0,signal:null},timedOut:false,interrupted:false,overflow:false,font:{status:'installed',version:'1'},images,
- report:{fatal:null,aborted:null,passed:3,failed:0,notRun:0,consoleErrors:[],results:v3CheckNames.map(name=>({name,ok:true})),
+ report:{fatal:null,aborted:null,passed:v3CheckNames.length,failed:0,notRun:0,consoleErrors:[],results:v3CheckNames.map(name=>({name,ok:true})),
   v3Evidence:v3Sizes.map(view=>({view,before:state(false),muted:state(true),restored:state(false)})),
   webglDiagnostics:v3Sizes.map(view=>{const [width,height]=view.split('x').map(Number);return {view,width,height,renderer:'SwiftShader',version:'WebGL 2.0'};})},
  cleanup:{runnerExited:true,browserOwned:true,browserGroupGone:true,profileRemoved:true,forced:false,ports:[{port:1234,refused:true,bindable:true},{port:1235,refused:true,bindable:true}]}});
@@ -29,7 +33,7 @@ test('valid full evidence passes; each missing/incorrect outcome component fails
  const mutations=[x=>x.exit.code=1,x=>x.exit.signal='SIGTERM',x=>x.timedOut=true,x=>x.interrupted=true,x=>x.overflow=true,
   x=>x.font.status='unavailable',x=>x.font.version='',x=>x.report.results.pop(),x=>x.report.results.reverse(),
   x=>x.report.results[0].notRun=true,x=>x.report.results[0].note=true,x=>x.report.results[0].ok=false,
-  x=>x.report.failed=1,x=>x.report.passed=2,x=>x.report.notRun=1,x=>x.report.fatal='setup',x=>x.report.aborted='timeout',
+  x=>x.report.failed=1,x=>x.report.passed=v3CheckNames.length-1,x=>x.report.notRun=1,x=>x.report.fatal='setup',x=>x.report.aborted='timeout',
   x=>x.report.consoleErrors.push('error'),x=>x.report.v3Evidence.pop(),x=>x.report.v3Evidence[0].muted.muted=false,
   x=>x.report.webglDiagnostics[0].renderer='hardware',x=>x.report.webglDiagnostics[0].width=1,
   x=>x.cleanup.browserOwned=false,x=>x.cleanup.runnerExited=false,x=>x.cleanup.browserGroupGone=false,

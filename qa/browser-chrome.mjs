@@ -12,6 +12,7 @@
 // Default: the four main viewports (1280x720, 390x844, 360x640, 844x390) plus the
 // storage contexts. --views also accepts the extra sizes 568x320 and 800x600.
 // --dialogs adds the dialog reachability measurements; --no-pickup skips the rest.
+// Always: one loop of each music track rendered offline and measured (BS.1770 LUFS, dBTP).
 //
 // Lifecycle: a running check cannot be cancelled in place (its CDP calls and timers keep
 // going), so a check that exceeds CHECK_TIMEOUT_MS (default 240000) aborts the whole run:
@@ -394,7 +395,7 @@ for(const view of runPickup?VIEWS.filter(v=>onlyViews?onlyViews.includes(`${v.wi
   const s=await page.eval("({settings:__T.qa.settings,hero:document.querySelector('#heroSelect').value,auto:localStorage.getItem('plush-rescue:auto-equip'),status:__T.qa.game.status,time:__T.qa.game.time,stats:!document.querySelector('#stats').hidden})");
   // Restore first (what was stored comes back), then the expected values of this viewport's run.
   assert.deepEqual(s.settings,JSON.parse(storedBeforeReload),'reload restores what was stored');
-  assert.deepEqual(s.settings,{quality:'low',volume:.65,muted:false,hero:'polar',stats:true,autoChoose:false,touchFx:true});assert.equal(s.auto,'true');assert.equal(s.status,'ready');assert.equal(s.time,0);assert.equal(s.stats,true);assert.equal(s.hero,'polar');
+  assert.deepEqual(s.settings,{quality:'low',volume:.65,musicVolume:.5,muted:false,hero:'polar',stats:true,autoChoose:false,touchFx:true});assert.equal(s.auto,'true');assert.equal(s.status,'ready');assert.equal(s.time,0);assert.equal(s.stats,true);assert.equal(s.hero,'polar');
  });
  await page.close();await send('Target.disposeBrowserContext',{browserContextId});
 }
@@ -403,7 +404,7 @@ if(runPickup&&runStorageContexts)await check('a separate browser profile context
  const {browserContextId}=await send('Target.createBrowserContext');let page,failed;
  try{
   page=await openPage({...storageView,context:browserContextId});
-  assert.deepEqual(await page.eval('__T.qa.settings'),{quality:'balanced',volume:.25,muted:false,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
+  assert.deepEqual(await page.eval('__T.qa.settings'),{quality:'balanced',volume:.25,musicVolume:.5,muted:false,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
  }catch(e){failed=e}
  try{await page?.close();}catch(e){failed??=e}
  try{await send('Target.disposeBrowserContext',{browserContextId});}catch(e){failed??=e}
@@ -416,7 +417,7 @@ if(runPickup&&runStorageContexts)await check('blocked localStorage: the game run
   assert.equal(await page.eval("(()=>{try{localStorage;return 'open'}catch{return 'blocked'}})()"),'blocked');
   await begin(page,false);await page.click('#pause');await page.eval("(()=>{document.querySelector('#quality-high').click();})()");
   await page.click('#resume');assert.ok(await tapDrop(page,{mobile:false,where:'labelLeft'}),'taps work without storage');
-  await page.reload();assert.deepEqual(await page.eval('__T.qa.settings'),{quality:'balanced',volume:.25,muted:false,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
+  await page.reload();assert.deepEqual(await page.eval('__T.qa.settings'),{quality:'balanced',volume:.25,musicVolume:.5,muted:false,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
  }catch(e){failed=e}
  try{await page?.close();}catch(e){failed??=e}
  try{await send('Target.disposeBrowserContext',{browserContextId});}catch(e){failed??=e}
@@ -489,6 +490,36 @@ for(const view of runV3?v3Sizes.map(size=>STICKY_VIEWS.find(v=>v.name===size)):S
  });
  if(runV3&&results.some(r=>!r.ok))throw new Error('V3 stops after the first failed viewport');
 }
+
+// ---- background music loudness (BS.1770, offline render of the real audio graph) -------
+// audio.js + music.js render one loop of each track through OfflineAudioContext at 48 kHz,
+// driven at a 60 Hz frame cadence; qa/loudness.mjs measures them. The boss track is set
+// 3 LU under main (PR9 listening decision); neither may exceed -1 dBTP at 100% music.
+if(!selfTest)await check('music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I), true peak <= -1 dBTP',async()=>{
+ const page=await openPage({width:400,height:300});
+ try{
+  await send('Page.navigate',{url:origin+'/build-info.json'},page.s);
+  for(let i=0;i<100&&!(await page.eval("document.readyState==='complete'").catch(()=>false));i++)await sleep(50);
+  const r=await page.eval(`(async()=>{
+   const [{createAudio},{SONGS},{measureLoudness}]=await Promise.all([import('/audio.js'),import('/music.js'),import('/qa/loudness.mjs')]);
+   async function render(song,music){
+    const rate=48000,seconds=SONGS[song].loopSeconds+.6,ctx=new OfflineAudioContext(1,Math.ceil(seconds*rate),rate);
+    const w={get currentTime(){return ctx.currentTime},get sampleRate(){return ctx.sampleRate},state:'running',destination:ctx.destination,resume:()=>Promise.resolve(),
+     createGain:()=>ctx.createGain(),createOscillator:()=>ctx.createOscillator(),createBufferSource:()=>ctx.createBufferSource(),createBuffer:(...a)=>ctx.createBuffer(...a),createDynamicsCompressor:()=>ctx.createDynamicsCompressor()};
+    const audio=createAudio({getContextClass:()=>function(){return w;},volume:()=>.25,musicVolume:()=>music,muted:()=>false});await audio.unlock();const run={};
+    const step=k=>{audio.updateMusic(song,'full',run);const next=(k+1)/60;if(next<seconds-.02)ctx.suspend(Math.round(next*rate)/rate).then(()=>{step(k+1);ctx.resume();});};
+    step(0);const x=(await ctx.startRendering()).getChannelData(0);
+    // Skip the 0.65 s fade-in; measure one full loop.
+    return measureLoudness(x,rate,{from:.65,to:.65+SONGS[song].loopSeconds-.1});
+   }
+   return {main:await render('main',.5),boss:await render('boss',.5),main100:await render('main',1),boss100:await render('boss',1)};
+  })()`);
+  lastDiag=r;const diff=r.boss.integratedLufs-r.main.integratedLufs;
+  assert.ok(diff>=-3.5&&diff<=-2.5,`boss - main = ${diff} LU`);
+  for(const k of ['main','boss','main100','boss100'])assert.ok(r[k].truePeakDbtp<=-1,`${k} true peak ${r[k].truePeakDbtp} dBTP`);
+  console.error(`music loudness: main ${r.main.integratedLufs} LUFS, boss ${r.boss.integratedLufs} LUFS (${diff.toFixed(2)} LU), true peak at 100% ${r.main100.truePeakDbtp}/${r.boss100.truePeakDbtp} dBTP`);
+ }finally{await page.close();}
+});
 
 // ---- dialog reachability (--dialogs) -----------------------------------------------------
 // Start and pause dialogs in short and tall windows: measure rects, then reach the end of

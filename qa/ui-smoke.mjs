@@ -132,7 +132,11 @@ check('hero cards drive the same select interface',()=>{el('heroCardPudding').on
 check('first run defaults to confirmation and renders both equipped names and icons',()=>{assert.equal(qa.game.autoEquip,false);assert.equal(el('mainWeaponName').textContent,WEAPONS.pulse.name+' Lv.1');assert.equal(el('offhandWeaponName').textContent,WEAPONS.moonfan.name+' Lv.1');assert.equal(el('magicLabel').textContent,'魔力 0 / 12');assert.match(el('mainWeaponIcon').innerHTML,/#i-pulse/);assert.match(el('offhandWeaponIcon').innerHTML,/#i-moonfan/)});
 check('next boss countdown is shown before the run starts',()=>{assert.equal(el('bossClockText').textContent,'首領 1:00')});
 el('start').onclick();qa.pause();
-check('pause dialog shows run summary and grouped settings',()=>{const html=el('dialog').innerHTML;for(const id of ['volume','muteAudio','quality-low','quality-balanced','quality-high','showStats','autoEquip','autoChoose','nextHero-pudding','nextHero-polar','resume','restart'])assert.ok(el(id),id);assert.match(html,/<button id=\"muteAudio\" type=\"button\" aria-pressed=\"false\" aria-label=\"全部靜音\">未靜音<\/button>/);assert.match(html,/role="radiogroup" aria-labelledby="qualityLabel"/);assert.match(html,/role="radiogroup" aria-labelledby="nextHeroLabel"/);assert.equal(el('quality-balanced').checked,true);assert.equal(el('quality-high').attrs.type,'radio');assert.equal(el('autoChoose').checked,false);assert.match(html,/\d+:\d\d · 救回 \d+ · Lv\. \d+/);assert.doesNotMatch(html,/PAUSED|朋友們會等你回來/);assert.match(html,/aria-label="畫面與聲音"/);assert.match(html,/aria-label="遊戲"/);assert.doesNotMatch(html,/<h3>/);assert.match(html,/撿到武器自動換上/);assert.match(html,/10 秒自動選擇/);assert.doesNotMatch(html,/倒數 10 秒|預設關閉/);assert.match(html,/title="電腦也可以按 F3 切換"/);assert.doesNotMatch(html,/<small>電腦/)});
+check('sun shadow map follows quality: high 2048, balanced 1024, low switches shadows off',()=>{
+ const t=setup(),size=q=>{t.qa.quality(q);const s=t.qa.shadowMap;return [s.enabled,s.size];};
+ assert.deepEqual(size('high'),[true,2048]);assert.deepEqual(size('balanced'),[true,1024]);assert.equal(size('low')[0],false);assert.deepEqual(size('high'),[true,2048]);
+});
+check('pause dialog shows run summary and grouped settings',()=>{const html=el('dialog').innerHTML;for(const id of ['volume','musicVolume','muteAudio','quality-low','quality-balanced','quality-high','showStats','autoEquip','autoChoose','nextHero-pudding','nextHero-polar','resume','restart'])assert.ok(el(id),id);assert.match(html,/<button id=\"muteAudio\" type=\"button\" aria-pressed=\"false\" aria-label=\"全部靜音\">未靜音<\/button>/);assert.match(html,/role="radiogroup" aria-labelledby="qualityLabel"/);assert.match(html,/role="radiogroup" aria-labelledby="nextHeroLabel"/);assert.equal(el('quality-balanced').checked,true);assert.equal(el('quality-high').attrs.type,'radio');assert.equal(el('autoChoose').checked,false);assert.match(html,/\d+:\d\d · 救回 \d+ · Lv\. \d+/);assert.doesNotMatch(html,/PAUSED|朋友們會等你回來/);assert.match(html,/aria-label="畫面與聲音"/);assert.match(html,/aria-label="遊戲"/);assert.doesNotMatch(html,/<h3>/);assert.match(html,/撿到武器自動換上/);assert.match(html,/10 秒自動選擇/);assert.doesNotMatch(html,/倒數 10 秒|預設關閉/);assert.match(html,/title="電腦也可以按 F3 切換"/);assert.doesNotMatch(html,/<small>電腦/)});
 check('settings toggle updates live game and local storage',()=>{const box=el('autoEquip');assert.equal(box.checked,false);box.checked=true;box.onchange({target:box});assert.equal(qa.game.autoEquip,true);assert.equal(h.store.get('plush-rescue:auto-equip'),'true')});
 check('auto-choice setting saves, reloads, and defaults off',()=>{const box=el('autoChoose');box.checked=true;box.onchange({target:box});assert.equal(JSON.parse(h.store.get('plush-rescue:settings')).autoChoose,true);assert.equal(qa.settings.autoChoose,true);box.checked=false;box.onchange({target:box});assert.equal(JSON.parse(h.store.get('plush-rescue:settings')).autoChoose,false)});
 check('restart clears modal and all movement input, preserving setting',()=>{run("keys.add('w');stick.begin(4,20,20);stick.move(4,40,90)");qa.game.pendingPickup={id:999,weaponId:'shotgun',slot:'main'};el('restart').onclick();assert.equal(qa.game.pendingPickup,null);assert.equal(qa.game.autoEquip,true);assert.equal(qa.input.keys,0);assert.equal(qa.input.stick.id,null);assert.equal(el('overlay').classList.contains('shown'),false)});
@@ -319,13 +323,13 @@ check('quality, volume, next hero and diagnostics are saved when changed in the 
  t.el('volume').value='0.6';t.el('volume').oninput({target:t.el('volume')});t.el('volume').onchange({target:t.el('volume')});
  choose(t,'nextHero','polar');
  t.el('showStats').checked=true;t.el('showStats').onchange({target:t.el('showStats')});
- assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'high',volume:.6,muted:false,hero:'polar',stats:true,autoChoose:false,touchFx:true});
+ assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'high',volume:.6,musicVolume:.5,muted:false,hero:'polar',stats:true,autoChoose:false,touchFx:true});
 });
 check('only validated settings are ever written, even if internal state is odd',()=>{
  const t=setup();{const store=t.qa.settingsStore;Object.assign(store.prefs,{quality:'ultra',volume:NaN,muted:'false',hero:'dragon',stats:'yes'});store.save();}
- assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'balanced',volume:.25,muted:false,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
+ assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'balanced',volume:.25,musicVolume:.5,muted:false,hero:'pudding',stats:false,autoChoose:false,touchFx:true});
  {const store=t.qa.settingsStore;Object.assign(store.prefs,{quality:'low',volume:7,muted:true,hero:'polar',stats:true});store.save();}
- assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'low',volume:1,muted:true,hero:'polar',stats:true,autoChoose:false,touchFx:true});
+ assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'low',volume:1,musicVolume:.5,muted:true,hero:'polar',stats:true,autoChoose:false,touchFx:true});
 });
 check('the hero cards and F3 are remembered too',()=>{
  const t=setup();t.el('heroCardPolar').onclick();assert.equal(JSON.parse(t.store.get('plush-rescue:settings')).hero,'polar');
@@ -478,7 +482,7 @@ check('five rounds of pause, settings changes and resume keep mouse and touch ta
   if(round%2){down(t,9,p.x,p.y);t.clock.t+=80;up(t,9,p.x,p.y);frame(t);}else mouseTap(t,1,p,round===4?650:150);
   assert.equal(g.pendingPickup?.id,d.id,`round ${round}`);settle(t);
  }
- assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'low',volume:.25,muted:false,hero:'polar',stats:true,autoChoose:false,touchFx:true});
+ assert.deepEqual(JSON.parse(t.store.get('plush-rescue:settings')),{quality:'low',volume:.25,musicVolume:.5,muted:false,hero:'polar',stats:true,autoChoose:false,touchFx:true});
  assert.equal(t.document.events.pointerdown.length,1,'no listener is added by pausing');assert.equal(t.document.events.pointerup.length,1);
 });
 check('volume is saved while dragging; quality, volume, next hero, stats and auto-equip survive a reload; the run does not',()=>{
@@ -496,6 +500,21 @@ check('volume is saved while dragging; quality, volume, next hero, stats and aut
  assert.equal(reload.el('stats').hidden,false);assert.equal(reload.qa.game.autoEquip,true);
  assert.equal(reload.qa.settings.autoChoose,true,'auto-choice preference survives a reload');
  assert.equal(reload.qa.game.status,'ready','a reload starts from the title screen');assert.equal(reload.qa.game.time,0);assert.equal(reload.qa.game.saved,0);
+});
+
+check('since v12.12.0: music follows the run (title silent, boss track while a boss is on the field, low in menus) and its volume is saved separately',()=>{
+ const t=setup(),music=()=>t.qa.audio.music;t.run('loop(16)');assert.equal(music().wanted,null,'title screen is silent');
+ t.el('start').onclick();t.run('loop(32)');assert.equal(music().wanted,'main');assert.equal(music().mode,'full');
+ t.qa.pause();t.run('loop(48)');assert.equal(music().wanted,'main');assert.equal(music().mode,'low','pause keeps the track, lower');
+ t.run("game.enemies.push({boss:'mini',x:0,z:0,hp:1,radius:1})");t.run('loop(64)');assert.equal(music().wanted,'boss','a boss on the field selects the boss track');
+ t.run('game.enemies.pop()');t.run('loop(80)');assert.equal(music().wanted,'main','back to the main track once no boss remains');
+ t.el('musicVolume').value='0.3';t.el('musicVolume').oninput({target:t.el('musicVolume')});
+ assert.equal(t.el('musicVolumeValue').textContent,'30%');assert.equal(t.el('musicVolume').attrs['aria-valuetext'],'30%');
+ const saved=JSON.parse(t.store.get('plush-rescue:settings'));assert.equal(saved.musicVolume,.3);assert.equal(saved.volume,.25,'sound-effect volume untouched');
+ t.el('muteAudio').onclick({currentTarget:t.el('muteAudio')});assert.equal(t.qa.settings.muted,true);assert.equal(t.qa.settings.musicVolume,.3,'mute keeps the music volume');
+ t.run("game.status='ended'");t.run('loop(96)');assert.equal(music().wanted,null,'results screen is silent');
+ const old=setup(false,{seed:{'plush-rescue:settings':JSON.stringify({quality:'low',volume:.4,muted:true,hero:'polar'})}});
+ assert.deepEqual([old.qa.settings.volume,old.qa.settings.muted,old.qa.settings.musicVolume],[.4,true,.5],'settings saved before v12.12.0 keep their values and get the default music volume');
 });
 
 check('on a landscape phone a label is enlarged, tappable to its drawn end, and not past it',()=>{

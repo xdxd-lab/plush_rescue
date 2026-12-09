@@ -3,7 +3,10 @@ import {inflateSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {v3Sizes,v3ShotNames,assertV3State} from './v3-ui-contracts.mjs';
 
-export const v3CheckNames=v3Sizes.map(size=>`${size}: start and resume are fully visible on open; every other control stays reachable`);
+// The viewport checks, then the background-music loudness check that browser-chrome.mjs
+// runs on every non-self-test pass (V3 included).
+export const musicCheckName='music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I), true peak <= -1 dBTP';
+export const v3CheckNames=[...v3Sizes.map(size=>`${size}: start and resume are fully visible on open; every other control stays reachable`),musicCheckName];
 export function ownedIdentityMatches(id,owner){
  return Boolean(owner&&Number.isInteger(owner.pid)&&owner.pid>1&&typeof owner.start==='string'&&/^\d+$/.test(owner.start)&&
   typeof owner.profile==='string'&&owner.profile.length>0&&id&&id.group===owner.pid&&id.start===owner.start&&
@@ -11,7 +14,7 @@ export function ownedIdentityMatches(id,owner){
 }
 export function validateReport(r){
  assert.ok(r&&r.fatal===null&&r.aborted===null&&!r.selfTest);
- assert.equal(r.passed,3);assert.equal(r.failed,0);assert.equal(r.notRun,0);
+ assert.equal(r.passed,v3CheckNames.length);assert.equal(r.failed,0);assert.equal(r.notRun,0);
  assert.deepEqual(r.consoleErrors,[]);
  assert.deepEqual(r.results.map(x=>x.name),v3CheckNames);
  for(const result of r.results){assert.equal(result.ok,true);assert.ok(!result.notRun&&!result.note);}

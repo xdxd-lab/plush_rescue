@@ -73,8 +73,16 @@ const touchFx=createTouchVisuals($('#touchFx'),{doc:document});touchFx.setEnable
 const bulletGeometry=new THREE.SphereGeometry(1,12,8),bulletMaterial=new THREE.MeshBasicMaterial({color:'#d8fcff'}),bulletGlowMaterial=new THREE.MeshBasicMaterial({color:'#63e3ff',transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending});
 const fx=createEffects(THREE,scene,LIMITS),cameraDelta=cameraOffset(),cameraTarget=new THREE.Vector3();
 const names=['鈕扣街坊庭院','荒廢溫室花園','月光遊樂場'];const params=new URLSearchParams(location.search);let debugMap=params.get('map');const mapIndex=()=>{if(debugMap===null)return null;const n=Number(debugMap);if(Number.isInteger(n)&&n>=0&&n<=2)return n;const i=MAPS.findIndex(x=>x.id===debugMap);return i>=0?i:null;};
-// Sound effects (audio.js); unlocked from the first gesture that starts or resumes play.
-const sfx=createAudio({getContextClass:()=>window.AudioContext||window.webkitAudioContext,volume:()=>prefs.volume,muted:()=>prefs.muted});
+// Sound effects and background music (audio.js, music.js); unlocked from the first gesture that starts or resumes play.
+const sfx=createAudio({getContextClass:()=>window.AudioContext||window.webkitAudioContext,volume:()=>prefs.volume,muted:()=>prefs.muted,musicVolume:()=>prefs.musicVolume});
+// since v12.12.0: the boss track plays while any boss is on the field; a run in a menu
+// (pause, level-up, pickup) keeps its track at a lower level; the title and results are silent.
+const MUSIC_STATUSES=new Set(['running','paused','pickup','upgrade']);
+function musicSong(game){
+ if(!MUSIC_STATUSES.has(game.status))return null;
+ for(const enemy of game.enemies)if(enemy.boss)return 'boss';
+ return 'main';
+}
 // since v12.11.0: any later gesture may revive a context the OS suspended or
 // interrupted mid-run (iOS calls, lock screen); a hidden page releases the device.
 for(const type of ['pointerdown','keydown'])addEventListener(type,()=>sfx.wake(),{capture:true,passive:true});
@@ -97,7 +105,17 @@ function trackRun(){
 }
 function resize(){renderDirty=true;pausedRender.invalidate();let w=innerWidth,h=innerHeight;// Ratio first: setPixelRatio re-runs setSize with the old size, so this order resizes the drawing buffer once.
  renderer.setPixelRatio(Math.min(devicePixelRatio,prefs.quality==='high'?2:prefs.quality==='balanced'?1.6:1));renderer.setSize(w,h,false);fitGameCamera(camera,w,h);}
-function setQuality(v){prefs.quality=v;renderer.shadowMap.enabled=v!=='low';renderer.shadowMap.needsUpdate=true;resize();}
+// Sun shadow map per quality: high keeps 2048, balanced 1024, low has no shadows.
+// three.js only builds the map when it is missing, so a size change or low
+// quality frees the old one (and its depth texture) here; the next shadow render
+// rebuilds it at the new size.
+const SHADOW_MAP_SIZE=Object.freeze({high:2048,balanced:1024,low:0});
+function setShadowQuality(v){
+ const size=SHADOW_MAP_SIZE[v]??SHADOW_MAP_SIZE.balanced,map=sun.shadow.map;
+ if(map&&map.width!==size){map.depthTexture?.dispose();map.depthTexture=null;map.dispose();sun.shadow.map=null;}
+ if(size)sun.shadow.mapSize.set(size,size);
+}
+function setQuality(v){prefs.quality=v;setShadowQuality(v);renderer.shadowMap.enabled=v!=='low';renderer.shadowMap.needsUpdate=true;resize();}
 function clearInput(){inputController.clearInput();}
 function pause(){game.pause();clearInput();syncOverlay();}
 // The HUD (hud.js): permanent nodes, change-only writes, notices and hit/rescue feedback.
@@ -195,6 +213,7 @@ function loop(now){
  resolveHover(realDt);
  updateCamera();
  sfx.setActive(game.status==='running'&&!document.hidden);
+ sfx.updateMusic(musicSong(game),game.status==='running'?'full':'low',game);
  if(active)effects(dt);else{fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);}
  redrawRequested=redrawRequested||renderDirty;
  if(active||renderDirty){syncModels();hudView.sync(game);renderDirty=false;}
@@ -209,4 +228,4 @@ function loop(now){
  if(frameTime>.5){fps=Math.round(frames/frameTime);frameTime=0;frames=0;if(prefs.stats)syncStats();}
 }
 requestAnimationFrame(loop);
-window.__PLUSH_QA__={revision:'v12.11.0-commercial-polish-r1',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};
+window.__PLUSH_QA__={get shadowMap(){const map=sun.shadow.map;return {enabled:renderer.shadowMap.enabled,size:sun.shadow.mapSize.x,allocated:map?map.width:0,textures:renderer.info.memory?.textures??null};},revision:'v12.12.0-bgm-polish-r3',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};
