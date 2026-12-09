@@ -46,7 +46,7 @@ index.html + style.css   網頁骨架、控制項和外觀
 | 規則、武器數值 | `core.js`、`weapons.js` | 既有玩法及存活／掉落測試，避免只改畫面文字。 |
 | 武器或獎品外觀 | `loot-art.js`、`weapon-visuals.js`、`pickup.js`、`ui.js` | 同屏數量、標籤遮擋、點擊／觸控範圍與回收。 |
 | 按鈕、設定、暫停 | `index.html`、`style.css`、`dialogs.js`、`settings-store.js` | 手機直橫向、鍵盤焦點、設定保存、減少動態與可讀性。 |
-| 音效與背景音樂 | `audio.js`、`music.js`、`qa/music.test.mjs` | 音樂排程依 AudioContext 時間、不讀寫遊戲狀態與亂數；暫停、隱藏、結算、重開與靜音下節點不殘留；離線渲染量峰值，聽感由人試聽。 |
+| 音效與背景音樂 | `audio.js`、`music.js`、`qa/music.test.mjs`、`qa/loudness.mjs` | 音樂排程依 AudioContext 時間、不讀寫遊戲狀態與亂數；暫停、隱藏、結算、重開與靜音下節點不殘留；各曲整軌增益依 BS.1770 響度量測設定（首領曲比一般曲低 3 LU），`qa/browser-chrome.mjs` 離線渲染斷言響度差與 true peak；聽感由人試聽。 |
 | 地圖與擺設 | `maps.js`、`garden-props.js`、[素材紀錄](garden-props.md) | 出生點、可走路線、碰撞、授權與離線載入。 |
 | 效能 | `render-sync.js`、`paused-render.js`、`qa/E6-RENDER-BUDGET.md` | 先記錄裝置／瀏覽器、場景、畫質、樣本與量測方式，再比較；繪圖指標不是手機電量或 FPS 的保證。 |
 | 版本、路徑與自動化 | `build-info.json`、`qa/regenerate-manifest.py`、`verify-export.py`、`.github/workflows/` | 不要以更新雜湊取代功能測試；不應為通過檢查而移除驗證。 |
