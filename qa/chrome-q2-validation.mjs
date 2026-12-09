@@ -15,6 +15,7 @@ export const matrixNames=[
  'a separate browser profile context starts from defaults (storage is per profile and origin)',
  'blocked localStorage: the game runs, settings work for the session, a reload falls back to defaults',
  '1280x720: start and resume are fully visible on open; every other control stays reachable',
+ 'music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I), true peak <= -1 dBTP',
  'pause settings: Tab reaches a segmented choice and arrow keys change it',
  ...['ready','paused'].flatMap(state=>{
   const primary=state==='ready'?'#start':'#resume';
@@ -22,11 +23,12 @@ export const matrixNames=[
    `dialog 1280x720 ${state}: every control tabbed to comes into view, Enter on ${primary} works`];
  })
 ];
+// The '  timing evidence' row is a note, not a counted check, so passed is one less.
 export function matrixComplete(report){
  const results=report?.results;
  return Array.isArray(results)&&results.length===matrixNames.length&&
   results.every((result,i)=>result.name===matrixNames[i]&&result.ok===true&&result.notRun!==true)&&
-  report.passed===17&&report.failed===0&&report.notRun===0;
+  report.passed===matrixNames.length-1&&report.failed===0&&report.notRun===0;
 }
 export function matrixCaseValid({exit,outerTimedOut,cleanupSafe,report,shotsPresent}){
  return exit?.code===0&&!outerTimedOut&&cleanupSafe&&shotsPresent&&matrixComplete(report)&&

@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {matrixNames,matrixComplete,matrixCaseValid,lifecycleValid,completeDiagnostic,expectedCaseNames,parseMatrixRuns} from './chrome-q2-validation.mjs';
 
-const matrix=()=>({results:matrixNames.map((name)=>({name,ok:true})),passed:17,failed:0,notRun:0,
+const matrix=()=>({results:matrixNames.map((name)=>({name,ok:true})),passed:18,failed:0,notRun:0,
  aborted:null,fatal:null,consoleErrors:[],webglDiagnostics:[{version:'WebGL 2.0',renderer:'SwiftShader'}]});
 const goodMatrix=report=>matrixCaseValid({exit:{code:0},outerTimedOut:false,cleanupSafe:true,shotsPresent:true,report});
 test('matrix requires every result in its emitted order',()=>{
- assert.equal(matrixNames.length,18);
+ assert.equal(matrixNames.length,19);
  assert.equal(goodMatrix(matrix()),true);
  const missing=matrix();missing.results.splice(7,1);assert.equal(matrixComplete(missing),false);
  const reversed=matrix();[reversed.results[6],reversed.results[7]]=[reversed.results[7],reversed.results[6]];
