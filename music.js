@@ -65,7 +65,8 @@ function buildSong(id,score){
   if(d.clap[i]==='x')events[s].push({kind:'clap',level:d.clapLevel});
   if(d.hat[i]==='x')events[s].push({kind:'hat',level:d.hatLevel*(i%4===0?1:.7)});
  }
- return Object.freeze({id,bpm:score.bpm,steps,stepDur,loopSeconds:steps*stepDur,events});
+ // gain: whole-track level (deck gain target), set from loudness measurement, not by ear.
+ return Object.freeze({id,bpm:score.bpm,gain:score.gain??1,steps,stepDur,loopSeconds:steps*stepDur,events});
 }
 export const SONGS=Object.freeze({main:buildSong('main',SCORES.main),boss:buildSong('boss',SCORES.boss)});
 export const MUSIC_TIMING=Object.freeze({lookahead:.2,fadeIn:.6,crossfade:1.2,bossDelay:.35,fadeOut:1,halt:.06,low:.4,duck:.15,duckAttack:.015,maxVoices:64});
@@ -117,7 +118,7 @@ export function createMusic({context,output}){
  }
  function start(id,at,fade){
   const song=SONGS[id],gain=context.createGain();
-  gain.gain.setValueAtTime(0,context.currentTime);gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(1,at+fade);gain.connect(scene);
+  gain.gain.setValueAtTime(0,context.currentTime);gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(song.gain,at+fade);gain.connect(scene);
   const deck={song,gain,step:0,nextTime:at,ending:false,endAt:Infinity,voices:new Set()};decks.push(deck);counts.started++;
   // Never more than one deck fading out next to the playing one: cut the oldest quickly.
   while(decks.filter(d=>d.ending).length>1)stopDeck(decks.find(d=>d.ending),context.currentTime,MUSIC_TIMING.halt,true);
