@@ -36,7 +36,9 @@ const SCORES={
   bass:{type:'triangle',level:.11,pattern:[[0,0,3],[4,12,2],[6,7,2]]},
   stab:{level:.022,steps:[2,6],len:1},
   drums:{kick:'x.......x..x....',clap:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',kickLevel:.13,clapLevel:.035,hatLevel:.018}},
- boss:{bpm:148,
+ // Boss gain -1.51 dB: measured 1.49 LU under main (BS.1770, qa/loudness.mjs), set to
+ // main - 3 LU because listeners heard it as the louder track (brighter, heavier kick).
+ boss:{bpm:148,gain:.84,
   lead:{type:'square',level:.032,bell:0,line:
    'D5/2 F5/2 A5/2 F5/2 D6/4 A5/4 '+'C6/2 A5/2 F5/2 A5/2 G5/4 E5/4 '+'F5/2 Bb5/2 D6/2 Bb5/2 C6/4 A5/4 '+'G5/2 C6/2 E6/4 D6/2 C6/2 Bb5/4 '+
    'A5/2 D6/2 F6/2 D6/2 A5/4 F5/4 '+'E5/2 F5/2 G5/2 A5/2 Bb5/4 A5/4 '+'G5/2 Bb5/2 D6/2 Bb5/2 G5/2 A5/2 Bb5/4 '+'A5/4 C#6/4 E6/4 ./4'},
