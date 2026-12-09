@@ -8,7 +8,7 @@
 
 | 版本 | `revision` | 發布提交 | `source_commit`（基礎） | 建議 tag |
 |---|---|---|---|---|
-| 12.12.0 | `v12.12.0-bgm-polish-r2` | 見 `v12.12.0` 的 tag 目標 | `17070ea4` | `v12.12.0` |
+| 12.12.0 | `v12.12.0-bgm-polish-r3` | 見 `v12.12.0` 的 tag 目標 | `ae2e804f` | `v12.12.0` |
 | 12.11.0 | `v12.11.0-commercial-polish-r1` | `ed38808` | `7b16a40a` | [`v12.11.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.11.0) |
 | 12.10.0 | `v12.10.0-rescue-workshop-r1` | `c2da4d0` | `a0264942` | [`v12.10.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.10.0) |
 | 12.9.0 | `v12.9.0-loot-field-kit-r1` | `3995402` | `9456816d` | [`v12.9.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.9.0) |
@@ -61,6 +61,7 @@
 - **釋放核對（同一局內經暫停選單切換 高→平衡→低→高→平衡）：**`renderer.info.memory.textures` 維持 16，切到低畫質時降為 14（陰影貼圖與深度貼圖），切回後再建立；沒有累積。
 - **HUD 字串只在數值改變時組合：**HUD 先比較原始數值（血量、時間、經驗、武器與等級等），沒變就不組字串；寫入快取改為依寫入種類分開，不再每次組 `種類:鍵` 字串。DOM 寫入完全不變：三個固定種子、各兩局共約 10 分鐘的模擬中，新舊版本的寫入序列逐筆相同（約 3.5 萬筆）。Node 微基準（狀態不變時）：每次 `sync` 3.2 → 0.13 µs，20 萬次呼叫的 scavenge 770 → 12。這是 Node 微基準，不是瀏覽器 frame time。
 - **測試：**新增 HUD 增量更新與全新 HUD 同步一次的狀態比對、DOM 模擬的畫質陰影尺寸檢查。
+- **CI 驗證器：**`browser-chrome.mjs` 的音樂響度檢查在非自我測試的每次執行都會跑，V3 與 Q2 的 CI 驗證器同步納入：V3 期望三個視窗檢查加音樂檢查共 4 項（通過數改以期望名稱數比對，不再寫死 3），Q2 矩陣期望 19 列（18 項計數，`timing evidence` 為附註列）。
 - **驗證（含背景音樂的發布樹）：**Node 295 項、DOM 模擬 92 項、匯出檢查（49 個雜湊）通過；Chromium／SwiftShader `qa/browser-chrome.mjs --dialogs` 69 項通過（含音樂響度）、0 失敗、0 未執行，console 無錯誤。陰影截圖只涵蓋第一張地圖的 1280×720 開始畫面；HUD 微基準為狀態不變時的數字；音樂量測為離線渲染。
 - **未驗證：**校準後響度的實際聽感（使用者播放環境不穩，增益由 PM 依量測與聽感回饋定案）、實體手機與喇叭／耳機、Safari（#6 自動化 session 仍逾時）、Firefox、iOS 音訊中斷實測、真實 GPU 的陰影品質與 frame time。
 
