@@ -81,7 +81,8 @@ test('boss crossfade: old deck ramps to zero, boss deck ramps up after the cue, 
  const scene=context.nodes.gains[1],deckGains=context.nodes.gains.filter(g=>g.connected.has(scene));
  assert.equal(deckGains.length,2);const [oldDeck,bossDeck]=deckGains;
  assert.ok(oldDeck.gain.events.some(e=>e[0]==='linear'&&e[1]===0&&Math.abs(e[2]-(switchAt+MUSIC_TIMING.crossfade))<1e-9),'main fades out over the crossfade');
- assert.deepEqual(bossDeck.gain.events.slice(-2),[['set',0,switchAt+MUSIC_TIMING.bossDelay],['linear',1,switchAt+MUSIC_TIMING.bossDelay+MUSIC_TIMING.crossfade]],'boss deck starts silent after the boss cue');
+ assert.deepEqual(bossDeck.gain.events.slice(-2),[['set',0,switchAt+MUSIC_TIMING.bossDelay],['linear',SONGS.boss.gain,switchAt+MUSIC_TIMING.bossDelay+MUSIC_TIMING.crossfade]],'boss deck starts silent after the boss cue, then fades to its track gain');
+ assert.equal(SONGS.main.gain,1);assert.ok(Math.abs(20*Math.log10(SONGS.boss.gain)+1.51)<.05,'boss gain -1.51 dB (main - 3 LU, measured in browser-chrome.mjs)');
  run(context,music,'boss',2);assert.equal(music.state.decks,1,'faded deck is removed');
  music.update('main');assert.equal(music.state.song,'main');run(context,music,'main',2);assert.equal(music.state.decks,1);
 });
