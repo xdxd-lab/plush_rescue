@@ -1,7 +1,7 @@
 {
-  "version": "12.12.0",
-  "revision": "v12.12.0-bgm-polish-r3",
-  "source_commit": "ae2e804fe792bd09b0a0e9c929ad78d2727a40f9",
+  "version": "12.13.0",
+  "revision": "v12.13.0-polish2-r2",
+  "source_commit": "41d8a37268d9a79e25211db23668c75b2849cd76",
   "layout": "Static V12.9.0: sculpted world pickups, rescue field kit UI, lighter engine and effects; collision and game rules unchanged",
   "files": [
     {
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 341,
-      "sha256": "e4fe153a5eda7b42aae29c4c283b7977d44d5f7dae9be1b82453cd7ef06dd6ba"
+      "bytes": 334,
+      "sha256": "e134c7fa86867e0dda9ab1f42fd59abbe1b4e16cae4cd35507d46b9296748c97"
     },
     {
       "path": "camera.js",
@@ -96,8 +96,8 @@
     },
     {
       "path": "dialogs.js",
-      "bytes": 12950,
-      "sha256": "5b6fedb5b06a60539cdcfb327bd0a257ce36c28dd1ccd2b95b00902ef4604f51"
+      "bytes": 12977,
+      "sha256": "97fe4f6b2be7652c505bab462de0e182e9ace26450dcab5ff300b1ec702406fa"
     },
     {
       "path": "effects.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 14617,
-      "sha256": "60abed22e553e9166facd6e047f7f9783d18014ea79a4d5f5fa5e972f69ad134"
+      "bytes": 14700,
+      "sha256": "97f544cce6e19415f6e8bd7deb4458e077878f37b548ba2918549a66c9847f88"
     },
     {
       "path": "input-controller.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 21669,
-      "sha256": "61f8f60b1fa72666252d786b58c3d4d3ad3e07fd3454b9b8399f7d0ac428950b"
+      "bytes": 22309,
+      "sha256": "fd104b4e73a28312ce5865a799ab051da5eda41526c095aea918b71436d2463c"
     },
     {
       "path": "maps.js",
@@ -206,8 +206,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 40609,
-      "sha256": "425f66e41a53f4e5bd2dc425db0c3817dc82430d6b7095cd0d64064a82b0631e"
+      "bytes": 40713,
+      "sha256": "217936e74f5abb1d342b4316757e9c1412e01f56e70a2f2cd2540075e187d79d"
     },
     {
       "path": "touch-visuals.js",

@@ -34,7 +34,7 @@
  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
-<main id="game" data-build="v12.12.0-bgm-polish-r3" data-map="courtyard">
+<main id="game" data-build="v12.13.0-polish2-r2" data-map="courtyard">
 <canvas id="world" tabindex="-1" aria-label="布偶救援隊 3D 遊戲場景"></canvas><div id="vignette"></div>
 <div id="topbar">
  <header id="hud">
@@ -100,7 +100,7 @@
     <p class="picker-note">兩位隊員能力相同，挑你喜歡的就好。</p>
     <select id="heroSelect" class="visually-hidden" tabindex="-1" aria-hidden="true"><option value="pudding">布丁狗</option><option value="polar">北極熊</option></select>
    </div>
-   <button id="start" class="primary">出發救援 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></button>
+   <button id="start" class="primary" disabled aria-busy="true" data-ready-text="出發救援"><span id="startLabel">載入中…</span> <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></button>
    <p id="bestLine" class="best-line" hidden></p>
    <small class="random-note">每次出發，隨機抵達三座小世界之一</small>
   </div>

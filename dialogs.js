@@ -50,7 +50,7 @@ function syncOverlay(){
    +`<div class="settings-columns"><section class="settings-group" aria-label="畫面與聲音"><div class="group-caption" aria-hidden="true">${iconSvg('i-gear')} 畫面與聲音</div>`
    +`<div class="setting"><label for="volume">音效音量</label><span class="volume-control"><span id="volumeValue" aria-hidden="true">${volumeText()}</span><input id="volume" type="range" min="0" max="1" step=".05" value="${prefs.volume}" aria-valuetext="${volumeText()}"></span></div>`
    +`<div class="setting"><label for="musicVolume">音樂音量</label><span class="volume-control"><span id="musicVolumeValue" aria-hidden="true">${musicText()}</span><input id="musicVolume" type="range" min="0" max="1" step=".05" value="${prefs.musicVolume}" aria-valuetext="${musicText()}"></span></div>`
-   +`<div class="setting"><span>全部靜音</span><button id="muteAudio" type="button" aria-pressed="${prefs.muted}" aria-label="全部靜音">${prefs.muted?'已靜音':'未靜音'}</button></div>`
+   +`<div class="setting"><span id="muteLabel">全部靜音</span><button id="muteAudio" type="button" aria-pressed="${prefs.muted}" aria-labelledby="muteLabel muteAudio">${prefs.muted?'已靜音':'未靜音'}</button></div>`
    +segmented('quality','畫面品質',QUALITY_CHOICES,prefs.quality)
    +`<label class="setting">觸控特效<input id="touchFxOn" type="checkbox" ${prefs.touchFx?'checked':''}></label>`
    +`<label class="setting" title="電腦也可以按 F3 切換">顯示效能數字<input id="showStats" type="checkbox" ${prefs.stats?'checked':''}></label></section>`

@@ -1,6 +1,6 @@
 # 待辦與議題索引
 
-更新快照：2026-11-17，v12.6.2 GitHub Release／Pages與Sites版本24已交付；E7以桌面穩定暫停提交減量及已測功能為有限完成範圍。2026-12-09 補記：v12.7.0～v12.11.0 已發布，S2、Q3、D4 狀態依下表更新。此索引使用固定代號；發布與結案的最新狀態以各 GitHub Issue 為準。
+更新快照：2026-11-17，v12.6.2 GitHub Release／Pages與Sites版本24已交付；E7以桌面穩定暫停提交減量及已測功能為有限完成範圍。2026-12-09 補記：v12.7.0～v12.11.0 已發布，S2、Q3、D4 狀態依下表更新。2026-12-10 補記：v12.12.0 已發布，V3（#11）已結案；v12.13.0 為打磨與 D4 文件結案輪。此索引使用固定代號；發布與結案的最新狀態以各 GitHub Issue 為準。
 
 建立 Issue 是保留需求與決策紀錄，**不代表所有提案都已批准實作**。先前已授權 D1、D2、R1、R2、E5、Q5、Q3、E4、R4、V2，以及 Q2、Q6、D4、S3；前批已授權 V4、E6、D3、D4、Q3；本版僅E7桌面暫停提交改善，V3不併入。D4改按需評估，歷史議題保留，其他工作另行安排。P1 為優先，括號標記適用時機；P2 為後續改善，P3 為探索。
 
@@ -35,7 +35,7 @@
 | Q5 | P2 | 可讀性、遮擋與減少動態效果 | 桌面限定驗證完成／v12.5.1，遮擋與真機限制見 QA 紀錄 | [#8](https://github.com/xdxd-lab/plush_rescue/issues/8) |
 | Q6 | P2 | 真人平衡與長局測試 | 可重現 core-only 長局基準與試玩表已備妥；真人驗收未完成 | [#9](https://github.com/xdxd-lab/plush_rescue/issues/9) |
 | V2 | P2 | 粒子與特效素材整合 | 首階段命中 star_09 試點完成／v12.6.0；其餘 17 格未接入 | [#10](https://github.com/xdxd-lab/plush_rescue/issues/10) |
-| V3 | P3 | 背景音樂與音效 | 即時合成一般曲與首領曲、音樂音量獨立／v12.12.0 候選；聽感待使用者試聽驗收，實機未驗 | [#11](https://github.com/xdxd-lab/plush_rescue/issues/11) |
+| V3 | P3 | 背景音樂與音效 | 已完成／v12.12.0（Release 2026-12-09）；2026-12-10 議題結案。旋律、節奏與音色經使用者試聽接受；首領曲依 BS.1770 量測校準為比一般曲低 3 LU，校準後聽感未再經使用者試聽；實體手機、Safari、Firefox 未驗 | [#11](https://github.com/xdxd-lab/plush_rescue/issues/11) |
 | V4 | P2 | WebGL 啟動失敗復原 | 首次建構失敗之重試／指引與四尺寸真瀏覽器驗證完成／v12.6.1 | [#12](https://github.com/xdxd-lab/plush_rescue/issues/12) |
 | S2 | P1（商用前） | 專案 LICENSE 與商用 IP 策略 | 2026-12-09 加入保留所有權利的 LICENSE，不授權他人使用；第三方元件各依原授權。角色與品牌權利待釐清，商用 IP 策略未定 | [#13](https://github.com/xdxd-lab/plush_rescue/issues/13) |
 | S3 | P2 | 品牌原圖與衍生流程保全 | 原圖核對與限定同機副本完成；逐位元重製未驗、離機另由 R1／R2 追蹤 | [#14](https://github.com/xdxd-lab/plush_rescue/issues/14) |
@@ -45,7 +45,7 @@
 | D1 | P2 | 補齊可驗證的歷史 Tags 與 Releases | 本輪補建完成，保留紀錄 | [#18](https://github.com/xdxd-lab/plush_rescue/issues/18) |
 | D2 | P2 | 建立固定代號 GitHub 議題追蹤 | 索引與議題移轉完成，保留紀錄 | [#19](https://github.com/xdxd-lab/plush_rescue/issues/19) |
 | D3 | P2 | 雲端舊保存版本與資料保留 | 保留當前及全部歷史；清理能力與相應保全待確認 | [#20](https://github.com/xdxd-lab/plush_rescue/issues/20) |
-| D4 | P2 | 持續核對歷史文件文義 | 本輪再核對CI歷史／保留方案／新驗證範圍；2026-12-09 再核對 v12.7～v12.11 版本歸屬、已刪分支引用與公開路徑，持續未完成 | [#21](https://github.com/xdxd-lab/plush_rescue/issues/21) |
+| D4 | P2 | 持續核對歷史文件文義 | 本輪再核對CI歷史／保留方案／新驗證範圍；2026-12-09 再核對 v12.7～v12.11 版本歸屬、已刪分支引用與公開路徑；2026-12-10 再核對 v12.12.0（音樂、響度、陰影、HUD）反映、版本／tag／Release 與測試數、連結及公開路徑，持續未完成 | [#21](https://github.com/xdxd-lab/plush_rescue/issues/21) |
 
 ## 移轉前已完成的項目
 

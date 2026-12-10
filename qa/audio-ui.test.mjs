@@ -29,7 +29,7 @@ test('mute control is a semantic button, persists mute, and slider changes do no
  const game={status:'paused',pendingPickup:null,time:8,saved:3,level:2};
  const controller=createDialogs({document:doc,overlay,dialog,canvas:element(),getGame:()=>game,getLastStatus:()=>lastStatus,setLastStatus:v=>lastStatus=v,setRenderDirty(){},prefs,settings,choiceTimer:{clear(){},start(){}},clearInput(){},hudView:{clearHurt(){}},runTrack:{bosses:0},storage:()=>storage,heroNames:{pudding:'布丁狗',polar:'北極熊'},names:['庭院'],setQuality(){},sfx,setAutoEquip(){},touchFx:{setEnabled(){}},setStatsVisible(){},restart(){},resume(){}});
  controller.syncOverlay();
- assert.match(dialog.innerHTML,/<button id="muteAudio" type="button" aria-pressed="false" aria-label="全部靜音">未靜音<\/button>/);
+ assert.match(dialog.innerHTML,/<span id="muteLabel">全部靜音<\/span><button id="muteAudio" type="button" aria-pressed="false" aria-labelledby="muteLabel muteAudio">未靜音<\/button>/);
  assert.match(dialog.innerHTML,/<label for="volume">音效音量<\/label>/);
  assert.match(dialog.innerHTML,/aria-valuetext="40%"/);
  const mute=nodes.get('#muteAudio');mute.onclick({currentTarget:mute});
