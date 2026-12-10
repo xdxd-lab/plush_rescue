@@ -6,7 +6,7 @@
 
 先以不含部署工作的獨立診斷 workflow，在 runner 既有 Chrome、Node 24 上驗證；不因分支 CI 成功就宣稱已部署，也不把 macOS 的執行結果當 Linux 證據。診斷的固定範圍為 1280×720、拾取／設定／兩個儲存情境與開始／暫停對話框。
 
-驗收要求每輪 18 個具名結果（17 個計數檢查與 1 個 timing note）全部完成，保留實際 WebGL renderer、JSON、截圖與耗時；timeout／CDP／assert／setup 四種負測檢查預期失敗及清理。只探測該次程序回報的 PID／profile／HTTP／DevTools 端點；不終止其他程序。外層逾時不算負測成功，失敗也不以自動重試洗掉。（截至 v12.11.0；自 v12.12.0 起 Q2 矩陣期望 19 列，多出的一項為背景音樂響度檢查）
+驗收要求每輪 18 個具名結果（17 個計數檢查與 1 個 timing note）全部完成，保留實際 WebGL renderer、JSON、截圖與耗時；timeout／CDP／assert／setup 四種負測檢查預期失敗及清理。只探測該次程序回報的 PID／profile／HTTP／DevTools 端點；不終止其他程序。外層逾時不算負測成功，失敗也不以自動重試洗掉。（截至 v12.11.0；自 v12.12.0 起 Q2 矩陣期望 19 列，多出的一項為背景音樂響度檢查；自 v12.13.0 起為 21 列（20 項計數），再加音樂生命週期與起始按鈕載入狀態兩項）
 
 [Linux 首輪診斷](https://github.com/xdxd-lab/plush_rescue/actions/runs/43091539892)整體失敗，來源為分支 `ci/chrome-q2` 的 `2b768cf`，當時尚未接入 main 的部署關卡。第一輪矩陣耗時 498,715 ms，17 項檢查全部通過、0 failed／0 notRun、無 abort／fatal／console error，實際為 WebGL2／Vulkan SwiftShader。runner 因 timing note 的實際順序與預期不同而拒絕，第二輪未執行；不把這次結果當重複穩定性證據。
 
