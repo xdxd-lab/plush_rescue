@@ -15,6 +15,8 @@ const state=muted=>({status:'paused',muted,volume:0,pressed:String(muted),text:m
 test('V3 expects the three viewport checks, then the music loudness check',()=>{
  assert.equal(v3CheckNames.length,4);
  assert.match(v3CheckNames.at(-1),/^music: /);
+ // The music lifecycle check runs outside V3 only (browser-chrome.mjs skips it with --v3-audio).
+ assert.ok(!v3CheckNames.some(name=>name.startsWith('music lifecycle')));
 });
 test('cleanup ownership rejects PID reuse, wrong group/profile and missing identity',()=>{
  const owner={pid:123,start:'456',profile:'/tmp/plush-chrome-owned'};

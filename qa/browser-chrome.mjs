@@ -13,6 +13,7 @@
 // storage contexts. --views also accepts the extra sizes 568x320 and 800x600.
 // --dialogs adds the dialog reachability measurements; --no-pickup skips the rest.
 // Always: one loop of each music track rendered offline and measured (BS.1770 LUFS, dBTP).
+// Always except V3: the music lifecycle in the real game (main, boss, main, pause, hidden, shown, pageshow).
 //
 // Lifecycle: a running check cannot be cancelled in place (its CDP calls and timers keep
 // going), so a check that exceeds CHECK_TIMEOUT_MS (default 240000) aborts the whole run:
@@ -518,6 +519,61 @@ if(!selfTest)await check('music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I
   assert.ok(diff>=-3.5&&diff<=-2.5,`boss - main = ${diff} LU`);
   for(const k of ['main','boss','main100','boss100'])assert.ok(r[k].truePeakDbtp<=-1,`${k} true peak ${r[k].truePeakDbtp} dBTP`);
   console.error(`music loudness: main ${r.main.integratedLufs} LUFS, boss ${r.boss.integratedLufs} LUFS (${diff.toFixed(2)} LU), true peak at 100% ${r.main100.truePeakDbtp}/${r.boss100.truePeakDbtp} dBTP`);
+ }finally{await page.close();}
+});
+
+// ---- background music lifecycle (since v12.13.0) -----------------------------------------
+// The real game in Chrome: main -> boss -> main, pause (low), hidden page (device released),
+// shown again, pagehide/pageshow. While "hidden" the page's requestAnimationFrame is held, as
+// browsers do for a hidden tab, so the wake on visibilitychange/pageshow is tested on its own
+// and not by the next frame. Not in V3 (that job covers its three viewport checks).
+if(!selfTest&&!runV3)await check('music lifecycle: main, boss, main, pause, hidden, shown and pageshow keep the real audio in step',async()=>{
+ const page=await openPage({width:1280,height:720});
+ try{
+  await page.load();await begin(page,false);
+  await page.eval(`(()=>{const raf=requestAnimationFrame.bind(window),g=window.__gate={held:false,hidden:false,q:[],max:{decks:0,voices:0}};
+   window.requestAnimationFrame=cb=>{if(g.held){g.q.push(cb);return 0;}return raf(cb);};
+   Object.defineProperty(document,'hidden',{configurable:true,get:()=>g.hidden});
+   Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>g.hidden?'hidden':'visible'});
+   g.read=()=>{const a=__PLUSH_QA__.audio,m=a.music;g.max.decks=Math.max(g.max.decks,m.decks);g.max.voices=Math.max(g.max.voices,m.voices);return {context:a.state.context,song:m.song,mode:m.mode,decks:m.decks,voices:m.voices,status:__PLUSH_QA__.game.status,lastError:String(a.state.lastError??'')};};
+   g.release=()=>{g.held=false;const q=g.q.splice(0);for(const cb of q)raf(cb);};return 0;})()`);
+  const steps=[];
+  async function until(label,test,ms=8000){
+   const t0=Date.now();let last;
+   for(;;){last=await page.eval('__gate.read()');if(test(last)){steps.push({label,ms:Date.now()-t0,...last});return last;}
+    if(Date.now()-t0>ms){lastDiag={steps,last};throw new Error(`${label}: still ${JSON.stringify(last)} after ${ms} ms`);}await sleep(50);}
+  }
+  await until('main plays after the start click',x=>x.context==='running'&&x.song==='main'&&x.mode==='full');
+  await page.eval("__PLUSH_QA__.game.spawnBoss('mini',1)");
+  await until('boss track when a boss appears',x=>x.song==='boss');
+  await page.eval('__PLUSH_QA__.game.enemies.length=0');
+  await until('back to main once no boss is left, old deck released',x=>x.song==='main'&&x.decks===1,10000);
+  await page.eval('__PLUSH_QA__.pause();0');
+  await until('paused: music goes low, keeps playing',x=>x.status==='paused'&&x.mode==='low'&&x.context==='running');
+  // Hold frames first and let the frame already scheduled run out, then hide.
+  await page.eval('__gate.held=true;0');await sleep(300);
+  await page.eval("__gate.hidden=true;document.dispatchEvent(new Event('visibilitychange'));0");
+  await until('hidden: audio device suspended',x=>x.context==='suspended');
+  await sleep(700);assert.equal((await page.eval('__gate.read()')).context,'suspended','stays suspended while hidden');
+  await page.eval("__gate.hidden=false;document.dispatchEvent(new Event('visibilitychange'));0");
+  await until('shown: woken by visibilitychange, before any frame runs',x=>x.context==='running');
+  await page.eval('__gate.release();0');
+  await until('frames again: main resumes, low while paused',x=>x.song==='main'&&x.mode==='low');
+  await sleep(600);
+  await page.eval('__gate.held=true;0');await sleep(300);
+  await page.eval("dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));0");
+  await until('pagehide: audio device suspended',x=>x.context==='suspended');
+  await sleep(700);assert.equal((await page.eval('__gate.read()')).context,'suspended','stays suspended after pagehide');
+  await page.eval("dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));0");
+  await until('pageshow: woken before any frame runs',x=>x.context==='running');
+  await page.eval('__gate.release();__PLUSH_QA__.resume();0');
+  const end=await until('resumed: full level, main track',x=>x.status==='running'&&x.mode==='full'&&x.song==='main');
+  const {max,maxVoices}=await page.eval("import('/music.js').then(m=>({max:__gate.max,maxVoices:m.MUSIC_TIMING.maxVoices}))");
+  lastDiag={steps,max};
+  assert.ok(max.decks<=2,`at most two decks at a time, saw ${max.decks}`);
+  assert.ok(max.voices<=maxVoices,`music voices ${max.voices} <= ${maxVoices}`);
+  assert.equal(end.lastError,'','no audio error recorded');
+  console.error(`music lifecycle: ${steps.map(x=>`${x.label.split(':')[0]} ${x.ms}ms`).join(', ')}; max decks ${max.decks}, voices ${max.voices}`);
  }finally{await page.close();}
 });
 
