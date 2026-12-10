@@ -198,7 +198,11 @@ function syncHeroCards(){for(const card of heroCards)card.setAttribute('aria-pre
 // Restore the remembered hero and diagnostics switch without writing them back.
 $('#heroSelect').value=prefs.hero;syncHeroCards();setStatsVisible(prefs.stats,false);
 $('#heroSelect').onchange=e=>{prefs.hero=e.target.value==='polar'?'polar':'pudding';$('#heroSelect').value=prefs.hero;syncHeroCards();settings.save();reset();};
-for(const card of heroCards)card.onclick=()=>{if(card.dataset.hero===prefs.hero)return;const select=$('#heroSelect');select.value=card.dataset.hero;select.onchange({target:select});};$('#start').onclick=()=>{sfx.unlock();startGame();syncOverlay();};let previous=performance.now();
+for(const card of heroCards)card.onclick=()=>{if(card.dataset.hero===prefs.hero)return;const select=$('#heroSelect');select.value=card.dataset.hero;select.onchange({target:select});};$('#start').onclick=()=>{sfx.unlock();startGame();syncOverlay();};
+// since v12.13.0: #start ships disabled as 載入中… until this module has bound it, so a
+// tap during a slow first load is not silently lost.
+{const start=$('#start');$('#startLabel').textContent=start.dataset.readyText;start.disabled=false;start.setAttribute('aria-busy','false');if(game.status==='ready'&&(document.activeElement===document.body||!document.activeElement))start.focus({preventScroll:true});}
+let previous=performance.now();
 function loop(now){
  requestAnimationFrame(loop);
  // The first rAF timestamp can precede the load-time performance.now(): never a negative dt.

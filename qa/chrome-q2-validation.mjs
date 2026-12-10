@@ -17,6 +17,7 @@ export const matrixNames=[
  '1280x720: start and resume are fully visible on open; every other control stays reachable',
  'music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I), true peak <= -1 dBTP',
  'music lifecycle: main, boss, main, pause, hidden, shown and pageshow keep the real audio in step',
+ 'start button: disabled as 載入中… while main.js loads, a click then starts the run',
  'pause settings: Tab reaches a segmented choice and arrow keys change it',
  ...['ready','paused'].flatMap(state=>{
   const primary=state==='ready'?'#start':'#resume';

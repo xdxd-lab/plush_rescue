@@ -190,6 +190,7 @@ h2{font-size:27px}
 .primary{background:linear-gradient(150deg,#2d7165,var(--d-primary));color:#fff;box-shadow:0 5px 0 var(--d-primary-shadow)}
 .primary:hover{background:var(--d-primary-hover)}
 .primary:active{transform:translateY(3px);box-shadow:0 2px 0 var(--d-primary-shadow)}
+.primary:disabled{opacity:.7;cursor:progress;transform:none;box-shadow:0 5px 0 var(--d-primary-shadow)}
 .primary .icon{font-size:20px;padding:3px;border-radius:50%;background:#ffefc8;color:#245750}
 .secondary:active,.choice:active,.hero-card:active{transform:translateY(1px)}
 /* Start and resume stay visible when the dialog is taller than the window (V12.3.4).

@@ -100,7 +100,7 @@
     <p class="picker-note">兩位隊員能力相同，挑你喜歡的就好。</p>
     <select id="heroSelect" class="visually-hidden" tabindex="-1" aria-hidden="true"><option value="pudding">布丁狗</option><option value="polar">北極熊</option></select>
    </div>
-   <button id="start" class="primary">出發救援 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></button>
+   <button id="start" class="primary" disabled aria-busy="true" data-ready-text="出發救援"><span id="startLabel">載入中…</span> <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg></button>
    <p id="bestLine" class="best-line" hidden></p>
    <small class="random-note">每次出發，隨機抵達三座小世界之一</small>
   </div>

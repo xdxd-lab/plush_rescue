@@ -13,7 +13,8 @@
 // storage contexts. --views also accepts the extra sizes 568x320 and 800x600.
 // --dialogs adds the dialog reachability measurements; --no-pickup skips the rest.
 // Always: one loop of each music track rendered offline and measured (BS.1770 LUFS, dBTP).
-// Always except V3: the music lifecycle in the real game (main, boss, main, pause, hidden, shown, pageshow).
+// Always except V3: the music lifecycle in the real game (main, boss, main, pause, hidden, shown, pageshow),
+// and #start held disabled as 載入中… while main.js is delayed.
 //
 // Lifecycle: a running check cannot be cancelled in place (its CDP calls and timers keep
 // going), so a check that exceeds CHECK_TIMEOUT_MS (default 240000) aborts the whole run:
@@ -575,6 +576,36 @@ if(!selfTest&&!runV3)await check('music lifecycle: main, boss, main, pause, hidd
   assert.equal(end.lastError,'','no audio error recorded');
   console.error(`music lifecycle: ${steps.map(x=>`${x.label.split(':')[0]} ${x.ms}ms`).join(', ')}; max decks ${max.decks}, voices ${max.voices}`);
  }finally{await page.close();}
+});
+
+// ---- start button while the game module loads (since v12.13.0) ---------------------------
+// main.js is held at the network layer: #start must be disabled and read 載入中…, a real
+// click must not start anything; once main.js is let through it is enabled and a click starts.
+if(!selfTest&&!runV3)await check('start button: disabled as 載入中… while main.js loads, a click then starts the run',async()=>{
+ const page=await openPage({width:1280,height:720});let held=null,release;
+ const gate=new Promise(r=>release=r);
+ const onPause=m=>{if(m.sessionId!==page.s||m.method!=='Fetch.requestPaused')return;
+  if(/\/main\.js$/.test(new URL(m.params.request.url).pathname)&&!held){held=m.params.requestId;gate.then(()=>send('Fetch.continueRequest',{requestId:held},page.s));}
+  else send('Fetch.continueRequest',{requestId:m.params.requestId},page.s);};
+ listeners.add(onPause);
+ try{
+  await send('Fetch.enable',{patterns:[{urlPattern:'*.js'}]},page.s);
+  await send('Page.navigate',{url:origin+'/index.html'},page.s);
+  for(let i=0;i<100&&!held;i++)await sleep(50);
+  assert.ok(held,'main.js request was held');
+  const read=()=>page.eval("(()=>{const b=document.querySelector('#start');return {disabled:b.disabled,busy:b.getAttribute('aria-busy'),label:document.querySelector('#startLabel').textContent,qa:!!window.__PLUSH_QA__,overlay:!document.querySelector('#overlay')?.hidden};})()");
+  for(let i=0;i<100&&(await page.eval("document.querySelector('#startLabel')?1:0"))!==1;i++)await sleep(50);
+  const loading=await read();lastDiag={loading};
+  assert.deepEqual([loading.disabled,loading.busy,loading.label,loading.qa],[true,'true','載入中…',false],'held: disabled, busy, 載入中…, no game yet');
+  await page.click('#start');await sleep(300);
+  assert.equal(await page.eval('!!window.__PLUSH_QA__'),false,'a click while loading does nothing');
+  release();await page.ready();
+  const ready=await read();lastDiag={loading,ready};
+  assert.deepEqual([ready.disabled,ready.busy,ready.label],[false,'false','出發救援'],'loaded: enabled with its real label');
+  assert.equal(await page.eval('__PLUSH_QA__.game.status'),'ready','the early click did not start a run');
+  await page.click('#start');
+  assert.equal(await page.eval('__PLUSH_QA__.game.status'),'running','a click after loading starts the run');
+ }finally{listeners.delete(onPause);release();await send('Fetch.disable',{},page.s).catch(()=>{});await page.close();}
 });
 
 // ---- dialog reachability (--dialogs) -----------------------------------------------------
