@@ -50,3 +50,7 @@ v12.7.0 至 v12.10.0 合併後未立即建立 tag 與 Release；2026-12-08 由 P
 | 12.7.0 | [`89ca12e`](https://github.com/xdxd-lab/plush_rescue/commit/89ca12e9885304848c884d8f8349694e334b83af) | `ca56026` | [`v12.7.0`](https://github.com/xdxd-lab/plush_rescue/tree/v12.7.0) | [Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.7.0) |
 
 CHANGELOG 對照表的「發布提交」欄同步改為上述提交，取代先前「以 tag 目標為準」或「見部署紀錄」的暫記。
+
+## v12.11.0、v12.12.0（2026-12-08／2026-12-09，UTC）
+
+兩版於發布當時即建立 tag 與 Release，發布提交分別為 `ed38808`、`f42b4b4`，與 CHANGELOG 對照表一致。
