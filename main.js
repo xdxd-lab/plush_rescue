@@ -86,8 +86,11 @@ function musicSong(game){
 // since v12.11.0: any later gesture may revive a context the OS suspended or
 // interrupted mid-run (iOS calls, lock screen); a hidden page releases the device.
 for(const type of ['pointerdown','keydown'])addEventListener(type,()=>sfx.wake(),{capture:true,passive:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.sleep();});
+// since v12.13.0: coming back (tab shown, page restored from bfcache) wakes the device
+// right away, so paused-menu music returns without waiting for the next tap.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.sleep();else sfx.wake();});
 addEventListener('pagehide',()=>sfx.sleep());
+addEventListener('pageshow',()=>sfx.wake());
 function clearWorld(){renderSync.clearWorld();}
 function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),autoEquip:prefs.autoEquip,heroId:prefs.hero});map=buildMap(THREE,scene,game.map);game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});lastStatus='';resetPresentation();hudView.sync(game);if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();}
 function resetPresentation(){
