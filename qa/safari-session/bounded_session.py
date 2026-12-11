@@ -204,10 +204,22 @@ def budget(deadline, cap):
     return min(cap, remaining)
 
 
+# ps/lsof print dates and headers in the user's locale (e.g. "六 12月/12 01:47:50 2026"
+# on a Traditional Chinese system), so every tool subprocess runs in the C locale.
+C_LOCALE = {"LC_ALL": "C", "LANG": "C"}
+LSTART_C = re.compile(r"[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} \d{2}:\d{2}:\d{2} \d{4}")
+
+
+def c_locale_env(base=None):
+    env = dict(os.environ if base is None else base)
+    env.update(C_LOCALE)
+    return env
+
+
 def command(argv, timeout=2, deadline=None):
     if deadline is not None:
         timeout = budget(deadline, timeout)
-    p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env=c_locale_env())
     return {"exitCode": p.returncode, "stdout": p.stdout, "stderr": p.stderr}
 
 
@@ -250,7 +262,15 @@ def _identity(pid, deadline, evidence):
     if read["exitCode"] != 0 or not read["stdout"].strip():
         raise RuntimeError("process identity unavailable")
     fields = read["stdout"].strip().split(None, 8)
-    if len(fields) != 9 or int(fields[0]) != pid:
+    head = fields[:3]
+    if len(head) != 3 or not all(f.isdigit() for f in head) or int(head[0]) != pid:
+        raise RuntimeError("malformed process identity")
+    start = " ".join(fields[3:8])
+    if not start.isascii():
+        raise RuntimeError("process identity start time is not in C-locale lstart format "
+                           "(expected e.g. 'Sat Dec 12 01:47:50 2026'; run ps with LC_ALL=C): "
+                           + repr(read["stdout"].strip()[:120]))
+    if len(fields) != 9 or not LSTART_C.fullmatch(start):
         raise RuntimeError("malformed process identity")
     # Kernel unique identifier protects against same-second PID reuse on macOS.
     import ctypes
@@ -264,7 +284,7 @@ def _identity(pid, deadline, evidence):
     if got < 32:
         raise RuntimeError("kernel process identity unavailable")
     result = {"pid": pid, "ppid": int(fields[1]), "pgid": int(fields[2]),
-            "start": " ".join(fields[3:8]), "argvText": fields[8],
+            "start": start, "argvText": fields[8],
             "kernelUnique": buffer.raw[16:24].hex()}
     evidence["identity"] = result.copy()
     evidence["status"] = "observed"
