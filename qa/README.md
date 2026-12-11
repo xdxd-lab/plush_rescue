@@ -40,10 +40,10 @@ profile are removed on success, failed checks, setup errors, uncaught errors and
 of the Node process cannot be cleaned up. `--self-test=timeout|cdp|assert|setup|handshake-http|handshake-ws|signal`
 exercises these paths without the game checks.
 
-Q2 branch diagnostic: `.github/workflows/chrome-q2.yml` runs only on
-`ci/chrome-q2` push or manual dispatch, with no Pages job. Its independent
-one- and two-matrix jobs both call `.github/workflows/chrome-q2-shared.yml`;
-the shared job uses runner-installed Google Chrome, Node 24, and the same apt
+Q2 diagnostic: the branch-only wrapper `.github/workflows/chrome-q2.yml` (run on `ci/chrome-q2`
+push or manual dispatch, with no Pages job) has been removed as dead code. Its one- and two-matrix
+entry points called `.github/workflows/chrome-q2-shared.yml`, which remains the implementation; that
+shared job uses runner-installed Google Chrome, Node 24, and the same apt
 font setup. `qa/chrome-q2-runner.mjs --matrix-runs=1|2` defaults to two and
 rejects other values. Each run uses `--views=1280x720 --dialogs
 --storage-contexts` in a fresh profile;
@@ -77,9 +77,9 @@ The five-round settings check records bounded round/subphase begin/done times
 and current pending phase; the report and abort/fatal stderr include the last
 20 CDP methods with elapsed/completed state and a separate active snapshot.
 `--require-swiftshader` is an optional strict diagnostic; the first Linux run
-records the renderer without assuming its exact string. The branch diagnostic itself has no Pages job.
-After the R3 evidence review, `ci-pages.yml` calls this exact shared implementation with
-`matrix_runs: 1` as `chrome-smoke`, after `test`; Pages build also requires the separately bounded [V3 UI job](V3-CI-PRECHECK.md). This does not
+records the renderer without assuming its exact string.
+After the R3 evidence review, `ci-pages.yml` calls this exact shared implementation
+(`.github/workflows/chrome-q2-shared.yml`) with `matrix_runs: 1` as `chrome-smoke`, after `test`; Pages build also requires the separately bounded [V3 UI job](V3-CI-PRECHECK.md). This does not
 turn the single run into repeatability evidence or replace the full multi-size suite.
 
 Q2 R3 evidence (2026-11-12, `31b8a25`): the same-SHA single/repeat jobs passed all three
