@@ -24,6 +24,8 @@ Among the repository commands listed above, only `browser-chrome.mjs` launches a
 Firefox and Safari evidence from external Q3 tools is recorded separately by release; it is not coverage of
 this Chrome command. Physical touch devices and phone FPS require separate checks.
 
+`qa/safari-session/` is an index for Safari automation attempts (offline Python tools, tests and notes; see its `README.md`). These are attempts only: #6 remains unverified and this folder is not yet part of CI.
+
 `browser-chrome.mjs` lifecycle. A running check cannot be cancelled in place: `Promise.race` only stops
 waiting, while the check's CDP calls and timers would keep going. So a check that exceeds `CHECK_TIMEOUT_MS`
 (default 240000) aborts the whole run: pending and later DevTools requests are rejected (nothing more reaches the
