@@ -1,22 +1,45 @@
 #!/usr/bin/env python3
-"""Build inline indexed meshes from the four authorised 3DGarden downloads.
+"""Build garden-prop-data.js: inline indexed meshes for the static scenery props.
 
-Run outside the browser: python tools/pack-garden-props.py OUTPUT.js INPUT_DIRECTORY
-Dependencies: DracoPy 2.2, NumPy, Pillow. Input layout is 1/vintage-street-light.glb,
-2/city-plant-01.glb, 3/sucette-spirale.zip, 4/hot-hair-ballon-02.glb.
-The optional JavaScript from the lollipop ZIP is not imported or executed.
+Run outside the browser:
+  python3 tools/pack-garden-props.py OUTPUT.js PROPS_DIRECTORY PREVIOUS_DATA.js
+
+Dependencies: Python 3 standard library only (no Draco, NumPy or Pillow).
+
+PROPS_DIRECTORY is plush_rescue/props in the project's own 3D_Assets repository
+(xdxd-lab/3D_Assets, commit e2276c7). Three uncompressed, original GLB files
+are read from these exact version directories:
+  midway-spiral-lollipop/standard-poly/midway-spiral-lollipop__Dot-3__20261207-042213__v01/
+  midway-sky-balloon/standard-poly/midway-sky-balloon__Dot-2__20261207-061125__v01/
+  greenhouse-workbench-pot/standard-poly/greenhouse-workbench-pot__Dot-1__20261204-193004__v01/
+
+The street lamp is still the 3DGarden Vintage Street Light. Its packed entry is
+copied unchanged from PREVIOUS_DATA.js (normally the current garden-prop-data.js),
+which an earlier revision of this script built from the Draco download; the
+copy is checked against a fixed SHA-256 so it cannot drift silently.
+
+Each own asset becomes one part (one draw call): every primitive's solid
+baseColorFactor is baked into vertex colours, so per-material differences such
+as the lollipop's clearcoat are not carried over. maps.js placements are not
+changed; a uniform scale per asset matches the previous model's height instead.
 """
+import array
 import base64
-import io
+import hashlib
 import json
+import math
 from pathlib import Path
 import struct
 import sys
-import zipfile
 
-import DracoPy
-import numpy as np
-from PIL import Image
+ASSETS = {
+    # id: (GLB inside PROPS_DIRECTORY, height in prop units, material key)
+    # Heights equal the replaced 3DGarden meshes, so maps.js scales still fit.
+    'plant': ('greenhouse-workbench-pot/standard-poly/greenhouse-workbench-pot__Dot-1__20261204-193004__v01/greenhouse-workbench-pot.glb', .635, 'pot'),
+    'spiral': ('midway-spiral-lollipop/standard-poly/midway-spiral-lollipop__Dot-3__20261207-042213__v01/midway-spiral-lollipop.glb', .88, 'candy'),
+    'balloon': ('midway-sky-balloon/standard-poly/midway-sky-balloon__Dot-2__20261207-061125__v01/midway-sky-balloon.glb', 5.918, 'balloon'),
+}
+LAMP_SHA256 = '2d772d26d9a5ae1b0b54b8487c2c51ffcc979805995b3bd3b8ad14f62b20a81d'
 
 
 def parse_glb(data):
@@ -26,107 +49,84 @@ def parse_glb(data):
     size, typ = struct.unpack_from('<II', data, 20+n)
     assert typ == 0x004E4942 and 28+n+size == len(data)
     buf = data[28+n:]
+    assert not set(doc.get('extensionsRequired', []))
 
-    def view(i):
-        v = doc['bufferViews'][i]
-        assert v['buffer'] == 0
-        start = v.get('byteOffset', 0)
-        stop = start + v['byteLength']
-        assert 0 <= start < stop <= len(buf)
-        return buf[start:stop]
+    def read(index, comps):
+        a = doc['accessors'][index]
+        v = doc['bufferViews'][a['bufferView']]
+        assert v['buffer'] == 0 and not a.get('sparse')
+        fmt, width = {5126: ('f', 4), 5125: ('I', 4), 5123: ('H', 2)}[a['componentType']]
+        stride = v.get('byteStride', width * comps)
+        start = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        assert start + stride * (a['count'] - 1) + width * comps <= v.get('byteOffset', 0) + v['byteLength'] <= len(buf)
+        out = [struct.unpack_from('<' + fmt * comps, buf, start + i * stride) for i in range(a['count'])]
+        return out if comps > 1 else [x[0] for x in out]
 
-    for mesh in doc['meshes']:
-        for prim in mesh['primitives']:
-            assert prim['mode'] == 4
-            a = prim['extensions']['KHR_draco_mesh_compression']
-            obj = DracoPy.decode(view(a['bufferView']))
-            attrs = {b['unique_id']: b['data'] for b in obj.attributes}
-            p, n, uv = [np.asarray(attrs[a['attributes'][k]], dtype=np.float64) for k in ('POSITION', 'NORMAL', 'TEXCOORD_0')]
-            ids = np.asarray(obj.faces)
-            assert len(p) < 65536 and ids.min() >= 0 and ids.max() < len(p)
-            assert np.isfinite(p).all() and np.isfinite(n).all() and np.isfinite(uv).all()
-            if 'images' in doc:
-                im = np.asarray(Image.open(io.BytesIO(view(doc['images'][0]['bufferView']))).convert('RGB'))
-                h,w = im.shape[:2]
-                # The source images are colour-ramp atlases; use bilinear ramp colours
-                # at Draco vertices and interpolate inside the resulting triangles.
-                xy = uv * [w,h] - .5
-                lo = np.floor(xy).astype(np.int32)
-                u = (xy[:,0]-lo[:,0])[:,None]; v = (xy[:,1]-lo[:,1])[:,None]
-                x,y=lo[:,0],lo[:,1]
-                c=(im[y%h,x%w]*(1-u)+im[y%h,(x+1)%w]*u)*(1-v)+(im[(y+1)%h,x%w]*(1-u)+im[(y+1)%h,(x+1)%w]*u)*v
-            else:
-                c=None
-            yield p, n, ids, c
+    # Every node must be untransformed, so mesh-local equals asset space.
+    for node in doc['nodes']:
+        assert not {'matrix', 'translation', 'rotation', 'scale'} & set(node), node.get('name')
+    used = [node['mesh'] for node in doc['nodes'] if 'mesh' in node]
+    assert sorted(used) == list(range(len(doc['meshes'])))
+    for mesh in used:
+        for prim in doc['meshes'][mesh]['primitives']:
+            assert prim.get('mode', 4) == 4 and 'TEXCOORD_0' not in prim['attributes']
+            pbr = doc['materials'][prim['material']]['pbrMetallicRoughness']
+            assert 'baseColorTexture' not in pbr
+            p = read(prim['attributes']['POSITION'], 3)
+            n = read(prim['attributes']['NORMAL'], 3)
+            ids = read(prim['indices'], 1)
+            assert len(ids) % 3 == 0 and max(ids) < len(p)
+            yield p, n, ids, pbr['baseColorFactor'][:3]
 
 
-def encode(a, dtype):
-    return base64.b64encode(np.asarray(a,dtype=dtype).tobytes()).decode('ascii')
+def srgb_byte(linear):
+    x = min(max(linear, 0.), 1.)
+    x = 12.92 * x if x <= .0031308 else 1.055 * x ** (1 / 2.4) - .055
+    return round(x * 255)
 
 
-def package(p, n, ids, c, material):
-    extent = max(abs(p).flat) / 32767
+def encode(values, code):
+    return base64.b64encode(array.array(code, values).tobytes()).decode('ascii')
+
+
+def build(glb, height, material):
+    pos, nor, col, ids = [], [], [], []
+    for p, n, i, rgb in parse_glb(glb):
+        ids += [len(pos) + k for k in i]
+        pos += p; nor += n; col += [tuple(srgb_byte(c) for c in rgb)] * len(p)
+    assert len(pos) < 65536
+    low = min(y for _, y, _ in pos)
+    assert abs(low) < 1e-4, 'asset origin must sit at its base'
+    factor = height / max(y for _, y, _ in pos)
+    pos = [[c * factor for c in v] for v in pos]
+    extent = max(abs(c) for v in pos for c in v) / 32767
+    assert array.array('h').itemsize == 2 and array.array('H').itemsize == 2
     return {
-        'scale': round(float(extent), 12),
-        'p': encode(np.round(p/extent), '<i2'),
-        'n': encode(np.round(np.clip(n,-1,1)*127), 'i1'),
-        'c': encode(np.round(np.clip(c,0,255)), 'u1'),
-        'i': encode(ids, '<u2'), 'mat': material,
+        'scale': round(extent, 12),
+        'p': encode([round(c / extent) for v in pos for c in v], 'h'),
+        'n': encode([round(min(max(c, -1.), 1.) * 127) for v in nor for c in v], 'b'),
+        'c': encode([c for v in col for c in v], 'B'),
+        'i': encode(ids, 'H'), 'mat': material,
     }
 
 
-def run(out, folder):
-    f = Path(folder)
-    z = f/'3/sucette-spirale.zip'
-    # Read exactly one member, with a size bound; never unpack code or paths.
-    with zipfile.ZipFile(z) as files:
-        model = files.getinfo('sucette-spirale/sucette-spirale.glb')
-        assert model.file_size < 100000
-        spiral = files.read(model)
-    sources = {
-        'lamp': (f/'1/vintage-street-light.glb').read_bytes(),
-        'plant': (f/'2/city-plant-01.glb').read_bytes(),
-        'spiral': spiral,
-        'balloon': (f/'4/hot-hair-ballon-02.glb').read_bytes(),
-    }
-    result = {}
-    for name, data in sources.items():
-        parts=[]
-        for k,(p,n,ids,c) in enumerate(parse_glb(data)):
-            material = 'stone'
-            if name == 'spiral':
-                # Rotate original flat model around X to put the stick upright;
-                # author muted strawberry/cream colours on the original spiral.
-                if k == 0:
-                    angle=np.arctan2(p[:,2],p[:,0]); radius=np.hypot(p[:,0],p[:,2])
-                    weight=(.5+.5*np.sin(angle-radius*43))[:,None]**.3
-                    c=(1-weight)*[234,200,171]+weight*[181,98,130]
-                else:
-                    c=np.tile([178,148,111],(len(p),1))
-                p=np.column_stack((p[:,0],.64-p[:,2],p[:,1]))
-                n=np.column_stack((n[:,0],-n[:,2],n[:,1]))
-                material='candy' if k==0 else 'wood'
-            elif name == 'lamp':
-                # Warm, legible glass inset; leave the charcoal painted metal alone.
-                glass=(p[:,1]>3.2)&(c[:,0]>160)&(c[:,1]>130)&(c[:,2]<70)
-                c[glass]=[255,231,172]
-            elif name == 'balloon':
-                # Original generic shape, custom Moonbeam palette; no logo or
-                # licensed game trade dress is imported from the source atlas.
-                a=np.arctan2(p[:,2],p[:,0])
-                y=p[:,1]
-                w=np.clip((np.sin(5*a)*.5+.5)*2-.5,0,1)[:,None]
-                c=(1-w)*[133,147,199]+w*[184,149,167]
-                c[y<.86]=[149,118,94]
-                c[(y>=.86)&(y<1.91)]=[178,160,137]
-                material='balloon'
-            parts.append(package(p,n,ids,c,material))
-        result[name]=parts
-    out=Path(out)
-    out.write_text('// Derived from four 3DGarden models. See docs/garden-props.md.\nexport const gardenPropData = '+json.dumps(result,separators=(',',':'))+';\n')
-    print(out, out.stat().st_size,'bytes')
+def run(out, folder, previous):
+    assert sys.byteorder == 'little'
+    text = Path(previous).read_text()
+    lamp = json.loads(text[text.index('=') + 1:].strip().rstrip(';'))['lamp']
+    lamp_json = json.dumps(lamp, separators=(',', ':'))
+    assert hashlib.sha256(lamp_json.encode()).hexdigest() == LAMP_SHA256, 'lamp entry changed'
+    result = {'lamp': lamp}
+    for name, (glb, height, material) in ASSETS.items():
+        result[name] = [build((Path(folder) / glb).read_bytes(), height, material)]
+    out = Path(out)
+    out.write_text('// Street lamp: 3DGarden; plant, spiral and balloon: original project assets.'
+                   ' See docs/garden-props.md.\nexport const gardenPropData = '
+                   + json.dumps(result, separators=(',', ':')) + ';\n')
+    print(out.name, out.stat().st_size, 'bytes')
 
 
-if __name__=='__main__':
-    if len(sys.argv)!=3: sys.exit(f'Usage: {sys.argv[0]} OUTPUT.js INPUT_DIRECTORY')
+if __name__ == '__main__':
+    if len(sys.argv) != 4:
+        sys.exit(f'Usage: {sys.argv[0]} OUTPUT.js PROPS_DIRECTORY PREVIOUS_DATA.js')
     run(*sys.argv[1:])

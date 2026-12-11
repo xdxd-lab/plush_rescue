@@ -5,6 +5,7 @@ const specs = Object.freeze({
   candy: { roughness: .53, side: 'double' },
   wood: { roughness: .84, side: 'double' },
   balloon: { roughness: .72, side: 'double' },
+  pot: { roughness: .7, side: 'double' },
 });
 
 const srgb = Array.from({ length: 256 }, (_, byte) => {

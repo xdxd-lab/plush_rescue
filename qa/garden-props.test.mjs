@@ -6,8 +6,8 @@ import { buildMap } from '../maps.js';
 test('all four props place only on their authored maps, share draws, and dispose', () => {
   const cases = [
     [{ lamp: 4 }, 1, 640],
-    [{ lamp: 2, plant: 2 }, 2, 3648],
-    [{ lamp: 1, spiral: 1, balloon: 1 }, 4, 8226],
+    [{ lamp: 2, plant: 2 }, 2, 1456],
+    [{ lamp: 1, spiral: 1, balloon: 1 }, 3, 1764],
   ];
   for (let i=0;i<cases.length;i++) {
     const scene=new THREE.Scene();
