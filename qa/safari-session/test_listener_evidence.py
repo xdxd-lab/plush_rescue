@@ -147,6 +147,49 @@ class ProcessIdentityEvidenceContracts(unittest.TestCase):
         self.assertEqual(evidence[0]["executableRead"]["path"], "/fake/HTTPService")
         self.assertEqual(evidence[0]["kernelUniqueRead"]["bytesReturned"], 64)
 
+    def ps_identity(self, stdout):
+        class Libproc:
+            def proc_pidinfo(self, pid, flavor, arg, buffer, size):
+                ctypes.memmove(buffer, b"a"*16+b"UNIQUE01"+b"b"*40, 64)
+                return 64
+            def proc_pidpath(self, pid, buffer, size):
+                return 0
+        evidence = []
+        with patch.object(b, "command", return_value={"exitCode": 0, "stdout": stdout, "stderr": ""}), \
+             patch.object(ctypes, "CDLL", return_value=Libproc()):
+            return b.identity(30, time.monotonic()+1, evidence), evidence
+
+    def test_c_locale_lstart_parses_including_padded_day(self):
+        result, _ = self.ps_identity("   30     1    30 Sat Dec 12 01:47:50 2026     /usr/bin/safaridriver --port 45678\n")
+        self.assertEqual(result["start"], "Sat Dec 12 01:47:50 2026")
+        self.assertEqual(result["argvText"], "/usr/bin/safaridriver --port 45678")
+        result, _ = self.ps_identity("30 1 30 Wed Dec  2 09:05:01 2026 HTTPService\n")
+        self.assertEqual(result["start"], "Wed Dec 2 09:05:01 2026")
+
+    def test_zh_tw_locale_lstart_gets_explicit_locale_error(self):
+        # Real Q3 retry output on a Traditional Chinese macOS (2026-12-12), with and without extra args.
+        for stdout in ("30 1 30 六 12月/12 01:47:50 2026 /usr/bin/safaridriver --port 45678\n",
+                       "30 1 30 六 12月/12 01:47:50 2026 HTTPService\n"):
+            with self.assertRaisesRegex(RuntimeError, "C-locale lstart.*LC_ALL=C") as ctx:
+                self.ps_identity(stdout)
+            self.assertIn("12月/12", str(ctx.exception))
+
+    def test_unexpected_ascii_identity_is_still_malformed(self):
+        for stdout in ("30 1 30 Sat Dec 12 01:47:50\n", "31 1 30 Sat Dec 12 01:47:50 2026 X\n",
+                       "30 x 30 Sat Dec 12 01:47:50 2026 X\n", "30 1 30 12 Dec Sat 01:47:50 2026 X\n"):
+            with self.assertRaisesRegex(RuntimeError, "^malformed process identity$"):
+                self.ps_identity(stdout)
+
+    def test_tool_subprocesses_run_in_c_locale(self):
+        seen = {}
+        def run(argv, **kwargs):
+            seen.update(kwargs)
+            return subprocess.CompletedProcess(argv, 0, "out", "")
+        with patch.dict(b.os.environ, {"LANG": "zh_TW.UTF-8", "LC_ALL": "zh_TW.UTF-8", "KEEP": "1"}), \
+             patch.object(b.subprocess, "run", side_effect=run):
+            self.assertEqual(b.command(["/bin/ps"])["stdout"], "out")
+        self.assertEqual((seen["env"]["LC_ALL"], seen["env"]["LANG"], seen["env"]["KEEP"]), ("C", "C", "1"))
+
     def test_kernel_unavailable_preserves_ps_and_denies_identity(self):
         class Libproc:
             def proc_pidinfo(self, *args): return 0
