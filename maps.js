@@ -256,7 +256,8 @@ export function buildMap(THREE, scene, index = 0) {
   };
   const cratePile = (x, z, r = 1.45) => {
     collider(x, z, r); cyl(x, .055, z, r, .11, p.stone, 'stone');
-    crate(x -.43, z -.16, 1.20, .10, -.06); crate(x + .64, z + .08, .80, .10, .09); crate(x -.39, z -.17, .94, 1.33, .10);
+    // Own crate asset (1.0 m cube); the top crate rests on the 1.20 m lower one.
+    props.push(['crate', x -.43, .10, z -.16, 1.20, -.06], ['crate', x + .64, .10, z + .08, .80, .09], ['crate', x -.39, 1.30, z -.17, .94, .10]);
     yarn(x + .55, 1.20, z + .08, .37, '#8ca2ad'); yarn(x -.84, .39, z + .82, .30, '#b58d91');
     cloth(x -.39, 1.71, z + .42, .71, .89, '#9eaaa2', .10); foliage(x + .70, .12, z + .72, .37, 8, true);
   };
@@ -345,15 +346,10 @@ export function buildMap(THREE, scene, index = 0) {
     put(g,mat('#cdd6e6','',{emissive:'#8ba6d8',emissiveIntensity:.25}),x,y,z,r,r,r,0,.45,-.18);
   };
   const candyCart = (x,z,r=1.6) => {
-    collider(x,z,r); box(x,.67,z,2.05,1.08,1.05,'#9b7c8d','wood');
-    for(const dx of [-.77,.77]) { put(torusG,mat('#736c7d'),x+dx,.37,z+.59,.35,.35,.35,0,0,0); cyl(x+dx,.37,z+.59,.065,.10,'#b6a37f'); }
-    for(const dx of [-.95,.95]) rod([x+dx,1.1,z-.38],[x+dx,2.25,z-.38],.035,'#bcb399');
-    for(let j=0;j<7;j++) box(x-1.02+j*.34,2.30,z,.33,.13,1.36,j%2?'#b88f9f':'#d1c0a0','cloth');
-    for(let j=0;j<5;j++){
-      if (j === 2) props.push(['spiral', x + .64, .92, z + .72, 1.54, .95]);
-      else { const xx=x-.7+j*.34; rod([xx,1.21,z],[xx,1.62,z],.02,'#cabc9f');ellipsoid(xx,1.77,z,.14,.21,.14,j%2?'#c59fb7':'#bac1d5','cloth'); }
-    }
-    cloth(x+.54,.83,z+.57,.47,.65,'#a6a5b8');moonSign(x,2.76,z-.32,.29);
+    // Own confection cart asset (2.35 m tall) replaces the box body, wheels, poles,
+    // striped awning, candy balls, cloth and moon sign; the spiral lollipop stays.
+    collider(x,z,r); props.push(['cart', x, 0, z, 1.2, 0]);
+    props.push(['spiral', x + .64, .92, z + .72, 1.54, .95]);
   };
   const rocketRide = (x,z,r=1.5) => {
     collider(x,z,r);cyl(x,.12,z,r,.24,'#596c85','stone');
