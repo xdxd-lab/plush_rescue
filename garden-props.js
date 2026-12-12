@@ -6,6 +6,11 @@ const specs = Object.freeze({
   wood: { roughness: .84, side: 'double' },
   balloon: { roughness: .72, side: 'double' },
   pot: { roughness: .7, side: 'double' },
+  paint: { roughness: .78, side: 'double' },
+  tin: { roughness: .55, side: 'double' },
+  cloth: { roughness: .9, side: 'double' },
+  // Lamp beads match the procedural carousel bulbs' warm glow.
+  glow: { roughness: .5, emissive: '#ffb84c', emissiveIntensity: 2 },
 });
 
 const srgb = Array.from({ length: 256 }, (_, byte) => {
@@ -46,6 +51,7 @@ export function mountGardenProps(THREE, into, placements) {
       const spec = specs[data.mat];
       const material = new THREE.MeshStandardMaterial({ vertexColors: true,
         roughness: spec.roughness, metalness: 0,
+        ...(spec.emissive ? { emissive: spec.emissive, emissiveIntensity: spec.emissiveIntensity } : {}),
         side: spec.side === 'double' ? THREE.DoubleSide : THREE.FrontSide });
       const asset = new THREE.InstancedMesh(geometry, material, chosen.length);
       asset.name = 'garden-prop:' + id + '/' + part;

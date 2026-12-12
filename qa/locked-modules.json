@@ -25,7 +25,7 @@
     },
     {
       "path": "maps.js",
-      "sha256": "5abf04ad20665eac1df722cd5c2a3213beb26c4f04051145bba07fd542480832",
+      "sha256": "a22db7ab9f3c255f4437f217841a76aee44c8bfcf98545aff387347a593c1ea0",
       "locked_since": "cbfa10e (V11)",
       "reason": "地圖；V11 凍結，超出 V12 範圍",
       "approved_changes": [
@@ -35,6 +35,20 @@
           "reason": "依使用者 2026-11-28 指示把下載的 3DGarden 素材換進既有場景；僅非碰撞裝飾。",
           "old_sha256": "f582d0240116943835003799a867283a0792e37dbb10f737fc003fc72569b6d7",
           "new_sha256": "5abf04ad20665eac1df722cd5c2a3213beb26c4f04051145bba07fd542480832"
+        },
+        {
+          "date": "2026-12-12",
+          "approved_by": "X D",
+          "reason": "PR17 第二批：依使用者 2026-12-12 核准，以自製 3D_Assets 模型取代鈕扣街坊庭院兩座貨架框、荒廢溫室花園巨型澆水壺、月光遊樂場售票亭與旋轉木馬頂篷的程序幾何；僅非碰撞裝飾，碰撞、出生點、邊界與佈局亂數順序不變。",
+          "old_sha256": "5abf04ad20665eac1df722cd5c2a3213beb26c4f04051145bba07fd542480832",
+          "new_sha256": "ca86e44b8a01ac5a4d2678ccda8fad37032d0f076d2365242b47578b18392e4e"
+        },
+        {
+          "date": "2026-12-12",
+          "approved_by": "X D",
+          "reason": "PR17 第三批：依使用者 2026-12-12 核准，以自製 3D_Assets 模型取代荒廢溫室花園三座工作台的桌腳與桌面、鈕扣街坊庭院入口的繩索與三角旗；僅非碰撞裝飾，碰撞、出生點、邊界與佈局亂數順序不變。",
+          "old_sha256": "ca86e44b8a01ac5a4d2678ccda8fad37032d0f076d2365242b47578b18392e4e",
+          "new_sha256": "a22db7ab9f3c255f4437f217841a76aee44c8bfcf98545aff387347a593c1ea0"
         }
       ]
     },
