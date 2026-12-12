@@ -268,8 +268,8 @@ export function buildMap(THREE, scene, index = 0) {
   const pottingIsland = (x, z, r = 1.8, tall = false) => {
     collider(x, z, r); cyl(x, .06, z, r, .12, '#7e8c71', 'stone');
     const top = tall ? 1.04 : .83;
-    for (const dx of [-1.05, 1.05]) for (const dz of [-.54, .54]) box(x + dx, top / 2, z + dz, .13, top, .13, '#6f7353', 'wood');
-    box(x, top, z, 2.38, .15, 1.30, '#a08e62', 'wood'); box(x, .25, z, 2.29, .12, 1.22, '#857752', 'wood');
+    // Own worktable asset (1.05 m top), scaled so its top meets the old bench surface.
+    props.push(['worktable', x, 0, z, (top + .075) / 1.05, 0]); box(x, .25, z, 2.29, .12, 1.22, '#857752', 'wood');
     for (let j = 0; j < 4; j++) {
       const px = x -.88 + j * .58, pz = z + (j % 2 ? .25 : -.24);
       if (!tall || j !== 1) pot(px, top + .1, pz, .21 + j % 2 * .05, .34, j % 2 ? '#a87e5e' : '#ad9872');
@@ -397,8 +397,7 @@ export function buildMap(THREE, scene, index = 0) {
     }
     lamp(-4.65, -.1, 1.06, true); lamp(5.73, 5.99, .95, true); lamp(-19.35, 11, 1.03); lamp(19.35, -13, 1.1);
     // Pennants, patched canvas and tiny warm festoon bulbs mark the town entrance.
-    rod([-15, 4.9, -17], [14, 4.5, -17], .022, '#827960');
-    for (let j = 0; j < 18; j++) { const x = -14.5 + j * 1.62, yy = 4.75 - Math.sin(j / 17 * Math.PI) * .40; put(coneG, mat(j % 2 ? '#b19383' : '#849e94', 'cloth'), x, yy - .20, -17, .24, .46, .025, 0, 0, Math.PI); }
+    for (let j = 0; j < 7; j++) props.push(['pennant', -14.5 + j * 4, 4.9 - j * .057, -17, 1, 0]); // own 4 m pennant spans
   } else if (index === 1) {
     // Close glass ribs, enormous leaves and working potting racks establish a nursery.
     nursery(-3, -.5, 2.45); pottingIsland(-6.5, 5.5, 1.8, true); pottingIsland(6, 3.7, 1.8, true); planter(7, -6, 1.9); pottingIsland(1.7, 9.8, 1.55); tree(-11, -9, 1.6);

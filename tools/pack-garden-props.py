@@ -20,7 +20,7 @@ Solid baseColorFactor values are baked into vertex colours, so each asset is
 one part (one draw call). Clearly emissive primitives, such as the carousel canopy's
 lamp beads, become one extra part with the shared 'glow' material; other
 per-material effects such as clearcoat are not carried over. Height None keeps
-the asset's metre units; a number rescales it uniformly to that height.
+the asset's metre units (hanging assets must keep them); a number rescales it uniformly to that height.
 """
 import array
 import base64
@@ -41,7 +41,11 @@ ASSETS = {
     'canopy': ('environments/midway-carousel-canopy/standard-poly/midway-carousel-canopy__Dot-3__20261207-082203__v01/midway-carousel-canopy.glb', None, 'paint'),
     'rack': ('environments/courtyard-market-rack/standard-poly/courtyard-market-rack__Dot-3__20261207-022148__v01/courtyard-market-rack.glb', None, 'paint'),
     'can': ('props/greenhouse-watering-can/standard-poly/greenhouse-watering-can__Dot-3__20261207-012000__v01/greenhouse-watering-can.glb', None, 'tin'),
+    'worktable': ('environments/greenhouse-worktable/standard-poly/greenhouse-worktable__Dot-3__20261207-025129__v01/greenhouse-worktable.glb', None, 'paint'),
+    'pennant': ('environments/courtyard-pennant-line/standard-poly/courtyard-pennant-line__Dot-2__20261207-051133__v01/courtyard-pennant-line.glb', None, 'cloth'),
 }
+# Hanging assets have their origin at the left suspension point, not at a base.
+HANGING = {'pennant'}
 LAMP_SHA256 = '2d772d26d9a5ae1b0b54b8487c2c51ffcc979805995b3bd3b8ad14f62b20a81d'
 
 
@@ -165,7 +169,7 @@ def pack(pos, nor, col, ids, factor, material):
     }
 
 
-def build(glb, height, material):
+def build(glb, height, material, hanging=False):
     groups = {material: ([], [], [], []), 'glow': ([], [], [], [])}
     for p, n, i, rgb, emissive in parse_glb(glb):
         pos, nor, col, ids = groups['glow' if max(emissive) >= GLOW else material]
@@ -173,7 +177,8 @@ def build(glb, height, material):
         pos += p; nor += n; col += [tuple(srgb_byte(c) for c in rgb)] * len(p)
     every = [v for g in groups.values() for v in g[0]]
     low = min(y for _, y, _ in every)
-    assert abs(low) < 1e-4, 'asset origin must sit at its base'
+    assert hanging or abs(low) < 1e-4, 'asset origin must sit at its base'
+    assert height is None or not hanging
     factor = 1. if height is None else height / max(y for _, y, _ in every)
     return [pack(*groups[key], factor, key) for key in (material, 'glow') if groups[key][0]]
 
@@ -186,7 +191,7 @@ def run(out, folder, previous):
     assert hashlib.sha256(lamp_json.encode()).hexdigest() == LAMP_SHA256, 'lamp entry changed'
     result = {'lamp': lamp}
     for name, (glb, height, material) in ASSETS.items():
-        result[name] = build((Path(folder) / glb).read_bytes(), height, material)
+        result[name] = build((Path(folder) / glb).read_bytes(), height, material, name in HANGING)
     out = Path(out)
     out.write_text('// Street lamp: 3DGarden; every other prop: original project assets.'
                    ' See docs/garden-props.md.\nexport const gardenPropData = '

@@ -8,6 +8,7 @@ const specs = Object.freeze({
   pot: { roughness: .7, side: 'double' },
   paint: { roughness: .78, side: 'double' },
   tin: { roughness: .55, side: 'double' },
+  cloth: { roughness: .9, side: 'double' },
   // Lamp beads match the procedural carousel bulbs' warm glow.
   glow: { roughness: .5, emissive: '#ffb84c', emissiveIntensity: 2 },
 });
