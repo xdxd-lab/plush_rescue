@@ -25,7 +25,7 @@
     },
     {
       "path": "maps.js",
-      "sha256": "a22db7ab9f3c255f4437f217841a76aee44c8bfcf98545aff387347a593c1ea0",
+      "sha256": "a762e7e0d4087d3f940e0a097675df066cadd99a137af1880208fe65051f3456",
       "locked_since": "cbfa10e (V11)",
       "reason": "地圖；V11 凍結，超出 V12 範圍",
       "approved_changes": [
@@ -49,6 +49,13 @@
           "reason": "PR17 第三批：依使用者 2026-12-12 核准，以自製 3D_Assets 模型取代荒廢溫室花園三座工作台的桌腳與桌面、鈕扣街坊庭院入口的繩索與三角旗；僅非碰撞裝飾，碰撞、出生點、邊界與佈局亂數順序不變。",
           "old_sha256": "ca86e44b8a01ac5a4d2678ccda8fad37032d0f076d2365242b47578b18392e4e",
           "new_sha256": "a22db7ab9f3c255f4437f217841a76aee44c8bfcf98545aff387347a593c1ea0"
+        },
+        {
+          "date": "2026-12-12",
+          "approved_by": "X D",
+          "reason": "PR18 batch 4: courtyard foreground crate pile's three procedural crates replaced by the own courtyard-shipping-crate asset (same positions, sizes, yaw; top crate y 1.33->1.30); midway candy cart's box body, wheels, poles, striped awning, candy balls, cloth and moon sign replaced by the own midway-confection-cart asset at 1.2x, spiral lollipop and collider kept. Layout RNG, obstacles and spawn unchanged.",
+          "old_sha256": "a22db7ab9f3c255f4437f217841a76aee44c8bfcf98545aff387347a593c1ea0",
+          "new_sha256": "a762e7e0d4087d3f940e0a097675df066cadd99a137af1880208fe65051f3456"
         }
       ]
     },

@@ -43,6 +43,8 @@ ASSETS = {
     'can': ('props/greenhouse-watering-can/standard-poly/greenhouse-watering-can__Dot-3__20261207-012000__v01/greenhouse-watering-can.glb', None, 'tin'),
     'worktable': ('environments/greenhouse-worktable/standard-poly/greenhouse-worktable__Dot-3__20261207-025129__v01/greenhouse-worktable.glb', None, 'paint'),
     'pennant': ('environments/courtyard-pennant-line/standard-poly/courtyard-pennant-line__Dot-2__20261207-051133__v01/courtyard-pennant-line.glb', None, 'cloth'),
+    'crate': ('props/courtyard-shipping-crate/standard-poly/courtyard-shipping-crate__Dot-2__20261207-024402__v01/courtyard-shipping-crate.glb', None, 'wood'),
+    'cart': ('props/midway-confection-cart/standard-poly/midway-confection-cart__Dot-2__20261207-071225__v01/midway-confection-cart.glb', None, 'paint'),
 }
 # Hanging assets have their origin at the left suspension point, not at a base.
 HANGING = {'pennant'}

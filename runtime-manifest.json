@@ -111,8 +111,8 @@
     },
     {
       "path": "garden-prop-data.js",
-      "bytes": 219950,
-      "sha256": "1ea074e7b1333fb191856f1cdcd6ee28b1f03846bc3fcbdcb3aaf7a3155cdc8c"
+      "bytes": 274260,
+      "sha256": "a1b33645e29e846dbe3e47e6da050f93cfae1a3a9748544534b9a855f80c5c7c"
     },
     {
       "path": "garden-props.js",
@@ -166,8 +166,8 @@
     },
     {
       "path": "maps.js",
-      "bytes": 44166,
-      "sha256": "a22db7ab9f3c255f4437f217841a76aee44c8bfcf98545aff387347a593c1ea0"
+      "bytes": 43848,
+      "sha256": "a762e7e0d4087d3f940e0a097675df066cadd99a137af1880208fe65051f3456"
     },
     {
       "path": "music.js",
