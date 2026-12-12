@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import { buildMap } from '../maps.js';
 
-test('all four props place only on their authored maps, share draws, and dispose', () => {
+test('every prop places only on their authored maps, share draws, and dispose', () => {
   const cases = [
-    [{ lamp: 4 }, 1, 640],
-    [{ lamp: 2, plant: 2 }, 2, 1456],
-    [{ lamp: 1, spiral: 1, balloon: 1 }, 3, 1764],
+    [{ lamp: 4, rack: 2 }, 2, 1672],
+    [{ lamp: 2, plant: 2, can: 1 }, 3, 2216],
+    [{ lamp: 1, spiral: 1, balloon: 1, kiosk: 1, canopy: 1 }, 6, 4402],
   ];
   for (let i=0;i<cases.length;i++) {
     const scene=new THREE.Scene();
@@ -18,6 +18,8 @@ test('all four props place only on their authored maps, share draws, and dispose
     assert.equal(props.length,draws);
     assert.equal(props.reduce((n,p)=>n+p.geometry.index.count/3*p.count,0),tri);
     assert.ok(props.every(p=>p.isInstancedMesh && !p.castShadow));
+    // Only the carousel canopy's lamp beads glow; every other part stays unlit.
+    assert.deepEqual(props.filter(p=>p.material.emissiveIntensity>1).map(p=>p.name),i===2?['garden-prop:canopy/1']:[]);
     assert.deepEqual(map.spawn,{ x:0, z:4 });
     assert.equal(map.bounds,18);
     assert.equal(map.obstacles.length,6);

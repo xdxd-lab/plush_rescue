@@ -247,9 +247,7 @@ export function buildMap(THREE, scene, index = 0) {
   // Their full solid footprints stay inside one explicit round collider each.
   const rackIsland = (x, z, r = 1.75) => {
     collider(x, z, r); cyl(x, .07, z, r, .14, p.stone, 'stone');
-    for (const dx of [-1.22, 1.22]) for (const dz of [-.46, .46]) box(x + dx, 1.46, z + dz, .14, 2.88, .14, '#75654b', 'wood');
-    for (const y of [.27, 1.34, 2.42]) { box(x, y, z, 2.61, .13, 1.13, '#a28c63', 'wood'); box(x, y -.15, z + .52, 2.61, .16, .11, '#756345', 'wood'); }
-    rod([x - 1.2, .3, z -.43], [x + 1.2, 2.4, z -.43], .045, '#ab9366', 'wood');
+    props.push(['rack', x, 0, z, 1, 0]); // own asset: uprights, three slatted shelves and rear braces
     crate(x -.70, z, .78, .35, -.02); crate(x + .31, z -.02, .88, .35, .04);
     crate(x -.77, z -.09, .63, 1.42, .06); crate(x + .73, z -.09, .60, 1.42, -.09);
     yarn(x -.07, 1.76, z + .10, .35, '#8ca6b0'); yarn(x + .13, 2.76, z -.07, .34, '#baa18d'); yarn(x -.60, 2.73, z + .11, .31, '#95aaa1');
@@ -328,13 +326,9 @@ export function buildMap(THREE, scene, index = 0) {
   const carousel = (x, z, r = 2.65) => {
     collider(x, z, r); cyl(x, .12, z, r, .24, '#62708a', 'stone'); cyl(x, .31, z, r * .95, .18, '#ae927b', 'wood'); ring(x, .43, z, r * .90, '#c1a66b');
     cyl(x, 1.56, z, .18, 2.40, '#a29a85');
-    const canopy = geo('carousel-striped-roof', () => new THREE.CylinderGeometry(0, 1, 1, 3, 1, true, 0, Math.PI / 6));
-    for (let j = 0; j < 12; j++) put(canopy, mat(j % 2 ? '#a17d91' : '#c6b9a0', 'cloth', { side: THREE.DoubleSide }), x, 2.94, z, r * .98, .85, r * .98, 0, j * Math.PI / 6);
-    ring(x, 2.53, z, r * .97, '#8b7986'); ring(x, 2.60, z, r * .95, '#c4ad79');
-    for (let j = 0; j < 28; j++) { const a = j / 28 * Math.PI * 2, xx = x + Math.sin(a) * r * .95, zz = z + Math.cos(a) * r * .95;
-      put(detailG, mat('#ffe3a0', '', { emissive: '#ffb84c', emissiveIntensity: 2.0 }), xx, 2.51, zz, .056, .076, .056, 0, 0, 0, false);
-      ellipsoid(xx, 2.42, zz, .15, .16, .065, j % 2 ? '#ae909c' : '#c5b79c', 'cloth', a);
-    }
+    // Own canopy asset (gores, cornice and 20 glowing lamp beads) replaces the cone roof, rings and bulbs.
+    props.push(['canopy', x, 2.47, z, r / 2.55, 0]);
+    for (let j = 0; j < 28; j++) { const a = j / 28 * Math.PI * 2; ellipsoid(x + Math.sin(a) * r * .95, 2.42, z + Math.cos(a) * r * .95, .15, .16, .065, j % 2 ? '#ae909c' : '#c5b79c', 'cloth', a); }
     for (let j = 0; j < 5; j++) { const a = j * Math.PI * 2 / 5 + .4, xx = x + Math.sin(a) * 1.65, zz = z + Math.cos(a) * 1.65, yaw = a + Math.PI / 2;
       cyl(xx, 1.49, zz, .032, 2.13, '#c5aa6f');
       const E = (dx,y,dz,sx,sy,sz,c) => ellipsoid(xx + Math.cos(yaw)*dx+Math.sin(yaw)*dz,y,zz-Math.sin(yaw)*dx+Math.cos(yaw)*dz,sx,sy,sz,c,'cloth',yaw);
@@ -343,7 +337,6 @@ export function buildMap(THREE, scene, index = 0) {
       E(-.40,1.02,0,.10,.25,.10,'#879995'); E(0,1.30,0,.23,.055,.25,j%2?'#a9859b':'#927f9d');
       E(.38,1.64,.153,.027,.032,.017,'#4f515b');
     }
-    ellipsoid(x, 3.40, z, .13, .15, .13, '#d7bc7f');
     const light = new THREE.PointLight('#ffd498', 13, 8, 2); light.position.set(x, 1.65, z); group.add(light);
   };
   const moonSign = (x, y, z, r = .55) => {
@@ -428,17 +421,14 @@ export function buildMap(THREE, scene, index = 0) {
       crate(x + side * .17, z + 2.4, 1.1); foliage(x - side * .7, .16, z + 1.8, .86, 10, true);
     }
     lamp(-4.63, -.19, .95, true); lamp(6.78, 4.60, .9, true);
-    cyl(19.6, 1.1, 4, 1.12, 1.6, '#82998b', 'stone'); rod([18.9, .6, 4], [18.3, 1.9, 4], .20, '#82998b'); ring(20.7, 1.43, 4, .77, '#82998b', Math.PI / 2, 0);
+    props.push(['can', 19.9, 0, 4, 4.85, Math.PI]); // own giant watering can, spout towards the play area
     for (let j = 0; j < 9; j++) { const x = -17 + j * 4; fence(x, 20, 3.6); foliage(x, .13, 19.6, 1.0, 12, true); }
   } else {
     carousel(-2.8, 0, 2.65);
     // The close moon-ticket kiosk is part of the first encounter, not a distant skyline.
     const kx = 5.8, kz = 1.8; collider(kx, kz, 1.8); cyl(kx, .14, kz, 1.8, .28, '#6a7486', 'stone');
-    box(kx, 1.22, kz, 2.17, 2.2, 2.10, '#e9e7dd', 'wood'); box(kx, 1.55, kz+1.07, 1.61, 1.1, .07, '#78a7c5'); box(kx, .97, kz+1.26, 1.88, .13, .4, '#b8c3cb', 'wood');
-    for (const dx of [-.77,.77]) box(kx+dx, 1.61, kz+1.14, .085, 1.18, .08, '#e7eaed', 'wood'); box(kx, 2.16, kz+1.15, 1.67, .09, .08, '#e7eaed', 'wood');
-    for (let j = 0; j < 7; j++) box(kx-1 + j*.333, 2.47, kz, .32, .19, 2.63, j%2 ? '#9bbbd4' : '#e8e4d8', 'cloth');
-    box(kx, 2.88, kz+.04, 1.94, .52, .16, '#c98d63', 'wood'); moonSign(kx, 3.39, kz+.14, .41);
-    for (let j = 0; j < 5; j++) ellipsoid(kx-.62+j*.3, 2.89, kz+.14, .067, .12, .02, '#f7e7c9'); cloth(kx+.53, .66, kz+1.36, .58, .45, '#a68d9b');
+    props.push(['kiosk', kx, .28, kz, 1, 0]); // own asset: booth, striped roof and moon crest
+    cloth(kx+.53, .66, kz+1.36, .58, .45, '#a68d9b');
     candyCart(-6.5, 5.5, 1.65); rocketRide(1.8, 9.1, 1.55); tree(-11, -8, 1.3); planter(8, -7, 1.6);
     group.userData.landmarks = [{ name: 'striped illuminated carousel', x: -2.8, z: 0, height: 3.55 }, { name: 'moon ticket kiosk', x: kx, z: kz, height: 3.8 }, { name: 'cotton candy cart', x: -6.5, z: 5.5, height: 3.1 }, { name: 'foreground spring rocket', x: 1.8, z: 9.1, height: 1.45 }];
     // Low warm festoons connect two collidable kiosks above the walkable lane.
