@@ -1,8 +1,8 @@
 {
-  "version": "12.13.0",
-  "revision": "v12.13.0-polish2-r2",
-  "source_commit": "41d8a37268d9a79e25211db23668c75b2849cd76",
-  "layout": "Static V12.9.0: sculpted world pickups, rescue field kit UI, lighter engine and effects; collision and game rules unchanged",
+  "version": "12.14.0",
+  "revision": "v12.14.0-own-props-r1",
+  "source_commit": "872d72b74e895ac5ec4308f8591d38682e14de88",
+  "layout": "Static V12.14.0: original project scene props on all three maps; collision and game rules unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.png",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 334,
-      "sha256": "e134c7fa86867e0dda9ab1f42fd59abbe1b4e16cae4cd35507d46b9296748c97"
+      "bytes": 290,
+      "sha256": "338ab6efa51bff48fc1245f8f96ac96307e3edd89d137cb8f201067257499eb0"
     },
     {
       "path": "camera.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 14700,
-      "sha256": "97f544cce6e19415f6e8bd7deb4458e077878f37b548ba2918549a66c9847f88"
+      "bytes": 14702,
+      "sha256": "26f558afe080ef4946c2eaf76c33d8cfbbcedee479944dcdac6f7f70cb93e876"
     },
     {
       "path": "input-controller.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22309,
-      "sha256": "fd104b4e73a28312ce5865a799ab051da5eda41526c095aea918b71436d2463c"
+      "bytes": 22311,
+      "sha256": "3e47fc8e1a0c5879a46072a4cf5257f0565f66d82bd293a5ed965cf3401b89a2"
     },
     {
       "path": "maps.js",

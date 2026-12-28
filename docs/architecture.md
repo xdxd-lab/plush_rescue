@@ -9,7 +9,7 @@ index.html + style.css   網頁骨架、控制項和外觀
           │
           └── main.js    啟動、組裝模組和連接畫面／遊戲
                 ├── core.js + weapons.js      規則、狀態與武器資料
-                ├── maps.js + garden-props.js 場景與 3DGarden 擺設
+                ├── maps.js + garden-props.js 場景與擺設
                 ├── *-visuals.js              角色、道具與效果的視覺
                 ├── pickup.js + input-controller.js  拾取及輸入
                 ├── hud.js + dialogs.js + ui.js      HUD、選單與顯示輔助
