@@ -197,6 +197,10 @@ function nearestSegmentHit(enemies, ax, az, bx, bz, motions = null, fraction = 1
   }
   return hit;
 }
+function followingParaSlot(slot) {
+  return slot === 36 ? 90 : slot + 120;
+}
+
 export class Game {
   constructor({
     random = Math.random,
@@ -226,6 +230,7 @@ export class Game {
       // Teach the drop before the first boss. Later waves alternate with rushes.
       this.nextPara = 36;
       this.paraRetry = 0;
+      this.paraDeadline = 0;
       this.paraReserve = 0;
       this.paraUntil = 0;
       this.airborne = [];
@@ -919,32 +924,50 @@ export class Game {
     }
   }
   advancePara() {
+    this.paraDeadline = 0;
     this.paraReserve = 0;
-    this.nextPara = this.nextPara === 36 ? 90 : this.nextPara + 120;
+    this.nextPara = followingParaSlot(this.nextPara);
   }
   stepPara() {
     const now = this.time + 1e-9;
     if (this.airShot && now >= this.airShot.until) this.airShot = null;
-    // The one-off landing attack ends well before the next scheduled event.
     if (now >= this.paraUntil) this.paraUntil = 0;
-    while (now >= this.nextPara + 10) this.advancePara();
-    if (!this.paraUntil && (now < this.nextPara || now < this.paraRetry)) return;
+    if (!this.paraUntil && now < this.nextPara - 3) return;
+
+    // Keep one pending wave through any number of conflicts. The ten-second
+    // vacancy/terrain budget only runs in a clear deployment window.
     if (this.pendingBoss || this.rush || this.rushUntil > now ||
         this.enemies.some(e => e.boss || e.rush)) {
-      this.retirePara();
-      this.paraRetry = this.time + .25;
+      if (this.paraUntil) this.retirePara();
+      this.paraReserve = this.paraDeadline = 0;
+      this.paraRetry = Math.max(this.paraRetry, this.time + 3);
       return;
     }
-    if (now >= this.nextPara) {
+    if (!this.paraUntil) {
+      if (now < this.nextPara) return;
+      // Allow the descent, windup, dash and recovery to finish before
+      // the next boss or the start of a rush warning (even if planning fails).
+      if (now + 6 >= this.nextBossMinute * 60 || now + 6 >= (this.nextRush ?? Infinity) - 2) {
+        this.paraReserve = this.paraDeadline = 0;
+        return;
+      }
+      if (now < this.paraRetry) return;
+      // Fold missed slots into one drop, keeping nominal times for type rotation.
+      while (now >= followingParaSlot(this.nextPara)) this.advancePara();
+      if (!this.paraDeadline) this.paraDeadline = this.time + 10;
+      if (now >= this.paraDeadline) {
+        this.advancePara();
+        return;
+      }
       this.deployPara();
-      // Wait for natural vacancies. Never evict a visible enemy or delay
-      // beyond the safe window between two boss spawns.
       if (!this.airborne.length) {
         this.paraReserve = 2;
         this.paraRetry = this.time + .25;
         return;
       }
       this.advancePara();
+      // Never compress waves below the original 36 -> 90 second spacing.
+      this.paraRetry = this.time + 54;
     }
     for (let i = this.airborne.length - 1; i >= 0; i--) {
       const e = this.airborne[i];

@@ -131,21 +131,67 @@ test('wall and corner drops avoid the first obstructed spot and stay on the map'
   }
 });
 
-test('boss and rush exclude drops, with no accumulated wave after a time jump', () => {
-  for (const mode of ['boss','rush']) {
+test('boss, pending boss, rush warning and rush defer without consuming the vacancy budget', () => {
+  for (const blocker of [{pendingBoss: {kind: 'mini'}}, {rush: {}}, {rushUntil: 60}, {boss: true}]) {
     const g = game();
-    if (mode === 'boss') g.spawnBoss('mini', 1);
-    else g.rushUntil = 47;
-    ticks(g, 202);
-    assert.equal(g.airborne.length, 0);
-    assert.equal(g.nextPara, 90);
+    if (blocker.boss) g.spawnBoss('mini', 1);
+    else Object.assign(g, blocker);
+    // Isolate the scheduler so pending bosses and warnings stay pending.
+    for (const time of [36, 47, 49]) {
+      g.time = time;
+      g.stepPara();
+      assert.equal(g.nextPara, 36);
+      assert.equal(g.paraReserve, 0);
+      assert.equal(g.airborne.length, 0);
+    }
+    Object.assign(g, {pendingBoss: null, rush: null, rushUntil: 0});
     g.enemies.length = 0;
-    g.time = 209.95;
-    g.nextBossMinute = 4;
+    ticks(g, 59);
+    assert.equal(g.airborne.length, 0);
     ticks(g, 1);
     assert.equal(g.airborne.length, 2);
-    assert.equal(g.nextPara, 330);
+    assert.equal(g.nextPara, 90);
+    // A delayed first wave pushes the next one out to at least 52 + 54.
+    ticks(g, 130);
+    g.enemies.length = 0; // Isolate timing from contact after the pair becomes ordinary.
+    g.time = 89.95;
+    g.nextBossMinute = 2;
+    ticks(g, 320);
+    assert.equal(g.airborne.length, 0);
+    assert.equal(g.nextPara, 90);
+    ticks(g, 1);
+    assert.equal(g.airborne.length, 2);
   }
+});
+
+test('delayed wave needs a full landing window before a boss or rush warning', () => {
+  for (const time of [54, 142]) {
+    const g = game({dasherRush: true});
+    g.nextBossMinute = time === 54 ? 1 : 3;
+    g.nextPara = time === 54 ? 36 : 90;
+    g.time = time;
+    g.stepPara();
+    assert.equal(g.airborne.length, 0);
+    assert.equal(g.paraReserve, 0);
+    assert.ok(g.nextPara < time);
+  }
+});
+
+test('repeated conflicts reset the respite and fold overdue slots into a single pair', () => {
+  const g = game();
+  g.nextBossMinute = 4;
+  g.time = 208;
+  g.rushUntil = 209;
+  g.stepPara();
+  g.time = 210;
+  g.spawnBoss('mini', 3);
+  g.stepPara();
+  g.enemies.length = 0;
+  ticks(g, 59);
+  assert.equal(g.airborne.length, 0);
+  ticks(g, 1);
+  assert.deepEqual(g.airborne.map(e => e.type), [2, 3]);
+  assert.equal(g.nextPara, 330);
 });
 
 test('pause freezes descent, landing locks a full windup then one straight dash', () => {
