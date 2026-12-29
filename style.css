@@ -312,6 +312,7 @@ h2{font-size:27px}
 .pickup-icon{display:inline-grid;vertical-align:middle;place-items:center;width:40px;height:40px;margin-right:8px;border-radius:50%;background:#2a2c3c;color:var(--weapon-color);font-size:26px}
 .pickup-card h3{font-size:17px;margin:8px 0 4px;color:#3a3c4a;overflow-wrap:anywhere}
 .pickup-card p{font-size:13px;line-height:1.6;margin:0;color:var(--d-dim);text-wrap:balance}
+.pickup-card p span{display:inline-block}
 .pickup-card p span+span::before{content:"· "}
 .pickup-note{font-size:13px;line-height:1.65;margin:14px 0 0;color:var(--d-text);text-wrap:balance}
 .pickup-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
