@@ -54,7 +54,11 @@ contexts use the same dimensions. Without this new flag, the
 existing `--views` behavior is unchanged. Each full run has a 12-minute outer
 limit, with normal check/CDP limits of 240/60 seconds; the two-run job has
 40 minutes and the one-run job has 25 minutes.
-Timeout never counts as a pass or triggers a retry. Four self-tests exercise check timeout, CDP timeout, failed
+Chrome gets up to 20 seconds per launch to write DevToolsActivePort. Only a missing
+port triggers one logged restart after the first process group and profile are gone.
+Neither handshakes nor game checks are retried. The 120-second lifecycle limit
+covers both port waits (40s), two handshakes (30s) and two cleanups (about 29s
+combined at their polling limits), leaving about 21s for the probe and overhead. Four self-tests exercise check timeout, CDP timeout, failed
 assertion and setup cleanup. The always-uploaded artifact contains per-run
 JSON, stderr, screenshots, runner/Chrome/Node versions, WebGL renderer details,
 and evidence that each temporary profile and browser process group was gone.

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {latestLaunch} from './chrome-launch.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
@@ -29,8 +30,10 @@ function identity(pid){
  }catch{return null;}
 }
 function captureOwner(){
- if(ownership)return;
- const p=stderr.match(/^profile (.+)$/m)?.[1],pid=Number(stderr.match(/^chrome pid (\d+)$/m)?.[1]);
+ // A new profile is announced only after the previous group and profile are gone.
+ const {profile:p,pid}=latestLaunch(stderr);
+ if(ownership&&ownership.profile===p)return;
+ ownership=null;
  if(!p||!Number.isInteger(pid)||pid<=1)return;
  const profile=path.resolve(p),id=identity(pid);
  if(path.dirname(profile)!==os.tmpdir()||!path.basename(profile).startsWith('plush-chrome-'))return;
