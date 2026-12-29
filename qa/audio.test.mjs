@@ -1,7 +1,7 @@
 // Synthesized event audio with a fake Web Audio context. Run: node --test qa/audio.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAudio,AUDIO_EVENTS} from '../audio.js';
+import {createAudio,AUDIO_EVENTS,OUTPUT_TRIM} from '../audio.js';
 
 function fakeAudio(log,{resume='resolve',cancelAndHold=true,createError=null,constructorError=null}={}){
  return class{
@@ -110,7 +110,8 @@ test('since v12.11.0: sleep fades voices and suspends; a closed context is rebui
 
 test('since v12.11.0: master routes through a limiter when the context offers one',async()=>{
  const log={events:[],oscillators:[],gains:[],clock:{now:2}},links=[];
- const Base=fakeAudio(log);class WithLimiter extends Base{createDynamicsCompressor(){const p=()=>({value:0});const c={threshold:p(),knee:p(),ratio:p(),attack:p(),release:p(),connect:t=>links.push(['limiter',t])};log.limiter=c;return c;}createGain(){const g=super.createGain();g.connect=t=>links.push(['gain',t]);return g;}}
+ const Base=fakeAudio(log);class WithLimiter extends Base{createDynamicsCompressor(){const p=()=>({value:0});const c={threshold:p(),knee:p(),ratio:p(),attack:p(),release:p(),connect:t=>links.push([c,t])};log.limiter=c;return c;}createGain(){const g=super.createGain();g.connect=t=>links.push([g,t]);return g;}}
  const audio=createAudio({getContextClass:()=>WithLimiter,volume:()=>.5});assert.equal(await audio.unlock(),true);
- assert.deepEqual(links.slice(0,2),[['gain',log.limiter],['limiter',log.context.destination]]);assert.equal(log.limiter.threshold.value,-10);assert.equal(log.limiter.ratio.value,8);
+ const [master,music,trim]=log.gains,linked=(a,b)=>links.some(([x,y])=>x===a&&y===b);
+ for(const [a,b] of [[master,log.limiter],[music,log.limiter],[log.limiter,trim],[trim,log.context.destination]])assert.ok(linked(a,b));assert.equal(trim.gain.value,OUTPUT_TRIM.limited);assert.equal(log.limiter.threshold.value,-10);assert.equal(log.limiter.ratio.value,8);
 });

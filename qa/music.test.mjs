@@ -141,7 +141,7 @@ test('music has its own bus and volume; mute all silences both; zero music stops
 test('hurt and boss cues duck the music; a new run restarts the track; sleep drops queued notes',async()=>{
  const a=audioSetup();await a.audio.unlock();const ctx=a.ctx(),run1={},run2={};
  a.audio.updateMusic('main','full',run1);ctx.now+=.5;a.audio.updateMusic('main','full',run1);
- const duck=ctx.nodes.gains[3];const before=duck.gain.events.length;
+ const duck=ctx.nodes.gains[4];const before=duck.gain.events.length;
  a.audio.play('shot');assert.equal(duck.gain.events.length,before,'ordinary sounds do not duck');
  a.audio.play('hurt');assert.ok(duck.gain.events.length>before);
  const decks=()=>a.audio.music.decks;a.audio.updateMusic('main','full',run2);assert.equal(decks(),2,'restart fades the old deck and starts bar one');
