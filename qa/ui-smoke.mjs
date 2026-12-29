@@ -113,7 +113,7 @@ check('shader warm-up: one compile at boot with one of everything staged, then t
  assert.deepEqual(w.coverage.bosses,['big','mini']);assert.deepEqual(w.coverage.rescuedTypes,[0,1,2,3]);assert.deepEqual(w.coverage.roles,['dasher','spitter']);
  // Parts that are only in the scene while something uses them were in it for the compile.
  const staged=t.qa.renderer.compiles[0];
- for(const name of ['Expanding windup fill','Exact attack-radius boundary','Spit warning fill','Dash lane corridor','Dasher foot arrows','Spitter foot rings','Fan-shaped magic sweep','Persistent warm flame status'])
+ for(const name of ['Expanding windup fill','Exact attack-radius boundary','Spit warning fill','Dash lane corridor','Rush entry backing','Rush entry progress','Rush entry rim','Rush entry arrows','Dasher foot arrows','Spitter foot rings','Fan-shaped magic sweep','Persistent warm flame status'])
   assert.ok(staged.includes(name),name);
  for(const name of ['Expanding windup fill','Spit warning fill','Fan-shaped magic sweep','Persistent warm flame status'])assert.equal(t.qa.scene.getObjectByName(name)?.parent?.parent??null,null,`${name} left the scene`);
  // The real game is the one waiting to start: nothing staged is left in it or on screen.

@@ -1,23 +1,28 @@
 // Synthesized audio: event sounds plus, since v12.12.0, background music (music.js).
 // No audio files and no game-state writes. Sound effects and music have separate
-// volumes on separate buses; "mute all" silences both. Values are prototype choices:
-// audible balance still requires independent listening.
+// volumes on separate buses; "mute all" silences both. Levels are set before the limiter
+// from offline BS.1770 renders (qa/browser-chrome.mjs), so they can exceed 1.
 import {createMusic} from './music.js';
 export const AUDIO_EVENTS=Object.freeze({
- hurt:{priority:0,cooldown:.12,type:'triangle',from:120,to:65,level:.12},
- boss:{priority:0,cooldown:.8,type:'triangle',from:220,to:330,level:.10},
- dash:{priority:0,cooldown:.3,type:'sine',from:300,to:150,level:.09},
- rescue:{priority:1,cooldown:.25,type:'sine',from:740,to:1100,level:.12},
- skill:{priority:1,cooldown:.4,type:'sine',from:550,to:880,level:.10},
- shot:{priority:2,cooldown:.08,type:'sine',from:420,to:180,level:.025},
- explosion:{priority:2,cooldown:.25,type:'triangle',from:180,to:75,level:.06}
+ hurt:{priority:0,cooldown:.12,type:'triangle',from:120,to:65,level:1.15},
+ boss:{priority:0,cooldown:.8,type:'triangle',from:220,to:330,level:.96},
+ dash:{priority:0,cooldown:.3,type:'sine',from:300,to:150,level:.86},
+ rescue:{priority:1,cooldown:.25,type:'sine',from:740,to:1100,level:1.15},
+ skill:{priority:1,cooldown:.4,type:'sine',from:550,to:880,level:.96},
+ shot:{priority:2,cooldown:.08,type:'sine',from:420,to:180,level:.24},
+ explosion:{priority:2,cooldown:.25,type:'triangle',from:180,to:75,level:.58}
 });
 const MAX_VOICES=4,LOWER_VOICES=3;
 // Music sits under the cues: at 100 % music volume its bus gain is MUSIC_MIX. Tuned with
 // offline renders so a ducked default-level track stays >= 6 dB under the hurt and boss cues.
-export const MUSIC_MIX=.3;
+export const MUSIC_MIX=1.8;
+// After the limiter: its automatic make-up gain would otherwise push peaks above -1 dBTP.
+// Without a limiter the raw mix is scaled back to roughly its earlier, quiet level.
+export const OUTPUT_TRIM=Object.freeze({limited:.8,raw:1/6});
 // Cues the music ducks under.
 const DUCK_EVENTS=new Set(['hurt','boss']);
+// End of a cue's fade, scaled with the cue levels so the tail keeps its length.
+const CUE_FLOOR=.001;
 export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=()=>0}){
  let context,master,masterLevel=null,musicBus=null,musicLevelNow=null,music=null,musicSong=null,musicMode='full',musicRun,active=true,lastError=null,lastWake=-Infinity;
  const voices=new Set(),lastPlayed=new Map();
@@ -90,14 +95,15 @@ export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=
    if(level()===0&&musicLevel()===0){syncSettings();return Promise.resolve(false);}
    if(!context){const Context=getContextClass();if(typeof Context!=='function')return Promise.resolve(false);context=new Context();}
    if(!master){
-    master=context.createGain();
+    master=context.createGain();musicBus=context.createGain();
+    const trim=context.createGain();trim.connect(context.destination);
     // Safety limiter: only engages when several loud voices coincide (since v12.11.0).
     if(typeof context.createDynamicsCompressor==='function'){
      const limiter=context.createDynamicsCompressor();
      for(const [key,value] of [['threshold',-10],['knee',6],['ratio',8],['attack',.002],['release',.12]])if(limiter[key])limiter[key].value=value;
-     master.connect(limiter);limiter.connect(context.destination);
-     musicBus=context.createGain();musicBus.connect(limiter);
-    }else{master.connect(context.destination);musicBus=context.createGain();musicBus.connect(context.destination);}
+     trim.gain.value=OUTPUT_TRIM.limited;limiter.connect(trim);
+     master.connect(limiter);musicBus.connect(limiter);
+    }else{trim.gain.value=OUTPUT_TRIM.raw;master.connect(trim);musicBus.connect(trim);}
     music=createMusic({context,output:musicBus});
    }
    syncSettings();
@@ -122,7 +128,7 @@ export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=
     oscillator.type=spec.type;oscillator.frequency.setValueAtTime(spec.from,now);
     oscillator.frequency.exponentialRampToValueAtTime(spec.to,now+.08);
     gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(spec.level,now+.005);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+.1);
+    gain.gain.exponentialRampToValueAtTime(CUE_FLOOR,now+.1);
     oscillator.connect(gain);gain.connect(master);oscillator.start();oscillator.stop(now+.11);
     lastPlayed.set(kind,now);counts.played++;return true;
    }catch(error){

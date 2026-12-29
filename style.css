@@ -114,6 +114,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 
 /* Event banner: boss arrival, rescue, evolution, skill. Never intercepts touch. */
 #notice{position:absolute;left:50%;top:31%;z-index:3;max-width:calc(100% - 32px);padding:10px 20px;border-radius:999px;background:var(--panel-strong);border:1.5px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:17px;font-weight:800;letter-spacing:.5px;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,8px) scale(.96);transition:opacity .22s,transform .22s}
+#notice.rush{width:max-content;top:25%;background:#422337;color:#fff4da;border:2px solid #ffbc76;font-size:clamp(13px,3.8vw,18px);padding:9px 15px;transition:none}
 #notice:empty{display:none}
 #notice.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #notice.boss{border-color:#ffb98f;color:#ffe6d1}

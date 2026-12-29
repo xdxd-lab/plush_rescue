@@ -497,6 +497,8 @@ for(const view of runV3?v3Sizes.map(size=>STICKY_VIEWS.find(v=>v.name===size)):S
 // audio.js + music.js render one loop of each track through OfflineAudioContext at 48 kHz,
 // driven at a 60 Hz frame cadence; qa/loudness.mjs measures them. The boss track is set
 // 3 LU under main (PR9 listening decision); neither may exceed -1 dBTP at 100% music.
+// Default levels must also stay audible (main and ordinary effects near -26/-29 LUFS), and
+// four coinciding cues over 100% music must stay under -1 dBTP.
 if(!selfTest)await check('music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I), true peak <= -1 dBTP',async()=>{
  const page=await openPage({width:400,height:300});
  try{
@@ -504,22 +506,26 @@ if(!selfTest)await check('music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I
   for(let i=0;i<100&&!(await page.eval("document.readyState==='complete'").catch(()=>false));i++)await sleep(50);
   const r=await page.eval(`(async()=>{
    const [{createAudio},{SONGS},{measureLoudness}]=await Promise.all([import('/audio.js'),import('/music.js'),import('/qa/loudness.mjs')]);
-   async function render(song,music){
-    const rate=48000,seconds=SONGS[song].loopSeconds+.6,ctx=new OfflineAudioContext(1,Math.ceil(seconds*rate),rate);
+   async function render(song,music,volume=.25,cues=null){
+    const rate=48000,seconds=song?SONGS[song].loopSeconds+.6:6,ctx=new OfflineAudioContext(1,Math.ceil(seconds*rate),rate);
     const w={get currentTime(){return ctx.currentTime},get sampleRate(){return ctx.sampleRate},state:'running',destination:ctx.destination,resume:()=>Promise.resolve(),
      createGain:()=>ctx.createGain(),createOscillator:()=>ctx.createOscillator(),createBufferSource:()=>ctx.createBufferSource(),createBuffer:(...a)=>ctx.createBuffer(...a),createDynamicsCompressor:()=>ctx.createDynamicsCompressor()};
-    const audio=createAudio({getContextClass:()=>function(){return w;},volume:()=>.25,musicVolume:()=>music,muted:()=>false});await audio.unlock();const run={};
-    const step=k=>{audio.updateMusic(song,'full',run);const next=(k+1)/60;if(next<seconds-.02)ctx.suspend(Math.round(next*rate)/rate).then(()=>{step(k+1);ctx.resume();});};
+    const audio=createAudio({getContextClass:()=>function(){return w;},volume:()=>volume,musicVolume:()=>music,muted:()=>false});await audio.unlock();const run={};
+    const step=k=>{if(song)audio.updateMusic(song,'full',run);if(cues)audio.playEvents(cues(k).map(kind=>({kind})));const next=(k+1)/60;if(next<seconds-.02)ctx.suspend(Math.round(next*rate)/rate).then(()=>{step(k+1);ctx.resume();});};
     step(0);const x=(await ctx.startRendering()).getChannelData(0);
     // Skip the 0.65 s fade-in; measure one full loop.
-    return measureLoudness(x,rate,{from:.65,to:.65+SONGS[song].loopSeconds-.1});
+    return measureLoudness(x,rate,{from:.65,to:seconds-.05});
    }
-   return {main:await render('main',.5),boss:await render('boss',.5),main100:await render('main',1),boss100:await render('boss',1)};
+   return {main:await render('main',.5),boss:await render('boss',.5),main100:await render('main',1),boss100:await render('boss',1),
+    effects:await render(null,0,.25,k=>[k%15===0&&'shot',k%30===0&&'rescue',k%60===7&&'explosion',k%180===40&&'hurt'].filter(Boolean)),
+    worst:await render('main',1,1,k=>k%8===0?['hurt','boss','dash','rescue']:[])};
   })()`);
   lastDiag=r;const diff=r.boss.integratedLufs-r.main.integratedLufs;
   assert.ok(diff>=-3.5&&diff<=-2.5,`boss - main = ${diff} LU`);
-  for(const k of ['main','boss','main100','boss100'])assert.ok(r[k].truePeakDbtp<=-1,`${k} true peak ${r[k].truePeakDbtp} dBTP`);
-  console.error(`music loudness: main ${r.main.integratedLufs} LUFS, boss ${r.boss.integratedLufs} LUFS (${diff.toFixed(2)} LU), true peak at 100% ${r.main100.truePeakDbtp}/${r.boss100.truePeakDbtp} dBTP`);
+  assert.ok(r.main.integratedLufs>=-28&&r.main.integratedLufs<=-24,`main at default volume ${r.main.integratedLufs} LUFS`);
+  assert.ok(r.effects.integratedLufs>=-31&&r.effects.integratedLufs<=-26,`effects at default volume ${r.effects.integratedLufs} LUFS`);
+  for(const k of ['main','boss','main100','boss100','effects','worst'])assert.ok(r[k].truePeakDbtp<=-1,`${k} true peak ${r[k].truePeakDbtp} dBTP`);
+  console.error(`music loudness: main ${r.main.integratedLufs} LUFS, boss ${r.boss.integratedLufs} LUFS (${diff.toFixed(2)} LU), true peak at 100% ${r.main100.truePeakDbtp}/${r.boss100.truePeakDbtp} dBTP; effects ${r.effects.integratedLufs} LUFS, worst mix ${r.worst.truePeakDbtp} dBTP`);
  }finally{await page.close();}
 });
 

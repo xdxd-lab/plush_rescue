@@ -1,8 +1,8 @@
 {
-  "version": "12.14.0",
-  "revision": "v12.14.0-own-props-r1",
-  "source_commit": "872d72b74e895ac5ec4308f8591d38682e14de88",
-  "layout": "Static V12.14.0: original project scene props on all three maps; collision and game rules unchanged",
+  "version": "12.15.0",
+  "revision": "v12.15.0-dasher-rush-r1",
+  "source_commit": "ca6fe881ca20e61d56c5e11a7115af5b9bf27d4a",
+  "layout": "Static V12.15.0: dasher rush event and louder calibrated audio; scene layout and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.png",
@@ -56,8 +56,8 @@
     },
     {
       "path": "audio.js",
-      "bytes": 8947,
-      "sha256": "45738684567b15e760bb16887b05b17daac7e9f11965e7beea9e77d797faa65c"
+      "bytes": 9384,
+      "sha256": "4270aa14384fef0b50a594547bf00db084392dcea8dff422487b27384f0cc4da"
     },
     {
       "path": "boss-visuals.js",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 290,
-      "sha256": "338ab6efa51bff48fc1245f8f96ac96307e3edd89d137cb8f201067257499eb0"
+      "bytes": 306,
+      "sha256": "80377ec6a102346f288c9b1852fd404c9a7b66781c3fac027c5b5e994298a01e"
     },
     {
       "path": "camera.js",
@@ -86,8 +86,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 40438,
-      "sha256": "f4e36a7068dc7329f79134528ff5fc5419ccabdc8f4b8230b0d8cfabe78f7b58"
+      "bytes": 47145,
+      "sha256": "4fc42546e108ba6053b694ab42344f629bbb7acd9289c6be044cec74d1fb2ed9"
     },
     {
       "path": "crowd.js",
@@ -106,8 +106,8 @@
     },
     {
       "path": "enemy-visuals.js",
-      "bytes": 7088,
-      "sha256": "c490eaff6df9c111212c5c9c3dfdce60a4382b120203d3eb1c895a3d2d5916f9"
+      "bytes": 8782,
+      "sha256": "aa8416b93fa4b4e67baed89ae5466942f67c2b1c8a2119a0b6fe74cacca05059"
     },
     {
       "path": "garden-prop-data.js",
@@ -121,13 +121,13 @@
     },
     {
       "path": "hud.js",
-      "bytes": 10793,
-      "sha256": "30e097565ce1f9a641165aaa6ffc473e2f25930a655c9b918af1caf0c6df683b"
+      "bytes": 11562,
+      "sha256": "8c8bed208a8c8c1b8c2bb3d987f4a5e8700dfd28dd3beb0f6b3c9883423760d3"
     },
     {
       "path": "index.html",
-      "bytes": 14702,
-      "sha256": "26f558afe080ef4946c2eaf76c33d8cfbbcedee479944dcdac6f7f70cb93e876"
+      "bytes": 14704,
+      "sha256": "57743f835819429c2556d566afdbb1528fed1f6b159e2ea5ae4e7a17529409da"
     },
     {
       "path": "input-controller.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22311,
-      "sha256": "3e47fc8e1a0c5879a46072a4cf5257f0565f66d82bd293a5ed965cf3401b89a2"
+      "bytes": 22418,
+      "sha256": "b7623009dca0e28877c775c6e9c834da8782b5ba8f19eca8ea7cfbcbdead5421"
     },
     {
       "path": "maps.js",
@@ -196,8 +196,8 @@
     },
     {
       "path": "shader-warmup.js",
-      "bytes": 5055,
-      "sha256": "499f50547599a1963edc7fd8035b54bbde39e340eada2be5c5154af3243df914"
+      "bytes": 5095,
+      "sha256": "7d76a3304e3eb8c189075cedcbf37e917a840ed6a352b6b427719d60328d8a78"
     },
     {
       "path": "shot-visuals.js",
@@ -206,8 +206,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 40713,
-      "sha256": "217936e74f5abb1d342b4316757e9c1412e01f56e70a2f2cd2540075e187d79d"
+      "bytes": 40877,
+      "sha256": "d982a0a5bd4cf016d117abe1c58ab9aa4fa9476333ca2c02a1f541f7c710dd61"
     },
     {
       "path": "touch-visuals.js",
