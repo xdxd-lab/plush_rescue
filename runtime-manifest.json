@@ -56,8 +56,8 @@
     },
     {
       "path": "audio.js",
-      "bytes": 8947,
-      "sha256": "45738684567b15e760bb16887b05b17daac7e9f11965e7beea9e77d797faa65c"
+      "bytes": 9277,
+      "sha256": "ca0df0fc44463e1093f53e96fb59a56469be915a628867c24ad637e01ab7e76d"
     },
     {
       "path": "boss-visuals.js",
