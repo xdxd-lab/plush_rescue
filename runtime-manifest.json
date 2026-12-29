@@ -1,8 +1,8 @@
 {
-  "version": "12.14.0",
-  "revision": "v12.14.0-own-props-r1",
-  "source_commit": "872d72b74e895ac5ec4308f8591d38682e14de88",
-  "layout": "Static V12.14.0: original project scene props on all three maps; collision and game rules unchanged",
+  "version": "12.15.0",
+  "revision": "v12.15.0-dasher-rush-r1",
+  "source_commit": "ca6fe881ca20e61d56c5e11a7115af5b9bf27d4a",
+  "layout": "Static V12.15.0: dasher rush event and louder calibrated audio; scene layout and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.png",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 290,
-      "sha256": "338ab6efa51bff48fc1245f8f96ac96307e3edd89d137cb8f201067257499eb0"
+      "bytes": 306,
+      "sha256": "80377ec6a102346f288c9b1852fd404c9a7b66781c3fac027c5b5e994298a01e"
     },
     {
       "path": "camera.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 14702,
-      "sha256": "26f558afe080ef4946c2eaf76c33d8cfbbcedee479944dcdac6f7f70cb93e876"
+      "bytes": 14704,
+      "sha256": "57743f835819429c2556d566afdbb1528fed1f6b159e2ea5ae4e7a17529409da"
     },
     {
       "path": "input-controller.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22416,
-      "sha256": "b7e72b20189872cf6f8afacb10dce127219eed9d64b950c5071f4cbf8b643905"
+      "bytes": 22418,
+      "sha256": "b7623009dca0e28877c775c6e9c834da8782b5ba8f19eca8ea7cfbcbdead5421"
     },
     {
       "path": "maps.js",
