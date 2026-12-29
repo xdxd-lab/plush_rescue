@@ -10,6 +10,7 @@
 //   node qa/browser-chrome.mjs [--shots=DIR] [--views=WxH,...] [--dialogs] [--no-pickup]
 //     [--storage-contexts] [--require-swiftshader]
 // --pickup-ui checks the XP notices and weapon choices at the four main sizes.
+// --accessibility checks forced colours, reduced motion and double-size text.
 // --tablet-hud runs only the four tablet widths, also included in the default suite.
 // Default: the four main viewports (1280x720, 390x844, 360x640, 844x390) plus the
 // storage contexts. --views also accepts the extra sizes 568x320 and 800x600.
@@ -325,10 +326,48 @@ async function checkPickupUI(){
  }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
 }
 
+async function checkAccessibility(){
+ const {browserContextId}=await send('Target.createBrowserContext');
+ const page=await openPage({width:360,height:640,context:browserContextId});
+ try{
+  await check('forced colours keep a solid dialog and distinct progress fills',async()=>{
+   await send('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'},{name:'prefers-reduced-motion',value:'reduce'}]},page.s);
+   const [sheet,track,fill]=await page.eval("['#dialog','.health-track','#healthFill'].map(s=>getComputedStyle(document.querySelector(s)).backgroundColor)");
+   lastDiag={sheet,track,fill};
+   assert.doesNotMatch(sheet,/^rgba/);
+   // System Highlight can be translucent (Chrome uses alpha .8).
+   assert.doesNotMatch(fill,/^rgba\(.*, 0\)$/);assert.notEqual(track,fill);
+   assert.ok(await page.eval("parseFloat(getComputedStyle(document.querySelector('#healthFill')).transitionDuration)<.001"));
+   await send('Emulation.setEmulatedMedia',{features:[]},page.s);
+  });
+  await begin(page,false);
+  // Snapshot the original sizes first so inherited sizes are doubled only once.
+  const measure=()=>page.eval(`(()=>{
+   const d=document.querySelector('#dialog');
+   const sizes=[...d.querySelectorAll('*')].map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);
+   for(const [e,size] of sizes)e.style.fontSize=size*2+'px';
+   return [d,...d.querySelectorAll('.stat,.pickup-card,.setting,.result-hero,.pickup-power')]
+    .filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth-e.clientWidth]);
+  })()`);
+  await check('360px at 200% text: settings, pickup and results fit horizontally',async()=>{
+   await page.eval('__T.qa.pause();0');
+   assert.deepEqual(await measure(),[],'settings');
+   await page.eval("__T.qa.resume();__T.near('shotgun',0,0);__T.qa.game.collectDrops();__T.qa.renderOnce();0");
+   assert.equal(await page.eval('__T.qa.game.status'),'pickup');
+   assert.deepEqual(await measure(),[],'pickup');
+   await page.eval("document.querySelector('#keepWeapon').click();__T.qa.game.status='ended';__T.qa.renderOnce();0");
+   assert.equal(await page.eval('__T.qa.game.status'),'ended');
+   assert.deepEqual(await measure(),[],'results');
+   assert.ok(await page.eval("(()=>{const b=document.querySelector('.stat b');return b.offsetHeight<parseFloat(getComputedStyle(b).fontSize)*2})()"),'clock on one line');
+  });
+ }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
+}
+
 async function runAll(){
+ if(!runV3&&process.argv.includes('--accessibility'))return checkAccessibility();
  if(!runV3&&process.argv.includes('--pickup-ui'))return checkPickupUI();
  if(!runV3&&process.argv.includes('--tablet-hud'))return checkTabletHud();
- if(!runV3&&runPickup&&!onlyViews){await checkTabletHud();await checkPickupUI();}
+ if(!runV3&&runPickup&&!onlyViews){await checkAccessibility();await checkTabletHud();await checkPickupUI();}
 const VIEWS=[{name:'desktop 1280x720',width:1280,height:720},{name:'portrait 390x844',width:390,height:844,mobile:true,scale:3},{name:'small portrait 360x640',width:360,height:640,mobile:true,scale:2},{name:'landscape 844x390',width:844,height:390,mobile:true,scale:3},
  {name:'small landscape 568x320',width:568,height:320,mobile:true,scale:2,extra:true},{name:'short laptop 800x600',width:800,height:600,extra:true}];
 
