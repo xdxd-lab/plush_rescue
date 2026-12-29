@@ -17,10 +17,12 @@ const MAX_VOICES=4,LOWER_VOICES=3;
 // offline renders so a ducked default-level track stays >= 6 dB under the hurt and boss cues.
 export const MUSIC_MIX=1.8;
 // After the limiter: its automatic make-up gain would otherwise push peaks above -1 dBTP.
-// Without a limiter the raw mix is scaled back to its earlier, quiet level instead.
+// Without a limiter the raw mix is scaled back to roughly its earlier, quiet level.
 export const OUTPUT_TRIM=Object.freeze({limited:.8,raw:1/6});
 // Cues the music ducks under.
 const DUCK_EVENTS=new Set(['hurt','boss']);
+// End of a cue's fade, scaled with the cue levels so the tail keeps its length.
+const CUE_FLOOR=.001;
 export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=()=>0}){
  let context,master,masterLevel=null,musicBus=null,musicLevelNow=null,music=null,musicSong=null,musicMode='full',musicRun,active=true,lastError=null,lastWake=-Infinity;
  const voices=new Set(),lastPlayed=new Map();
@@ -126,7 +128,7 @@ export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=
     oscillator.type=spec.type;oscillator.frequency.setValueAtTime(spec.from,now);
     oscillator.frequency.exponentialRampToValueAtTime(spec.to,now+.08);
     gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(spec.level,now+.005);
-    gain.gain.exponentialRampToValueAtTime(.0001,now+.1);
+    gain.gain.exponentialRampToValueAtTime(CUE_FLOOR,now+.1);
     oscillator.connect(gain);gain.connect(master);oscillator.start();oscillator.stop(now+.11);
     lastPlayed.set(kind,now);counts.played++;return true;
    }catch(error){
