@@ -207,13 +207,20 @@ export class Game {
     heroId = 'pudding',
     bossAllies = true,
     upgradeVariety = true,
-    enemyVariety = true
+    enemyVariety = true,
+    dasherRush = false
   } = {}) {
     this.spits = 0;
     this.dashes = 0;
     this.bossAllies = Boolean(bossAllies);
     this.upgradeVariety = Boolean(upgradeVariety);
     this.enemyVariety = Boolean(enemyVariety);
+    // Opt in at the game entry point. Legacy simulations keep their exact state.
+    if (dasherRush) {
+      this.nextRush = 150;
+      this.rush = null;
+      this.rushLock = 0;
+    }
     this.upgradePool = this.upgradeVariety ? UPGRADES.map(u => u.id) : [...BASE_UPGRADE_IDS];
     this.upgradeChoices = [...BASE_UPGRADE_IDS];
     this.pickupRange = 0.95;
@@ -295,6 +302,11 @@ export class Game {
   end(reason) {
     this.reason = reason;
     this.status = 'ended';
+    if (this.nextRush !== undefined) {
+      this.rush = null;
+      this.retireRush();
+      this.nextRush = Infinity;
+    }
     this.pendingPickup = null;
     this.burstLeft = 0;
   }
@@ -766,6 +778,113 @@ export class Game {
       len = Math.hypot(x, z);
     return { x: x / len, z: z / len };
   }
+  // Search a narrow fan and a separate walkable escape segment. Check the
+  // whole segment against circular colliders, including the player's radius.
+  planRush(preferred) {
+    const p = this.player;
+    const clear = (x, z, radius, path) => {
+      if (Math.max(Math.abs(x), Math.abs(z)) > this.bounds - radius + 1e-9) return false;
+      const dx = x - p.x, dz = z - p.z;
+      return this.obstacles.every(o => {
+        const t = path ? Math.max(0, Math.min(1,
+          ((o.x - p.x) * dx + (o.z - p.z) * dz) / (dx * dx + dz * dz))) : 1;
+        return Math.hypot(p.x + t * dx - o.x, p.z + t * dz - o.z) >= o.r + radius - 1e-9;
+      });
+    };
+    const point = (a, r) => ({ x: p.x + r * Math.cos(a), z: p.z + r * Math.sin(a) });
+    const turn = Math.PI / 12;
+    // Include exact wall-parallel exits. Try a wider radius only when
+    // every in-range formation is obstructed (the dashers approach first).
+    for (let i = 0; i < 48; i++) {
+      const offset = i % 24;
+      const angle = preferred + Math.ceil(offset / 2) * (offset % 2 ? 1 : -1) * turn;
+      for (const radius of i < 24 ? [4.6, 5.2, 4] : [6.2]) {
+        const spots = [-2, -1, 0, 1, 2].map(k => point(angle + k * .24, radius));
+        if (!spots.every(q => clear(q.x, q.z, .4, false))) continue;
+        // Prefer an unoccupied route. If surrounded, point to the least
+        // crowded walkable path rather than cancelling the late-game wave.
+        let best = null, congestion = Infinity;
+        for (let j = 12; j >= 4; j--) {
+          for (const sign of [1, -1]) {
+            const exit = point(angle + sign * j * turn, 3);
+            if (!clear(exit.x, exit.z, .4, true)) continue;
+            let count = 0;
+            for (const e of this.enemies) {
+              const dx = exit.x - p.x, dz = exit.z - p.z;
+              const t = Math.max(0, Math.min(1, ((e.x - p.x) * dx + (e.z - p.z) * dz) / 9));
+              if (Math.hypot(p.x + t * dx - e.x, p.z + t * dz - e.z) < .8) count++;
+            }
+            if (!count) return { angle, spots, exit };
+            if (count < congestion) {
+              congestion = count;
+              best = { angle, spots, exit };
+            }
+          }
+        }
+        if (best) return best;
+      }
+    }
+    return null;
+  }
+  retireRush() {
+    for (const e of this.enemies) {
+      if (!e.rush) continue;
+      delete e.role;
+      delete e.dash;
+      delete e.rush;
+    }
+    this.rushUntil = 0;
+    this.rushLock = 0;
+  }
+  stepRush() {
+    const now = this.time + 1e-9;
+    if (this.rushUntil && (now >= this.rushUntil || this.pendingBoss || this.enemies.some(e => e.boss))) {
+      this.retireRush();
+    }
+    if (now < this.nextRush - 2) return;
+    // Jump over stale windows without banking a wave. Leave at least 18s
+    // before the next boss even when the player keeps changing sectors.
+    while (now >= this.nextRush + 12) {
+      this.nextRush += 120;
+      this.rush = null;
+    }
+    if (now < this.nextRush - 2) return;
+    if (this.pendingBoss || this.enemies.some(e => e.boss)) {
+      this.nextRush += 120;
+      this.rush = null;
+      return;
+    }
+    const previous = this.rush;
+    const plan = this.planRush(previous?.angle ?? ((this.nextRush - 30) / 120) * Math.PI / 2);
+    if (!plan) {
+      this.rush = null;
+      return;
+    }
+    // Keep the advertised heading while moving. A forced turn at a wall
+    // starts a fresh warning instead of charging from an unannounced side.
+    plan.at = previous?.angle === plan.angle ? previous.at : this.time + 2;
+    this.rush = plan;
+    if (now < plan.at) return;
+    const p = this.player, distance = e => Math.hypot(e.x - p.x, e.z - p.z);
+    // Reserve slots atomically, without cancelling existing telegraphs,
+    // issuing rescues or altering the normal spawn timer / random stream.
+    const needed = this.enemies.length + plan.spots.length - LIMITS.enemies;
+    if (needed > 0) {
+      const farthest = this.enemies.filter(e => !e.role).sort((a, b) => distance(b) - distance(a));
+      if (farthest.length < needed) return;
+      for (const e of farthest.slice(0, needed)) this.enemies.splice(this.enemies.indexOf(e), 1);
+    }
+    plan.spots.forEach(({ x, z }, i) => {
+      this.enemies.push({
+        id: ++this.serial, x, z, type: i % 4, angle: 0, hp: enemyHealth(this.time),
+        speed: .78 + Math.min(1.15, this.time / 380), role: 'dasher', rush: true,
+        dash: { phase: 'chase', t: 0, cooldown: 0, dx: 0, dz: 0 }
+      });
+    });
+    this.rushUntil = this.time + 12;
+    this.rush = null;
+    this.nextRush += 120;
+  }
   spawnEnemy() {
     let ordinary = 0;
     for (const e of this.enemies) if (!e.boss) ordinary++;
@@ -865,6 +984,11 @@ export class Game {
     if (s.phase === 'chase') {
       s.cooldown -= dt;
       if (s.cooldown <= 0 && d <= c.trigger && d > 1e-6) {
+        // Gate actual windups, even if several pursuers regain range together.
+        if (e.rush && this.time + c.windup + c.dash + .1 >= this.rushUntil)
+          return { ...this.steerEnemy(e), speed: e.speed };
+        if (e.rush && this.time < this.rushLock) return still;
+        if (e.rush) this.rushLock = this.time + .22;
         s.phase = 'windup';
         s.t = c.windup;
         s.dx = dx / d;
@@ -1002,6 +1126,7 @@ export class Game {
       this.spawn += spawnInterval(this.time + this.spawn);
     }
     this.scheduleBosses();
+    if (this.nextRush !== undefined) this.stepRush();
     this.stepBossSkills(dt);
     // World pickups and periodic caches share the same hard cap and lifetime.
     this.dropTimer -= dt;

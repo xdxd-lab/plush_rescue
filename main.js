@@ -92,7 +92,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)sfx.sleep()
 addEventListener('pagehide',()=>sfx.sleep());
 addEventListener('pageshow',()=>sfx.wake());
 function clearWorld(){renderSync.clearWorld();}
-function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),autoEquip:prefs.autoEquip,heroId:prefs.hero});map=buildMap(THREE,scene,game.map);game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});lastStatus='';resetPresentation();hudView.sync(game);if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();}
+function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});map=buildMap(THREE,scene,game.map);game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});lastStatus='';resetPresentation();hudView.sync(game);if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();}
 function resetPresentation(){
  hudView.resetFeedback();
  runTrack.bosses=0;runTrack.evolved.clear();runTrack.aliveBosses.clear();runTrack.nextAlive.clear();
@@ -122,7 +122,7 @@ function setQuality(v){prefs.quality=v;setShadowQuality(v);renderer.shadowMap.en
 function clearInput(){inputController.clearInput();}
 function pause(){game.pause();clearInput();syncOverlay();}
 // The HUD (hud.js): permanent nodes, change-only writes, notices and hit/rescue feedback.
-const hudView=createHud({doc:document,heroNames}),hud=hudView.els,hudOccluders=hudView.occluders;
+const hudView=createHud({doc:document,heroNames,projectToScreen}),hud=hudView.els,hudOccluders=hudView.occluders;
 const showNotice=hudView.showNotice;
 const inputController=createInput({document,window,canvas,overlay,dialog,stick,keys,taps,pendingTaps,touchFx,hover,pickupState,clearHover,getGame:()=>game,tapClock,reduceMotion,hudOccluders,pause,resume,syncOverlay,resize,setStatsVisible,prefs,hudView,setRenderDirty:()=>{renderDirty=true;},getCamera:()=>camera,getSize:()=>({width:innerWidth,height:innerHeight}),getStyle:el=>getComputedStyle(el)});
 function input(){return inputController.input();}
