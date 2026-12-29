@@ -8,7 +8,7 @@
 
 | 版本 | `revision` | 發布提交 | `source_commit`（基礎） | 建議 tag |
 |---|---|---|---|---|
-| 12.14.0 | `v12.14.0-own-props-r1` | 見 `v12.14.0` 的 tag 目標 | `872d72b7` | `v12.14.0` |
+| 12.14.0 | `v12.14.0-own-props-r1` | `62ca6ee` | `872d72b7` | [`v12.14.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.14.0) |
 | 12.13.0 | `v12.13.0-polish2-r2` | `e36bf43` | `41d8a372` | [`v12.13.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.13.0) |
 | 12.12.0 | `v12.12.0-bgm-polish-r3` | `f42b4b4` | `ae2e804f` | [`v12.12.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.12.0) |
 | 12.11.0 | `v12.11.0-commercial-polish-r1` | `ed38808` | `7b16a40a` | [`v12.11.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.11.0) |
@@ -72,6 +72,7 @@
 - **維護（不影響遊戲）：**新增 Safari 自動化嘗試工具與[待測項目清單](docs/safari-test-items.md)，Safari 仍未驗證；移除不再使用的 `chrome-q2.yml`，保留共用實作。
 - **驗證（發布樹）：**Node 296 項、DOM 模擬 93 項、匯出檢查（49 個雜湊）通過；Chromium／SwiftShader `qa/browser-chrome.mjs --dialogs` 71 項通過、0 失敗、0 未執行，console 無錯誤。
 - **未驗證：**實體手機、Safari、Firefox、真實 GPU 的發布樹幀時間。
+- **發布後補充（2026-12-29）：**桌面 Safari 27.2 頁面自測 42 項通過，範圍與限制見 [Safari 測試項目](docs/safari-test-items.md)；音訊聽感與真人輸入仍未驗。
 
 ## V12.13.0：音訊回前景喚醒、靜音鈕名稱與載入狀態
 
