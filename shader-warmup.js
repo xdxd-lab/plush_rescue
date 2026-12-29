@@ -42,6 +42,7 @@ export function createWarmupGame({map=0,heroId='pudding',muzzleOffset=null}={}){
  for(let type=0;type<4;type++)g.rescueEnemy(plush(type,1.5+type*.4,-1));
  // Enemy variety: a spitter aiming and its ground warning, a dasher locking its lane.
  g.rush={...g.planRush(0),at:g.time+1};
+ g.rush.spots.forEach((s,i)=>Object.assign(s,{id:++g.serial,type:i%4,angle:Math.PI/2}));
  const spitter=plush(1,6.5,0,{role:'spitter',roleTimer:9,aim:.3});g.addSpit(spitter);
  plush(2,0,-4,{role:'dasher',dash:{phase:'windup',t:.4,cooldown:0,dx:0,dz:1,x:p.x,z:p.z-4}});
  // A burning, slowed plush near the player and a mine about to go off.
