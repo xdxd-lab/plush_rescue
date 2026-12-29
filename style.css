@@ -313,7 +313,7 @@ h2{font-size:27px}
 .pickup-card h3{font-size:17px;margin:8px 0 4px;color:#3a3c4a;overflow-wrap:anywhere}
 .pickup-card p{font-size:13px;line-height:1.6;margin:0;color:var(--d-dim);text-wrap:balance}
 .pickup-card p span{display:inline-block}
-.pickup-card p span+span::before{content:"· "}
+.pickup-card p span:not(:last-child)::after{content:" ·"}
 .pickup-note{font-size:13px;line-height:1.65;margin:14px 0 0;color:var(--d-text);text-wrap:balance}
 .pickup-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .pickup-actions button{font-size:15px;letter-spacing:0}
@@ -419,7 +419,7 @@ h2{font-size:27px}
  .pickup-card h3{font-size:15px}
  .pickup-card p{font-size:12px}
  .pickup-card p span{display:block}
- .pickup-card p span+span::before{content:none}
+ .pickup-card p span:not(:last-child)::after{content:none}
  .pickup-actions{gap:8px}
  .pickup-actions button{font-size:14px;padding:10px 8px}
  .results{gap:6px}
