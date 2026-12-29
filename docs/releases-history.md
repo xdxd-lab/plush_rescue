@@ -70,3 +70,7 @@ CHANGELOG 對照表的「發布提交」欄同步改為上述提交，取代先�
 ## v12.14.0（2026-12-28，UTC）
 
 發布當時即建立 tag 與 Release，發布提交為 `62ca6ee`，`source_commit` 為其父提交 `872d72b`，與 CHANGELOG 對照表一致。
+
+## v12.15.0（2026-12-29，UTC）
+
+發布當時即建立 tag 與 Release，發布提交為 `ef6921c`，`source_commit` 為其父提交 `ca6fe88`，與 CHANGELOG 對照表一致。
