@@ -256,7 +256,7 @@ h2{font-size:27px}
 .group-caption{display:flex;align-items:center;gap:6px;margin:0 -2px 2px;padding:4px 9px;border-radius:8px;background:#e4eada;color:#304e46;font-size:12px;font-weight:800;letter-spacing:.08em}
 .group-caption .icon{font-size:15px}
 .volume-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;width:52%;max-width:198px;min-width:0}
-#volumeValue{color:var(--d-primary);font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+#volumeValue,#musicVolumeValue{color:var(--d-primary);font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
 #muteAudio{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 12px;border:1px solid #789787;border-radius:10px;background:#ebf3e6;color:#285648;font-size:13px;font-weight:750}
 #muteAudio::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 #muteAudio[aria-pressed="true"]{background:#f8ddd4;color:#7f372b;border-color:#bc7567}
@@ -301,8 +301,8 @@ h2{font-size:27px}
 .pickup-card>small{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--d-dim)}
 .pickup-icon{display:grid;place-items:center;width:48px;height:48px;margin:8px 0;border-radius:50%;background:#2a2c3c;color:var(--weapon-color);font-size:26px}
 .pickup-card h3{font-size:16px;margin:0 0 6px;color:#3a3c4a;overflow-wrap:anywhere}
-.pickup-card p{font-size:13px;line-height:1.6;margin:0;color:var(--d-dim)}
-.pickup-note{font-size:13px;line-height:1.65;margin:14px 0 0;color:var(--d-text)}
+.pickup-card p{font-size:13px;line-height:1.6;margin:0;color:var(--d-dim);text-wrap:balance}
+.pickup-note{font-size:13px;line-height:1.65;margin:14px 0 0;color:var(--d-text);text-wrap:balance}
 .pickup-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .pickup-actions button{font-size:15px;letter-spacing:0}
 .pickup-tip{font-size:12px;line-height:1.5;color:var(--d-dim);margin:12px 0 0}
@@ -318,7 +318,8 @@ h2{font-size:27px}
 .choice:hover,.choice:focus-visible{border-color:var(--d-primary);background:#eef5ec}
 .choice-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#2a2c3c;color:#ffd58a;font-size:24px;margin-bottom:4px}
 .choice b{font-size:16px}
-.choice small{font-size:13px;line-height:1.45;color:var(--d-dim)}
+.choice small{font-size:13px;line-height:1.45;color:var(--d-dim);text-wrap:balance}
+.choice small span{display:inline-block}
 .choice kbd{position:absolute;top:8px;left:10px;font:800 12px/1 ui-rounded,system-ui,sans-serif;color:#7a6a58;border:1px solid #d3c3a8;border-radius:6px;padding:3px 6px;background:#fff8ea}
 @media(hover:none),(pointer:coarse){.choice kbd{display:none}}
 
@@ -335,6 +336,10 @@ h2{font-size:27px}
 .result-hero.polar img{background:radial-gradient(circle at 50% 40%,#f5fbff,#c3e2f2 72%)}
 .result-hero span{font-size:14px;color:var(--d-dim);text-align:left;line-height:1.5}
 .result-hero b{color:var(--d-text)}
+.result-hero .setting{flex-direction:column;align-items:flex-start;gap:3px;min-height:0;margin-left:14px;padding-left:16px;border:0;border-left:1px dashed var(--d-line)}
+.result-hero .setting>span:first-child{font-size:12px}
+.result-hero .segment span{color:var(--d-text)}
+.result-hero .segment input:checked+span{color:#fff}
 .results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .records-line{margin:12px 0 0;font-size:13px;color:var(--d-dim);display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .records-line .icon{color:#b8873d}
@@ -499,6 +504,10 @@ h2{font-size:27px}
  .dialog[data-state="ready"] .hero-picker{margin-top:4px}
  /* Both pause buttons side by side; the row itself sticks to the visible bottom. */
  .dialog[data-state="paused"] .pause-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:sticky;bottom:calc(9px - var(--pad-b));z-index:2;border-radius:16px;background:var(--d-bg2);box-shadow:0 0 0 9px var(--d-bg2)}
+ .dialog[data-state="paused"]{padding-top:12px}
+ .dialog[data-state="paused"] .pause-head h2{line-height:1.2}
+ .dialog[data-state="paused"] .settings-group{margin-top:4px}
+ .dialog[data-state="paused"] .group-caption{padding:2px 9px}
  .dialog[data-state="paused"] #resume{position:relative}
  /* The sticky row's ring reaches 9px above it: keep the last setting's full 44px clear of it. */
  .dialog[data-state="paused"] .settings-columns{margin-bottom:12px}
@@ -544,3 +553,6 @@ h2{font-size:27px}
 .touch-ring{width:156px;height:156px;margin:-78px 0 0 -78px;border:4px solid hsl(var(--hue) 80% 62%);box-sizing:border-box;opacity:0;animation:touch-ring .35s linear forwards}
 @keyframes touch-ring{from{opacity:1;scale:calc(26/78)}to{opacity:0;scale:1}}
 @media (prefers-reduced-motion:reduce){.touch-ring{display:none}}
+
+/* Before the first run the HUD has nothing to report: let the title stand on its own scene. */
+#game:has(#dialog[data-state="ready"]) :is(#topbar,footer){visibility:hidden}
