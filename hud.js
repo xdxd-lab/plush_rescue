@@ -9,18 +9,7 @@ import {HUD_OCCLUDERS,nextBossCountdown,bossClockLabel,formatClock,weaponIcon} f
 export const HUD_IDS=Object.freeze(["heroPortrait", "bossPanel", "bossName", "bossHp", "bossFill", "hearts", "healthFill", "timer", "saved", "level", "xpFill", "xpLabel", "mainWeapon", "offhandWeapon", "mainWeaponName", "offhandWeaponName", "mainWeaponIcon", "offhandWeaponIcon", "game", "twoHandedBar", "twoHandedName", "twoHandedSlotLabel", "stowTwoHanded", "mainSlotLabel", "offhandSlotLabel", "magicFill", "magicLabel", "magicMeter", "stats", "vignette", "notice", "bossClock", "bossClockText"]);
 
 // doc: the page; heroNames: display names by hero id.
-// Use the same projection as taps, including the rotated camera and portrait framing.
-export function rushNotice(player,rush,project){
- const origin=project(player.x,0,player.z);
- const direction=point=>{
-  const q=project(point.x,0,point.z);
-  const octant=Math.round(Math.atan2(q.y-origin.y,q.x-origin.x)*4/Math.PI);
-  return ['右 →','右下 ↘','下 ↓','左下 ↙','左 ←','左上 ↖','上 ↑','右上 ↗'][(octant+8)%8];
- };
- return '衝鋒群從'+direction(rush.spots[2])+' 來！往'+direction(rush.exit)+' 躲';
-}
-
-export function createHud({doc,heroNames,projectToScreen}){
+export function createHud({doc,heroNames}){
  const $=selector=>doc.querySelector(selector);
  // Permanent HUD nodes survive reset; modal controls are intentionally not cached.
  const hud=Object.fromEntries(HUD_IDS.map(id=>[id,$('#'+id)]));
@@ -67,7 +56,7 @@ export function createHud({doc,heroNames,projectToScreen}){
  function sync(game){
   const p=game.player;
   if(game.rush){
-   showNotice(rushNotice(p,game.rush,projectToScreen),'rush',Infinity,4);
+   showNotice(game.rush.active?'衝鋒中！避開橘色區':'布偶要衝過來了！離開橘色區','rush',Infinity,4);
   }else if(game.airborne?.length){
    showNotice('傘兵空降！落地後會衝鋒','rush',Infinity,4);
   }else if(noticePriority===4){

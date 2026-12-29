@@ -44,6 +44,7 @@ export function createWarmupGame({map=0,heroId='pudding',muzzleOffset=null}={}){
  g.airborne=[{id:++g.serial,type:0,x:p.x-4,y:2,z:p.z,angle:0}];
  g.airShot={fromX:p.x,fromY:.6,fromZ:p.z,x:p.x-4,y:2.65,z:p.z};
  g.rush={...g.planRush(0),at:g.time+1};
+ g.rush.spots.forEach((s,i)=>Object.assign(s,{id:++g.serial,type:i%4,angle:Math.PI/2}));
  const spitter=plush(1,6.5,0,{role:'spitter',roleTimer:9,aim:.3});g.addSpit(spitter);
  plush(2,0,-4,{role:'dasher',dash:{phase:'windup',t:.4,cooldown:0,dx:0,dz:1,x:p.x,z:p.z-4}});
  // A burning, slowed plush near the player and a mine about to go off.

@@ -132,7 +132,7 @@ test('wall and corner drops avoid the first obstructed spot and stay on the map'
 });
 
 test('boss, pending boss, rush warning and rush defer without consuming the vacancy budget', () => {
-  for (const blocker of [{pendingBoss: {kind: 'mini'}}, {rush: {}}, {rushUntil: 60}, {boss: true}]) {
+  for (const blocker of [{pendingBoss: {kind: 'mini'}}, {rush: {}}, {rush: {active: true}}, {rushReserve: 5}, {boss: true}]) {
     const g = game();
     if (blocker.boss) g.spawnBoss('mini', 1);
     else Object.assign(g, blocker);
@@ -144,7 +144,7 @@ test('boss, pending boss, rush warning and rush defer without consuming the vaca
       assert.equal(g.paraReserve, 0);
       assert.equal(g.airborne.length, 0);
     }
-    Object.assign(g, {pendingBoss: null, rush: null, rushUntil: 0});
+    Object.assign(g, {pendingBoss: null, rush: null, rushReserve: 0});
     g.enemies.length = 0;
     ticks(g, 59);
     assert.equal(g.airborne.length, 0);
@@ -165,10 +165,10 @@ test('boss, pending boss, rush warning and rush defer without consuming the vaca
 });
 
 test('delayed wave needs a full landing window before a boss or rush warning', () => {
-  for (const time of [54, 142]) {
+  for (const time of [54, 262]) {
     const g = game({dasherRush: true});
-    g.nextBossMinute = time === 54 ? 1 : 3;
-    g.nextPara = time === 54 ? 36 : 90;
+    g.nextBossMinute = time === 54 ? 1 : 5;
+    g.nextPara = time === 54 ? 36 : 210;
     g.time = time;
     g.stepPara();
     assert.equal(g.airborne.length, 0);
@@ -181,8 +181,9 @@ test('repeated conflicts reset the respite and fold overdue slots into a single 
   const g = game();
   g.nextBossMinute = 4;
   g.time = 208;
-  g.rushUntil = 209;
+  g.rush = {active: true};
   g.stepPara();
+  g.rush = null;
   g.time = 210;
   g.spawnBoss('mini', 3);
   g.stepPara();
