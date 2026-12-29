@@ -79,7 +79,7 @@ export function roleChance(time) {
 }
 // Five touching strips. The player's centre is tested against the same
 // footprint the renderer paints, including the leading and trailing edges.
-export const RUSH = Object.freeze({ width: 1.2, reach: .6, speed: 12, warning: 2 });
+export const RUSH = Object.freeze({ first: 270, interval: 120, width: 1.2, reach: .6, speed: 12, warning: 2 });
 export function dashLength() {
   const d = ENEMY_ROLES.dasher;
   return d.speed * d.dash;
@@ -220,7 +220,7 @@ export class Game {
     this.enemyVariety = Boolean(enemyVariety);
     // Opt in at the game entry point. Legacy simulations keep their exact state.
     if (dasherRush) {
-      this.nextRush = 150;
+      this.nextRush = RUSH.first;
       this.rush = null;
       this.rushReserve = 0;
       this.rushRetry = 0;
@@ -832,13 +832,13 @@ export class Game {
     const now = this.time + 1e-9;
     if (!this.rush && now < this.nextRush - RUSH.warning) return;
     while (!this.rush && now >= this.nextRush + 12) {
-      this.nextRush += 120;
+      this.nextRush += RUSH.interval;
       this.rushReserve = 0;
       this.rushRetry = 0;
     }
     if (!this.rush && now < this.nextRush - RUSH.warning) return;
     if (this.pendingBoss || this.enemies.some(e => e.boss)) {
-      if (!this.rush?.active) this.nextRush += 120;
+      if (!this.rush?.active) this.nextRush += RUSH.interval;
       this.retireRush();
       return;
     }
@@ -853,7 +853,7 @@ export class Game {
       wave.active = true;
       wave.travel = 0;
       this.rushReserve = 0;
-      this.nextRush += 120;
+      this.nextRush += RUSH.interval;
       wave.spots.forEach((spot, i) => {
         this.enemies.push({ ...spot, rush: i + 1, hp: enemyHealth(this.time),
           speed: .78 + Math.min(1.15, this.time / 380) });
@@ -864,7 +864,7 @@ export class Game {
     }
     // Avoid repeating the full geometry search each frame when boxed in.
     if (now < this.rushRetry) return;
-    const plan = this.planRush(Math.PI / 6 + (this.nextRush - 150) / 120 * Math.PI / 2);
+    const plan = this.planRush(Math.PI / 6 + (this.nextRush - RUSH.first) / RUSH.interval * Math.PI / 2);
     if (!plan) {
       this.rushRetry = this.time + .25;
       this.rushReserve = 0;

@@ -126,7 +126,7 @@ check('rush warning stages five braced plush, then reuses their models and clear
  const t=setup(false,{realVisuals:true});
  t.el('start').onclick();
  const g=t.qa.game;
- Object.assign(g,{time:147.95,spawn:1e9,nextBossMinute:3,dropTimer:1e9,fire:1e9,magicFire:1e9});
+ Object.assign(g,{time:267.95,spawn:1e9,nextBossMinute:5,dropTimer:1e9,fire:1e9,magicFire:1e9});
  g.drops.length=0;
  g.step(.05);t.qa.renderOnce();
  assert.match(t.qa.presentation.notice,/離開橘色區/);

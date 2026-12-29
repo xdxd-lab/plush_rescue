@@ -7,12 +7,39 @@ import {createEnemyVisuals, createRushOffscreen} from '../enemy-visuals.js';
 function game(options={}) {
   const g=new Game({map:0,dasherRush:true,random:()=>.75,...options});
   g.start();
-  Object.assign(g,{time:147.95,nextBossMinute:3,spawn:1e9,dropTimer:1e9,fire:1e9,magicFire:1e9,invuln:1e9});
+  Object.assign(g,{time:267.95,nextBossMinute:5,spawn:1e9,dropTimer:1e9,fire:1e9,magicFire:1e9,invuln:1e9});
   g.drops.length=0;
   return g;
 }
 function ticks(g,n) {for(let i=0;i<n;i++) g.step(.05);}
 const wave=g=>g.enemies.filter(e=>e.rush);
+
+test('no early reservation, two seconds of warning and the original first heading',()=>{
+  const g=game();
+  for(let i=0;i<5360;i++){
+    g.time=i/20;
+    g.stepRush();
+    assert.equal(g.rush,null);
+    assert.equal(g.rushReserve,0);
+    assert.equal(wave(g).length,0);
+  }
+  for(const at of [270,390]){
+    g.time=at-2;
+    g.stepRush();
+    assert.equal(g.rush.at,at);
+    if(at===270){
+      assert.ok(Math.abs(g.rush.dx-Math.cos(Math.PI/6))<1e-9);
+      assert.ok(Math.abs(g.rush.dz-.5)<1e-9);
+    }
+    ticks(g,39);
+    assert.equal(wave(g).length,0);
+    ticks(g,1);
+    assert.equal(wave(g).length,5);
+    ticks(g,16);
+    assert.equal(g.rush,null);
+    g.nextBossMinute=7;
+  }
+});
 
 test('full crowd swaps only ordinary enemies without RNG, rewards or exceeding 90',()=>{
   let calls=0;
@@ -68,7 +95,7 @@ test('first frame fixes every origin and heading, all five launch once and retir
   assert.deepEqual(g.rush,plan);
   ticks(g,1);
   assert.equal(g.events.filter(e=>e.kind==='dash').length,5);
-  assert.ok(Math.abs(g.time-150)<1e-9);
+  assert.ok(Math.abs(g.time-270)<1e-9);
   const members=wave(g);
   assert.equal(members.length,5);
   for(let i=0;i<14;i++){
@@ -91,17 +118,17 @@ test('boss or pending boss suppresses the wave, including during warning and nex
     ticks(g,1);
     assert.ok(g.rush);
     if(pending){
-      g.pendingBoss={kind:'mini',minute:2};
+      g.pendingBoss={kind:'mini',minute:4};
       g.spawnBoss=()=>false;
-    }else g.spawnBoss('mini',2);
+    }else g.spawnBoss('mini',4);
     ticks(g,41);
     assert.equal(g.rush,null);
     assert.equal(wave(g).length,0);
-    assert.equal(g.nextRush,270);
+    assert.equal(g.nextRush,390);
     g.pendingBoss=null;
     g.enemies.length=0;
-    g.time=267.95;
-    g.nextBossMinute=5;
+    g.time=387.95;
+    g.nextBossMinute=7;
     ticks(g,41);
     assert.equal(wave(g).length,5);
   }
@@ -114,12 +141,12 @@ test('pause and upgrade freeze warnings, end and new game clear them',()=>{
   g.pause();ticks(g,60);
   assert.equal(g.rush,warning);
   g.resume();g.status='upgrade';ticks(g,60);
-  assert.equal(g.time,148);
+  assert.equal(g.time,268);
   assert.equal(g.rush,warning);
   g.end('fallen');
   assert.equal(g.rush,null);
   const fresh=new Game({dasherRush:true});
-  assert.equal(fresh.nextRush,150);
+  assert.equal(fresh.nextRush,270);
   assert.equal(fresh.rush,null);
 });
 
@@ -128,7 +155,7 @@ test('off is identical to legacy state through both scheduled windows',()=>{
   const legacy=game({random,dasherRush:undefined}),off=game({random,dasherRush:false});
   for(const g of [legacy,off]){
     ticks(g,60);
-    g.time=267.95;g.nextBossMinute=5;
+    g.time=387.95;g.nextBossMinute=7;
     ticks(g,60);
     assert.equal(g.rush,undefined);
     assert.equal(g.serial,6);
@@ -138,7 +165,7 @@ test('off is identical to legacy state through both scheduled windows',()=>{
 
 test('blocked formations defer without a partial warning, then allow the full two seconds',()=>{
   const g=game({obstacles:[{x:0,z:4,r:40}]});
-  g.time=150;
+  g.time=270;
   g.stepRush();
   assert.equal(g.rush,null);
   g.obstacles.length=0;
@@ -157,10 +184,10 @@ test('a boss arriving during a wave leaves only ordinary pursuers',()=>{
   ticks(g,41);
   const members=wave(g);
   assert.equal(members.length,5);
-  g.spawnBoss('mini',2);
+  g.spawnBoss('mini',4);
   ticks(g,1);
   assert.ok(members.every(e=>!e.rush&&!e.role&&!e.dash&&g.enemies.includes(e)));
-  assert.equal(g.nextRush,270);
+  assert.equal(g.nextRush,390);
 });
 
 test('rendered footprint matches actual damage just inside and outside every edge',()=>{
@@ -217,8 +244,8 @@ test('full viewport holds vacancies and never retires a visible or partially vis
   for(const e of outside) e.x=9;
   const role=g.enemies[5];
   Object.assign(role,{role:'spitter',x:14});
-  g.time=148;g.stepRush();
-  g.time=150;g.stepRush();
+  g.time=268;g.stepRush();
+  g.time=270;g.stepRush();
   assert.equal(g.rush,null);
   assert.equal(g.rushReserve,5);
   assert.equal(g.enemies.length,90);
@@ -228,8 +255,8 @@ test('full viewport holds vacancies and never retires a visible or partially vis
   assert.equal(g.enemies.length,89);
   g.stepRush();
   assert.equal(g.enemies.length,85);
-  assert.equal(g.rush.at,152);
-  g.time=152;g.stepRush();
+  assert.equal(g.rush.at,272);
+  g.time=272;g.stepRush();
   assert.equal(g.enemies.length,90);
   assert.equal(wave(g).length,5);
   assert.ok(g.enemies.includes(edge)&&g.enemies.includes(role));
