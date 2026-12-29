@@ -1,8 +1,8 @@
 {
-  "version": "12.16.1",
-  "revision": "v12.16.1-ui-polish-r1",
-  "source_commit": "80d800a2c05e7ab10446f8adbbb01337834b27a7",
-  "layout": "Static V12.16.1: UI polish, responsive HUD fixes and module preloading; gameplay, scene layout and collision unchanged",
+  "version": "12.16.2",
+  "revision": "v12.16.2-ui-polish2-r1",
+  "source_commit": "32fe56cf9294a1c20b9f5ea8b2958262442ccc25",
+  "layout": "Static V12.16.2: compact pickup dialog, in-rail reward notices and accessibility fixes; gameplay, scene layout and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.png",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 304,
-      "sha256": "8e2a0a6a8c54983b47694171a77489c57b942e65238040da424699b029eb012b"
+      "bytes": 305,
+      "sha256": "53f12bfb1eaacfeacf1c4b2a410b6482aa52a9df02299fd8c94dd1ad184d6fd2"
     },
     {
       "path": "camera.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 16777,
-      "sha256": "f78fe35a0d02af0e03989b5f2a18637568c531f912c54efddbb20865bfd99b46"
+      "bytes": 16778,
+      "sha256": "f903b36e47f44b34262e639c9adc2f864d6f3372bb51d603efba22bd6dc87528"
     },
     {
       "path": "input-controller.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22418,
-      "sha256": "c645e9604147a4c28b68120e0a1395c54665023e976979b86c513657f20dcc48"
+      "bytes": 22419,
+      "sha256": "a603e759c96cefdb706d1e897904a54b29af884d652ee9d9e5e93b234d71aa0d"
     },
     {
       "path": "maps.js",
