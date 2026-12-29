@@ -88,7 +88,8 @@ export function createHud({doc,heroNames}){
   const clock=Math.max(0,Math.floor(game.time));if(clock!==last.clock){last.clock=clock;hudText(hud.timer,formatClock(game.time));}
   if(game.saved!==last.saved){last.saved=game.saved;hudText(hud.saved,game.saved);}
   if(game.level!==last.level){last.level=game.level;hudText(hud.level,'Lv. '+game.level);}
-  if(game.exp!==last.exp||game.nextExp!==last.nextExp){last.exp=game.exp;last.nextExp=game.nextExp;hudStyle(hud.xpFill,'width',game.exp/game.nextExp*100+'%');hudText(hud.xpLabel,game.exp+' / '+game.nextExp);}
+  if(game.exp!==last.exp||game.nextExp!==last.nextExp){last.exp=game.exp;last.nextExp=game.nextExp;hudStyle(hud.xpFill,'width',game.exp/game.nextExp*100+'%');hudText(hud.xpLabel,game.exp+' / '+game.nextExp);
+   hudAttr(hud.xpLabel,'aria-valuemax',game.nextExp);hudAttr(hud.xpLabel,'aria-valuenow',Math.min(game.exp,game.nextExp));}
   syncSlot('main','mainLevel',game);syncSlot('offhand','offhandLevel',game);
   const twoHanded=WEAPONS[game.twoHanded],storedTwoHanded=WEAPONS[game.twoHandedWeapon],storedLevel=storedTwoHanded?game.weaponLevel(storedTwoHanded.id):0;
   if(game.twoHanded!==last.twoHanded||game.twoHandedWeapon!==last.stored||storedLevel!==last.storedLevel){
@@ -99,7 +100,6 @@ export function createHud({doc,heroNames}){
    if(storedTwoHanded)hudText(hud.twoHandedName,storedTwoHanded.name+' Lv.'+storedLevel);
    hudText(hud.twoHandedSlotLabel,twoHanded?'雙手 · 使用中':'雙手 · 背負');
    hudText(hud.stowTwoHanded,twoHanded?'收起雙手砲':'使用雙手砲');
-   hudAttr(hud.stowTwoHanded,'aria-pressed',twoHanded?'true':'false');
    hudText(hud.mainSlotLabel,twoHanded?'主手 · 背負':'主手');
    hudText(hud.offhandSlotLabel,twoHanded?'副手 · 暫停':'副手');
    hudClass(hud.loadout,'stowed',Boolean(twoHanded));}

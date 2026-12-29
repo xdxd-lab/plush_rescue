@@ -134,6 +134,11 @@ test('core colour pairs meet WCAG AA contrast',()=>{
  const pairs=[['--d-text','--d-bg'],['--d-dim','--d-bg'],['--d-dim','--d-bg2'],['--d-secondary-text','--d-secondary']];
  for(const [f,b] of pairs)assert.ok(ratio(hex(vars[f]),hex(vars[b]))>=4.5,`${f} on ${b}`);
  assert.ok(ratio([255,255,255],hex(vars['--d-primary']))>=4.5,'white on primary button');
+ const desktop={w:1280,h:720,touch:false},hint=declarationsAt('#moveHint',desktop);
+ assert.ok(ratio(hex(vars['--text-dim']),over(hint.background,'#fff'))>=4.5,'hint on white scene');
+ assert.ok(ratio(hex(declarationsAt('#hud.critical #hearts',desktop).color),over(vars['--panel'],'#fff'))>=4.5,'low health on white scene');
+ const loading=declarationsAt('.primary:disabled',desktop);
+ assert.ok(!loading.opacity&&ratio(hex('#fff'),hex(loading.background))>=4.5,'loading text');
  // HUD panels are translucent: check over the brightest scene background in use.
  for(const scene of ['#e8ead8','#bdc2b1','#17273f']){const panel=over(vars['--panel'],scene);for(const f of ['--text','--text-dim'])assert.ok(ratio(hex(vars[f]),panel)>=4.5,`${f} on panel over ${scene}`);}
 });
