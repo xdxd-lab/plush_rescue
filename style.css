@@ -338,7 +338,8 @@ h2{font-size:27px}
 .result-hero b{color:var(--d-text)}
 .result-hero .setting{flex-direction:column;align-items:flex-start;gap:3px;min-height:0;margin-left:14px;padding-left:16px;border:0;border-left:1px dashed var(--d-line)}
 .result-hero .setting>span:first-child{font-size:12px}
-.result-hero .segment span{color:var(--d-text)}
+.result-hero .segment span{color:var(--d-text);white-space:nowrap}
+.result-hero>span{white-space:nowrap}
 .result-hero .segment input:checked+span{color:#fff}
 .results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .records-line{margin:12px 0 0;font-size:13px;color:var(--d-dim);display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
@@ -409,6 +410,21 @@ h2{font-size:27px}
  .settings-group{margin-top:6px}
  .group-caption{padding-block:2px}
  #restart{min-height:44px;margin-top:9px;padding-block:8px}
+}
+@media(max-width:389px) and (orientation:portrait){
+ .result-hero{gap:8px}
+ .result-hero img{width:44px;height:44px}
+ .result-hero .setting{margin-left:2px;padding-left:8px}
+ .result-hero .segment span{padding:0 7px;font-size:13px}
+ .stat b{font-size:16px;white-space:nowrap}
+}
+/* Tablet portrait: the wordmark would push the health panel under the centred timer. */
+@media(min-width:601px) and (max-width:900px) and (min-height:501px){
+ #mapBadge small{display:none}
+}
+/* Between phone and tablet three chips do not fit one row: use the phone's two rows. */
+@media(min-width:601px) and (max-width:740px) and (min-height:501px){
+ #hud{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"hero right" "timer timer";row-gap:8px}
 }
 @media(max-width:360px) and (orientation:portrait){
  #mapBadge{display:none}
