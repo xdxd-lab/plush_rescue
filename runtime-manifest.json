@@ -1,8 +1,8 @@
 {
-  "version": "12.16.0",
-  "revision": "v12.16.0-paratroopers-r1",
-  "source_commit": "d8171075da1e11f9f17d560ea34f95ff8a6dc543",
-  "layout": "Static V12.16.0: paratrooper drops with telegraphed landing dashes; scene layout and collision unchanged",
+  "version": "12.16.1",
+  "revision": "v12.16.1-ui-polish-r1",
+  "source_commit": "80d800a2c05e7ab10446f8adbbb01337834b27a7",
+  "layout": "Static V12.16.1: UI polish, responsive HUD fixes and module preloading; gameplay, scene layout and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.png",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 307,
-      "sha256": "ec4612a3970e6821a28a614deb7f76a476e2c057c5329907acf090ee2de51810"
+      "bytes": 304,
+      "sha256": "8e2a0a6a8c54983b47694171a77489c57b942e65238040da424699b029eb012b"
     },
     {
       "path": "camera.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 16539,
-      "sha256": "0b595a2b319856f0dbb234c4a8681d4e4074a4d3e0a1b03fa2ceafadcbf7551e"
+      "bytes": 16536,
+      "sha256": "1f6e1f4ee4ebeb36ca899d535304ff63536adfaf0d570679b5452fc80e04c2cc"
     },
     {
       "path": "input-controller.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22421,
-      "sha256": "cd0a1cbcf05da686e1183276268121efcbce70249329580eb63cbfe5049c0204"
+      "bytes": 22418,
+      "sha256": "c645e9604147a4c28b68120e0a1395c54665023e976979b86c513657f20dcc48"
     },
     {
       "path": "maps.js",
