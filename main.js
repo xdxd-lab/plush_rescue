@@ -122,7 +122,7 @@ function setQuality(v){prefs.quality=v;setShadowQuality(v);renderer.shadowMap.en
 function clearInput(){inputController.clearInput();}
 function pause(){game.pause();clearInput();syncOverlay();}
 // The HUD (hud.js): permanent nodes, change-only writes, notices and hit/rescue feedback.
-const hudView=createHud({doc:document,heroNames,projectToScreen}),hud=hudView.els,hudOccluders=hudView.occluders;
+const hudView=createHud({doc:document,heroNames}),hud=hudView.els,hudOccluders=hudView.occluders;
 const showNotice=hudView.showNotice;
 const inputController=createInput({document,window,canvas,overlay,dialog,stick,keys,taps,pendingTaps,touchFx,hover,pickupState,clearHover,getGame:()=>game,tapClock,reduceMotion,hudOccluders,pause,resume,syncOverlay,resize,setStatsVisible,prefs,hudView,setRenderDirty:()=>{renderDirty=true;},getCamera:()=>camera,getSize:()=>({width:innerWidth,height:innerHeight}),getStyle:el=>getComputedStyle(el)});
 function input(){return inputController.input();}
