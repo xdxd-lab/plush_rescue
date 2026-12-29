@@ -58,7 +58,9 @@ export function createHud({doc,heroNames}){
   if(game.rush){
    showNotice(game.rush.active?'衝鋒中！避開橘色區':'布偶要衝過來了！離開橘色區','rush',Infinity,4);
   }else if(game.airborne?.length){
-   showNotice('傘兵空降！落地後會衝鋒','rush',Infinity,4);
+   showNotice('傘兵來了！空中攔截，落地快閃','rush',Infinity,4);
+  }else if(game.paraUntil&&game.enemies.some(e=>e.para&&e.dash.phase!=='recover')){
+   showNotice('傘兵衝刺！往側邊離開橘色區','rush',Infinity,4);
   }else if(noticePriority===4){
    noticeTimer=noticePriority=0;hudProp(hud.notice,'className','');hudText(hud.notice,'');
   }

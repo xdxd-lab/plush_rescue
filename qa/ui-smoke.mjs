@@ -133,7 +133,7 @@ check('airborne plush and markers transfer to dash lanes and clear on restart',(
  for(let i=0;i<60;i++)g.step(.05);
  t.qa.renderOnce();
  assert.equal(count('Parachutes'),0);assert.equal(count('Parachute landing targets'),0);
- assert.equal(t.qa.enemyVisuals.lanes,2);assert.equal(t.qa.presentation.notice,'');
+ assert.equal(count('Rush danger carpet'),2);assert.match(t.qa.presentation.notice,/往側邊/);
  t.qa.restart();t.qa.renderOnce();
  assert.equal(t.qa.game.airborne.length,0);assert.equal(t.qa.enemyVisuals.lanes,0);
 });

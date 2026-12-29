@@ -1,4 +1,4 @@
-import {ENEMY_ROLES,dashLength,RUSH} from './core.js';
+import {ENEMY_ROLES,dashLength,RUSH,PARA_WINDUP} from './core.js';
 
 // Enemy variety telegraphs. Role enemies keep the ordinary plush models (drawn
 // by the crowd instancer); this module only adds flat ground marks, all in
@@ -42,17 +42,35 @@ function parachuteGeometry(THREE,ground=false){
     const angle=i*Math.PI/12;
     return [Math.cos(angle)*r,y,Math.sin(angle)*r];
   }
-  for(let i=0;i<24;i++){
+  if(ground){
+    // Open silhouette, suspension lines and a downward arrow, in screen axes.
+    const point=(x,z,h=0)=>[x,h,z*1.5];
+    const line=(a,b,width,color,h)=>{
+      const dx=b[0]-a[0],dz=b[1]-a[1],k=width/Math.hypot(dx,dz);
+      const v=(p,sign)=>point(p[0]+sign*dz*k,p[1]-sign*dx*k,h);
+      tri(v(a,1),v(a,-1),v(b,1),color);
+      tri(v(a,-1),v(b,-1),v(b,1),color);
+    };
+    for(const [width,color,h] of [[.075,'#175765',0],[.04,'#fffada',.003]]){
+      for(const x of [-1,-.35,.35,1])line([x,-.16],[0,.66],width,color,h);
+      for(const x of [-.43,.43])line([x,.63],[0,1.02],width*1.8,color,h);
+    }
+    for(let i=0;i<24;i++){
+      const rim=j=>point(-Math.cos(j*Math.PI/24),-.14-.86*Math.sin(j*Math.PI/24),.007);
+      const base=j=>point(-Math.cos(j*Math.PI/24),-.12-.15*Math.sin(j%6*Math.PI/6),.007);
+      const color=Math.floor(i/6)%2?'#8ffff1':'#fff7c5';
+      tri(rim(i),rim(i+1),base(i),color);
+      tri(base(i),base(i+1),rim(i+1),color);
+      for(const f of [rim,base]){
+        const a=f(i),b=f(i+1);
+        line([a[0],a[2]/1.5],[b[0],b[2]/1.5],.036,'#175765',.01);
+      }
+    }
+  }else for(let i=0;i<24;i++){
     const band=(r1,y1,r2,y2,color)=>{
       const a=polar(i,r1,y1),b=polar(i+1,r1,y1),c=polar(i+1,r2,y2),d=polar(i,r2,y2);
       tri(a,b,c,color);tri(a,c,d,color);
     };
-    if(ground){
-      tri([0,0,0],polar(i,.69,0),polar(i+1,.69,0),'#352c48');
-      band(.46,.003,.62,.003,'#63f5f1');
-      if(i%6<3)band(.25,.005,.36,.005,'#fff9da');
-      continue;
-    }
     const cream=i%6<3;
     tri([0,3,0],polar(i,.5,2.92),polar(i+1,.5,2.92),cream?'#fff9da':'#68f6e8');
     band(.5,2.92,.91,2.64,cream?'#ffe6aa':'#19c8c6');
@@ -115,27 +133,31 @@ export function createEnemyVisuals(THREE,scene){
   chevron.lineTo(.42,.01);chevron.lineTo(0,.32);chevron.lineTo(-.42,.01);chevron.closePath();
   const guides=batch('Rush direction chevrons',new THREE.ShapeGeometry(chevron).rotateX(Math.PI/2),basic('#fff6cc',1),4*L.entries,17);
   const front=batch('Rush launch line',laneGeometry.clone(),basic('#fff5ba',1),L.entries,18);
-  function syncRush(w,enemies,time){
-    carpet.count=rail.count=guides.count=front.count=0;
-    if(!w)return;
-    const {dx,dz,spots}=w,angle=Math.atan2(dx,dz),travel=w.travel||0;
-    const length=w.length-travel+2*RUSH.reach;
-    for(let i=0;i<spots.length;i++){
-      if(w.active&&!enemies.some(e=>e.rush===i+1))continue;
-      const x=spots[i].x+dx*(travel-RUSH.reach),z=spots[i].z+dz*(travel-RUSH.reach);
+  function drawStrip(w,x,z,time,active,warning,left,right){
+      const {dx,dz,travel=0}=w,angle=Math.atan2(dx,dz);
+      const length=w.length-travel+2*RUSH.reach;
+      x+=dx*(travel-RUSH.reach);
+      z+=dz*(travel-RUSH.reach);
       const strip=(mesh,y,side,along,width,depth)=>
         place(mesh,mesh.count++,x+side*dz+along*dx,y,z-side*dx+along*dz,angle,width,depth);
       strip(carpet,.053,0,0,RUSH.width,length);
       for(const sign of [-1,1]){
-        const outer=!spots[i+sign]||(w.active&&!enemies.some(e=>e.rush===i+sign+1));
+        const outer=sign<0?left:right;
         if(outer)strip(rail,.055,sign*(RUSH.width/2-.06),0,.12,length);
       }
       strip(rail,.055,0,0,RUSH.width,.1);
       strip(rail,.055,0,length-.1,RUSH.width,.1);
       for(let d=length-1;d>1;d-=2.2)strip(guides,.057,0,d,1,1);
-      const progress=clamp(1-(w.at-time)/RUSH.warning,0,1);
-      strip(front,.059,0,w.active?2*RUSH.reach-.15:.08+progress*.95,RUSH.width,.14);
-    }
+      const progress=clamp(1-(w.at-time)/warning,0,1);
+      strip(front,.059,0,active?2*RUSH.reach-.15:.08+progress*.95,RUSH.width,.14);
+  }
+  function syncRush(w,enemies,time){
+    carpet.count=rail.count=guides.count=front.count=0;
+    if(!w)return;
+    const visible=i=>w.spots[i]&&(!w.active||enemies.some(e=>e.rush===i+1));
+    w.spots.forEach(({x,z},i)=>{
+      if(visible(i))drawStrip(w,x,z,time,w.active,RUSH.warning,!visible(i-1),!visible(i+1));
+    });
   }
   const tint={spitter:new THREE.Color(COLORS.spitter),imminent:new THREE.Color(COLORS.imminent),dasher:new THREE.Color(COLORS.dasher)};
   const dummy=new THREE.Object3D();
@@ -150,7 +172,8 @@ export function createEnemyVisuals(THREE,scene){
     chutes.count=targets.count=air.length;
     air.forEach(({x,y,z},i)=>{
       place(chutes,i,x,y,z,0,1,1);
-      place(targets,i,x,.06,z,0,1,1);
+      const scale=.82+.35*clamp(y/4.5,0,1);
+      place(targets,i,x,.06,z,Math.PI/3,scale,scale);
     });
     const shot=game.airShot;
     tracer.count=shot?1:0;
@@ -164,6 +187,11 @@ export function createEnemyVisuals(THREE,scene){
     syncRush(game.rush,enemies,time);
     for(const e of enemies){
       if(!e.role||e.boss)continue;
+      if(e.para){
+        const s=e.dash;
+        if(s.phase!=='recover')drawStrip(s,s.x,s.z,time,s.phase==='dash',PARA_WINDUP,true,true);
+        continue;
+      }
       if(e.role==='spitter'&&rings<L.marks){
         const aim=e.aim>0;if(aim)aiming++;
         const flash=aim&&!reduceMotion?(Math.floor(time*14)%2?1.35:1):aim?1.25:1;

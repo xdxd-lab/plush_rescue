@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, LIMITS, ENEMY_ROLES } from '../core.js';
+import * as THREE from '../vendor/three.module.js';
+import { createEnemyVisuals } from '../enemy-visuals.js';
+import { Game, LIMITS, PARA_WINDUP } from '../core.js';
 
 function game(options = {}) {
   const g = new Game({map: 0, random: () => .5, paratroopers: true, ...options});
@@ -208,10 +210,10 @@ test('pause freezes descent, landing locks a full windup then one straight dash'
   assert.equal(g.airborne.length, 0);
   assert.ok(g.enemies.includes(e));
   assert.equal(e.dash.phase, 'windup');
-  assert.equal(e.dash.t, ENEMY_ROLES.dasher.windup);
+  assert.equal(e.dash.t, PARA_WINDUP);
   const {x,z,dx,dz} = e.dash;
   g.player.z += 2;
-  ticks(g, 15);
+  ticks(g, 29);
   assert.equal(e.dash.phase, 'windup');
   ticks(g, 4);
   assert.equal(e.dash.phase, 'dash');
@@ -226,4 +228,106 @@ test('pause freezes descent, landing locks a full windup then one straight dash'
   ending.end('fallen');
   assert.equal(ending.airborne.length, 0);
   assert.equal(ending.airShot, null);
+});
+
+test('both locked lanes are avoidable at base speed after a 600 ms reaction', () => {
+  for (let i = 0; i < 8; i++) for (const dodge of [false, true]) {
+    const g = game(), a = i * Math.PI / 4;
+    ticks(g, 1);
+    g.airborne.forEach((e,j) => {
+      const side = j ? -4.2 : 4.2;
+      e.x = g.player.x + side * Math.cos(a);
+      e.z = g.player.z + side * Math.sin(a);
+    });
+    ticks(g, 60);
+    const directions = g.enemies.map(e => e.angle);
+    ticks(g, 12);
+    for (let j = 0; j < 10; j++) g.step(.05, dodge ? {x:-Math.sin(a),z:Math.cos(a)} : {});
+    assert.deepEqual(g.enemies.map(e => e.angle), directions);
+    ticks(g, 20);
+    assert.equal(g.player.hp, dodge ? 5 : 4);
+    assert.equal(g.dashes, 2);
+  }
+});
+
+test('paratrooper carpet matches swept contact at both sides and ends, including a blocked run', () => {
+  const visuals = createEnemyVisuals(THREE, new THREE.Scene());
+  for (const blocked of [false,true]) for (const [side,end] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    for (const delta of [-.001,.001]) {
+      const g = game();
+      ticks(g, 1);
+      g.airborne.length = 1;
+      Object.assign(g.airborne[0], {x:-4.2,z:4});
+      if (blocked) g.obstacles.push({x:-1,z:4,r:.5});
+      ticks(g, 60);
+      const s = g.enemies[0].dash;
+      if (blocked) assert.ok(Math.abs(s.length-2.32)<.001);
+      visuals.sync(g);
+      const carpet = visuals.root.getObjectByName('Rush danger carpet');
+      assert.equal(carpet.count, 1);
+      const m = new THREE.Matrix4();
+      carpet.getMatrixAt(0,m);
+      const point = new THREE.Vector3(side*.5,0,.5+end*.5).applyMatrix4(m);
+      g.player.x = point.x + delta*(side*s.dz+end*s.dx);
+      g.player.z = point.z + delta*(end*s.dz-side*s.dx);
+      // A probe may be inside the obstacle beyond the clipped end. The
+      // locked segment must not change even when terrain is removed.
+      g.obstacles.length = 0;
+      ticks(g, 29);
+      assert.equal(g.player.hp, 5);
+      ticks(g, 13);
+      assert.equal(g.player.hp, delta<0 ? 4 : 5);
+      visuals.sync(g);
+      assert.equal(carpet.count, 0);
+    }
+  }
+  visuals.dispose();
+});
+
+test('wall and corner landings leave a walkable escape from both lanes', () => {
+  for (const x of [-17.6,0,17.6]) for (const z of [-17.6,0,17.6]) {
+    if (!x && !z) continue;
+    // Replay the real pair for each input, including wall clamping.
+    let escaped = false;
+    for (let i = 0; i < 16 && !escaped; i++) {
+      const g = game(), angle = i * Math.PI / 8;
+      Object.assign(g.player, {x,z});
+      ticks(g, 61);
+      assert.equal(g.enemies.filter(e=>e.para).length, 2);
+      ticks(g, 12);
+      for (let j = 0; j < 16; j++) g.step(.05, {x:Math.cos(angle), z:Math.sin(angle)});
+      ticks(g, 14);
+      escaped = g.player.hp === 5 && g.dashes === 2;
+    }
+    assert.ok(escaped, 'no escape at ' + [x,z]);
+  }
+});
+
+test('frost shortens the displayed run without rewinding a moving paratrooper', () => {
+  for (const frames of [20,34]) {
+    const g = game();
+    ticks(g, 1);
+    g.airborne.length = 1;
+    Object.assign(g.airborne[0], {x:-4.2,z:4});
+    ticks(g, 60 + frames);
+    const e = g.enemies[0], s = e.dash, before = s.travel;
+    g.equipWeapon('frostwand');
+    g.player.angle = -Math.PI/2;
+    g.castMagic();
+    assert.ok(Math.abs(s.length - (before + (4.4-before)*.45)) < 1e-8);
+    const visuals = createEnemyVisuals(THREE, new THREE.Scene());
+    visuals.sync(g);
+    const matrix = new THREE.Matrix4();
+    visuals.root.getObjectByName('Rush danger carpet').getMatrixAt(0, matrix);
+    const end = new THREE.Vector3(0,0,1).applyMatrix4(matrix);
+    assert.ok(Math.abs(end.x - (s.x+s.length+.6)) < 1e-5);
+    for (let i = frames; i < 42; i++) {
+      const x = e.x;
+      ticks(g, 1);
+      assert.ok(e.x >= x);
+    }
+    assert.ok(Math.abs(e.x-s.x-s.length)<1e-8);
+    assert.equal(g.player.hp, 5);
+    visuals.dispose();
+  }
 });

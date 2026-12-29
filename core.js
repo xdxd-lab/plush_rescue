@@ -80,9 +80,17 @@ export function roleChance(time) {
 // Five touching strips. The player's centre is tested against the same
 // footprint the renderer paints, including the leading and trailing edges.
 export const RUSH = Object.freeze({ first: 270, interval: 120, width: 1.2, reach: .6, speed: 12, warning: 2 });
+export const PARA_WINDUP = 1.5;
 export function dashLength() {
   const d = ENEMY_ROLES.dasher;
   return d.speed * d.dash;
+}
+// Integrate the remaining straight run from the last frost hit. A hit
+// during a dash must never move the plush backwards along its strip.
+function paraDistance(s, time) {
+  const t = Math.max(0, time - (s.slowAt ?? s.at));
+  const slowed = Math.min(t, s.slowFor ?? 0);
+  return (s.slowTravel ?? 0) + (t - .55 * slowed) * ENEMY_ROLES.dasher.speed;
 }
 export function spawnInterval(time) {
   return Math.max(0.18, 1.05 - time / 500) / SPAWN_MULTIPLIER;
@@ -750,7 +758,16 @@ export class Game {
         dot =
           (dx * Math.sin(this.player.angle) + dz * Math.cos(this.player.angle)) / Math.max(d, 1e-8);
       if (d <= radius + (e.radius ?? 0.38) && (d < 0.8 || dot >= Math.cos(halfAngle))) {
-        if (frost) e.slow = Math.max(e.slow || 0, evolved ? 3 : 1.8);
+        if (frost) {
+          e.slow = Math.max(e.slow || 0, evolved ? 3 : 1.8);
+          if (e.para && e.dash.phase !== 'recover') {
+            const s = e.dash;
+            s.slowAt = Math.max(this.time, s.at);
+            s.slowTravel = s.travel;
+            s.slowFor = Math.max(0, this.time + e.slow - s.slowAt);
+            s.length = Math.min(s.length, paraDistance(s, s.at + ENEMY_ROLES.dasher.dash));
+          }
+        }
         this.damageEnemy(e, damage);
       }
     }
@@ -836,16 +853,16 @@ export class Game {
       len = Math.hypot(x, z);
     return { x: x / len, z: z / len };
   }
+  clearSegment(a, b, r) {
+    if (Math.max(Math.abs(a.x), Math.abs(a.z), Math.abs(b.x), Math.abs(b.z)) > this.bounds - r + 1e-9) return false;
+    const x = b.x - a.x, z = b.z - a.z;
+    return this.obstacles.every(o => {
+      const t = Math.max(0, Math.min(1, ((o.x - a.x) * x + (o.z - a.z) * z) / (x*x + z*z)));
+      return Math.hypot(a.x + t*x - o.x, a.z + t*z - o.z) >= o.r + r - 1e-9;
+    });
+  }
   planRush(preferred) {
     const p = this.player;
-    const clear = (a, b, r) => {
-      if (Math.max(Math.abs(a.x), Math.abs(a.z), Math.abs(b.x), Math.abs(b.z)) > this.bounds - r + 1e-9) return false;
-      const x = b.x - a.x, z = b.z - a.z;
-      return this.obstacles.every(o => {
-        const t = Math.max(0, Math.min(1, ((o.x - a.x) * x + (o.z - a.z) * z) / (x*x + z*z)));
-        return Math.hypot(a.x + t*x - o.x, a.z + t*z - o.z) >= o.r + r - 1e-9;
-      });
-    };
     // Prefer a centred crossing. At walls shorten the run-out or move
     // the player into a flank lane. Check all five tracks and a real exit.
     for (const [before, after] of [[4.2, 4.2], [3, 2], [3, 0]]) {
@@ -859,14 +876,14 @@ export class Game {
           const spots = [];
           for (let k = -2; k <= 2; k++) {
             const side = (k + shift) * RUSH.width, start = point(-before, side);
-            if (!clear(start, point(after, side), .38)) break;
+            if (!this.clearSegment(start, point(after, side), .38)) break;
             spots.push(start);
           }
           if (spots.length !== 5) continue;
           const near = shift > 0 ? -1 : 1;
           for (const sign of [near, -near]) {
             const exit = point(0, (shift + sign * 2.5) * RUSH.width + sign * .55);
-            if (clear(p, exit, .4)) return { dx, dz, spots, exit, length: before + after };
+            if (this.clearSegment(p, exit, .4)) return { dx, dz, spots, exit, length: before + after };
           }
         }
       }
@@ -894,6 +911,50 @@ export class Game {
       id: ++this.serial, x, z, y: 4.5, landAt: this.time + 3,
       type: firstType + i, angle: Math.atan2(p.x - x, p.z - z)
     }));
+  }
+  // Clip the locked run at the first wall or obstacle instead of sliding
+  // along it. The renderer and the swept hit test use this same segment.
+  planParaDash(e) {
+    const angle = Math.atan2(this.player.x - e.x, this.player.z - e.z);
+    for (let i = 0; i < 24; i++) {
+      const heading = angle + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI / 12;
+      const dx = Math.sin(heading), dz = Math.cos(heading);
+      const clear = d => this.clearSegment(e, {x:e.x+dx*d, z:e.z+dz*d}, .38);
+      let length = dashLength();
+      if (!clear(length)) {
+        let low = 0, high = length;
+        for (let j = 0; j < 14; j++) {
+          const mid = (low + high) / 2;
+          if (clear(mid)) low = mid;
+          else high = mid;
+        }
+        length = low;
+      }
+      if (length < 1 && i < 23) continue;
+      e.angle = heading;
+      return {phase:'windup', landed:this.time, at:this.time + PARA_WINDUP, t:PARA_WINDUP,
+        x:e.x, z:e.z, dx, dz, length, travel:0};
+    }
+  }
+  paraMotion(e, dt) {
+    const s = e.dash, elapsed = this.time - s.at;
+    s.t = Math.max(0, -elapsed);
+    if (elapsed >= -1e-9 && s.phase === 'windup') {
+      s.phase = 'dash';
+      this.dashes++;
+      this.events.push({kind:'dash', id:e.id, x:e.x, z:e.z});
+    }
+    if (s.phase === 'dash') {
+      if (s.travel >= s.length) s.phase = 'recover';
+      else s.travel = Math.min(s.length, paraDistance(s, this.time));
+    }
+    if (s.phase === 'recover' && elapsed >= ENEMY_ROLES.dasher.dash + ENEMY_ROLES.dasher.recover) {
+      delete e.para;
+      delete e.role;
+      delete e.dash;
+    }
+    const dx = s.x + s.dx*s.travel - e.x, dz = s.z + s.dz*s.travel - e.z;
+    return {dx, dz, x:dx/(dt||1), z:dz/(dt||1)};
   }
   retirePara() {
     this.paraUntil = 0;
@@ -959,13 +1020,11 @@ export class Game {
       this.airborne.splice(i, 1);
       delete e.landAt;
       delete e.y;
-      const dx = this.player.x - e.x, dz = this.player.z - e.z, d = Math.hypot(dx, dz);
       e.para = true;
       e.role = 'dasher';
       e.hp = enemyHealth(this.time);
       e.speed = .78 + Math.min(1.15, this.time / 380);
-      e.dash = { phase: 'windup', landed: this.time, t: ENEMY_ROLES.dasher.windup, x: e.x, z: e.z,
-        dx: d ? dx / d : Math.sin(e.angle), dz: d ? dz / d : Math.cos(e.angle) };
+      e.dash = this.planParaDash(e);
       this.enemies.push(e);
     }
   }
@@ -1149,7 +1208,6 @@ export class Game {
       }
       return { ...this.steerEnemy(e), speed: e.speed };
     }
-    if (e.para && s.landed === this.time) return still;
     s.t -= dt;
     if (s.phase === 'windup') {
       if (s.t <= 0) {
@@ -1169,12 +1227,6 @@ export class Game {
       return { x: s.dx, z: s.dz, speed: c.speed };
     }
     if (s.t <= 0) {
-      if (e.para) {
-        delete e.para;
-        delete e.dash;
-        delete e.role;
-        return still;
-      }
       s.phase = 'chase';
       s.cooldown = c.cooldown;
     }
@@ -1330,6 +1382,10 @@ export class Game {
         motions.set(e, { dx, dz, x: dx / (dt || 1), z: dz / (dt || 1) });
         continue;
       }
+      if (e.para) {
+        motions.set(e, this.paraMotion(e, dt));
+        continue;
+      }
       if (e.rushRest > this.time) {
         motions.set(e, { dx: 0, dz: 0, x: 0, z: 0 });
         continue;
@@ -1457,8 +1513,9 @@ export class Game {
       const dx = this.player.x - e.x,
         dz = this.player.z - e.z,
         d = Math.hypot(dx, dz);
-      if (e.rush) {
-        const w = this.rush;
+      if (e.para && e.dash.phase !== 'dash') continue;
+      if (e.rush || e.para) {
+        const w = e.para ? e.dash : this.rush;
         // Sweep the row from its previous position through this step.
         const along = dx * w.dx + dz * w.dz;
         const advance = motion.dx * w.dx + motion.dz * w.dz;
@@ -1469,7 +1526,6 @@ export class Game {
       }
       if (e.rushRest) continue;
       e.angle = Math.atan2(dx, dz);
-      if (e.para && e.dash.phase === 'windup') continue;
       if (d < (e.radius ?? 0.38) + 0.42) contactDamage = Math.max(contactDamage, e.boss ? 2 : 1);
     }
     for (const h of this.hazards)
