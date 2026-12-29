@@ -62,12 +62,14 @@ export function createHud({doc,heroNames,projectToScreen}){
  function resetFeedback(){noticeTimer=noticePriority=hurtTimer=bumpTimer=0;hudText(hud.notice,'');hudProp(hud.notice,'className','');}
  function syncStats({fps,game,calls,quality}){
   // Enemy count includes bosses; ground bombs (mines) have their own count.
-  hudText(hud.stats,`${fps} FPS · ${game.enemies.length} 敵 / ${game.rescued.length} 自由 / ${game.bullets.length} 光束 / ${game.bombs.length} 地雷 · ${calls} calls · ${quality}`);
+  hudText(hud.stats,`${fps} FPS · ${game.enemies.length+(game.airborne?.length||0)} 敵 / ${game.rescued.length} 自由 / ${game.bullets.length} 光束 / ${game.bombs.length} 地雷 · ${calls} calls · ${quality}`);
  }
  function sync(game){
   const p=game.player;
   if(game.rush){
    showNotice(rushNotice(p,game.rush,projectToScreen),'rush',Infinity,4);
+  }else if(game.airborne?.length){
+   showNotice('傘兵空降！落地後會衝鋒','rush',Infinity,4);
   }else if(noticePriority===4){
    noticeTimer=noticePriority=0;hudProp(hud.notice,'className','');hudText(hud.notice,'');
   }

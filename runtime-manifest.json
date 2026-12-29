@@ -86,8 +86,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 47145,
-      "sha256": "4fc42546e108ba6053b694ab42344f629bbb7acd9289c6be044cec74d1fb2ed9"
+      "bytes": 52537,
+      "sha256": "ce59293f9ab2dade187adeed72764d21fde35055e5ba5d38be5b552353f073af"
     },
     {
       "path": "crowd.js",
@@ -106,8 +106,8 @@
     },
     {
       "path": "enemy-visuals.js",
-      "bytes": 8782,
-      "sha256": "aa8416b93fa4b4e67baed89ae5466942f67c2b1c8a2119a0b6fe74cacca05059"
+      "bytes": 11413,
+      "sha256": "bc33cd72e77a1e1e8b83ef86fcce4a511463b2a3efd42d93b9121b1f4e0bde11"
     },
     {
       "path": "garden-prop-data.js",
@@ -121,8 +121,8 @@
     },
     {
       "path": "hud.js",
-      "bytes": 11562,
-      "sha256": "8c8bed208a8c8c1b8c2bb3d987f4a5e8700dfd28dd3beb0f6b3c9883423760d3"
+      "bytes": 11694,
+      "sha256": "49f65532b0fcb4c00c59a265909e03f20864755c4d42052972bc0540486bdbb6"
     },
     {
       "path": "index.html",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22416,
-      "sha256": "b7e72b20189872cf6f8afacb10dce127219eed9d64b950c5071f4cbf8b643905"
+      "bytes": 22434,
+      "sha256": "62b0b54315a5c4dc22f77ee2f63af720981afde249b992f6e70f8451ea346542"
     },
     {
       "path": "maps.js",
@@ -186,8 +186,8 @@
     },
     {
       "path": "render-sync.js",
-      "bytes": 4044,
-      "sha256": "17bc90f641330143c42dea3794f94754db3dfba2845e0fcd7d1e38a8a1b1e4b6"
+      "bytes": 4109,
+      "sha256": "c36a71a608e3e09c2708528ea215b4b1c5447b77e0194bcd1453cca3e2c5de57"
     },
     {
       "path": "settings-store.js",
@@ -196,8 +196,8 @@
     },
     {
       "path": "shader-warmup.js",
-      "bytes": 5095,
-      "sha256": "7d76a3304e3eb8c189075cedcbf37e917a840ed6a352b6b427719d60328d8a78"
+      "bytes": 5223,
+      "sha256": "64830a98590e7e1a9b469bc458ceed6a2aab3dfd582fc21d295a39a053b3c47f"
     },
     {
       "path": "shot-visuals.js",

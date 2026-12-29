@@ -208,7 +208,8 @@ export class Game {
     bossAllies = true,
     upgradeVariety = true,
     enemyVariety = true,
-    dasherRush = false
+    dasherRush = false,
+    paratroopers = false
   } = {}) {
     this.spits = 0;
     this.dashes = 0;
@@ -220,6 +221,15 @@ export class Game {
       this.nextRush = 150;
       this.rush = null;
       this.rushLock = 0;
+    }
+    if (paratroopers) {
+      // Teach the drop before the first boss. Later waves alternate with rushes.
+      this.nextPara = 36;
+      this.paraRetry = 0;
+      this.paraReserve = 0;
+      this.paraUntil = 0;
+      this.airborne = [];
+      this.airShot = null;
     }
     this.upgradePool = this.upgradeVariety ? UPGRADES.map(u => u.id) : [...BASE_UPGRADE_IDS];
     this.upgradeChoices = [...BASE_UPGRADE_IDS];
@@ -302,6 +312,10 @@ export class Game {
   end(reason) {
     this.reason = reason;
     this.status = 'ended';
+    if (this.airborne) {
+      this.retirePara();
+      this.nextPara = Infinity;
+    }
     if (this.nextRush !== undefined) {
       this.rush = null;
       this.retireRush();
@@ -489,6 +503,9 @@ export class Game {
       for (let i = this.hazards.length - 1; i >= 0; i--)
         if (this.hazards[i].ownerId === enemy.id) this.hazards.splice(i, 1);
     }
+    this.rewardRescue(enemy);
+  }
+  rewardRescue(enemy) {
     this.saved++;
     this.exp++;
     this.chargeMagic(1);
@@ -612,7 +629,40 @@ export class Game {
     enemy.hp -= damage;
     if (enemy.hp <= 0) this.rescueEnemy(enemy);
   }
+  // Every burst bolt makes its own choice. Spend this firing slot on a
+  // direct intercept, with no projectile, burn or splash in the ground plane.
+  interceptPara() {
+    if (this.twoHanded || !['pulse', 'burst', 'ember'].includes(this.loadout.main)) return false;
+    const p = this.player, distance = e => Math.hypot(e.x - p.x, e.z - p.z);
+    if (this.enemies.some(e => distance(e) <= (e.radius ?? .38) + 3.12 ||
+        (e.dash?.phase === 'dash' && distance(e) <= dashLength() + .8))) return false;
+    let target = null, range = 8;
+    for (const e of this.airborne) {
+      const d = distance(e);
+      if (e.landAt - this.time <= 2.35 + 1e-9 && d <= range) {
+        target = e;
+        range = d;
+      }
+    }
+    if (!target) return false;
+    this.critMultiplier(); // Advance the main-shot meter even for a one-hit rescue.
+    const {x, z, y} = target, m = this.muzzleOffset;
+    const angle = p.angle = Math.atan2(x - p.x, z - p.z);
+    this.targetId = target.id;
+    this.airShot = {
+      fromX: p.x + Math.cos(angle) * m.x + Math.sin(angle) * m.z,
+      fromZ: p.z - Math.sin(angle) * m.x + Math.cos(angle) * m.z,
+      fromY: m.y, x, y: y + .65, z, until: this.time + .085
+    };
+    this.events.push({ kind: 'shot' });
+    this.airborne.splice(this.airborne.indexOf(target), 1);
+    delete target.y;
+    delete target.landAt;
+    this.rewardRescue(target);
+    return true;
+  }
   fireMain() {
+    if (this.airborne?.length && this.interceptPara()) return;
     const w = WEAPONS[this.twoHanded || this.loadout.main],
       angle = this.player.angle;
     if (w.id === 'bomber') {
@@ -835,6 +885,84 @@ export class Game {
     }
     return null;
   }
+  // Airborne plush stay outside every ground collision/targeting loop.
+  // Reserve two crowd slots until rescue or transfer to the ground.
+  deployPara() {
+    if (this.airborne.length || this.enemies.length + 2 > LIMITS.enemies) return;
+    const p = this.player, spots = [];
+    // Start on opposite sides across the view, then sweep for free ground.
+    for (let i = 0; i < 24 && spots.length < 2; i++) {
+      const a = -Math.PI / 3 + (i % 2) * Math.PI + Math.floor(i / 2) * Math.PI / 12;
+      const x = p.x + 4.2 * Math.cos(a), z = p.z + 4.2 * Math.sin(a);
+      if (Math.max(Math.abs(x), Math.abs(z)) > this.bounds - .6 ||
+          this.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .6) ||
+          spots.some(s => Math.hypot(s.x - x, s.z - z) < 3)) continue;
+      spots.push({ x, z });
+    }
+    if (spots.length !== 2) return;
+    this.paraUntil = this.time + 6;
+    const firstType = this.nextPara === 36 ? 2 : ((this.nextPara - 90) / 60) % 4;
+    spots.forEach(({ x, z }, i) => this.airborne.push({
+      id: ++this.serial, x, z, y: 4.5, landAt: this.time + 3,
+      type: firstType + i, angle: Math.atan2(p.x - x, p.z - z)
+    }));
+  }
+  retirePara() {
+    this.paraUntil = 0;
+    this.paraReserve = 0;
+    this.airborne.length = 0;
+    this.airShot = null;
+    for (const e of this.enemies) if (e.para) {
+      delete e.para;
+      delete e.role;
+      delete e.dash;
+    }
+  }
+  advancePara() {
+    this.paraReserve = 0;
+    this.nextPara = this.nextPara === 36 ? 90 : this.nextPara + 120;
+  }
+  stepPara() {
+    const now = this.time + 1e-9;
+    if (this.airShot && now >= this.airShot.until) this.airShot = null;
+    // The one-off landing attack ends well before the next scheduled event.
+    if (now >= this.paraUntil) this.paraUntil = 0;
+    while (now >= this.nextPara + 10) this.advancePara();
+    if (!this.paraUntil && (now < this.nextPara || now < this.paraRetry)) return;
+    if (this.pendingBoss || this.rush || this.rushUntil > now ||
+        this.enemies.some(e => e.boss || e.rush)) {
+      this.retirePara();
+      this.paraRetry = this.time + .25;
+      return;
+    }
+    if (now >= this.nextPara) {
+      this.deployPara();
+      // Wait for natural vacancies. Never evict a visible enemy or delay
+      // beyond the safe window between two boss spawns.
+      if (!this.airborne.length) {
+        this.paraReserve = 2;
+        this.paraRetry = this.time + .25;
+        return;
+      }
+      this.advancePara();
+    }
+    for (let i = this.airborne.length - 1; i >= 0; i--) {
+      const e = this.airborne[i];
+      e.y = (e.landAt - this.time) * 1.5;
+      if (now < e.landAt) continue;
+      this.airborne.splice(i, 1);
+      delete e.landAt;
+      delete e.y;
+      const dx = this.player.x - e.x, dz = this.player.z - e.z, d = Math.hypot(dx, dz);
+      e.para = true;
+      e.role = 'dasher';
+      e.hp = enemyHealth(this.time);
+      e.speed = .78 + Math.min(1.15, this.time / 380);
+      e.dash = { phase: 'windup', landed: this.time, t: ENEMY_ROLES.dasher.windup, x: e.x, z: e.z,
+        dx: d ? dx / d : Math.sin(e.angle), dz: d ? dz / d : Math.cos(e.angle) };
+      this.enemies.push(e);
+    }
+  }
   retireRush() {
     for (const e of this.enemies) {
       if (!e.rush) continue;
@@ -906,7 +1034,7 @@ export class Game {
     this.nextRush += 120;
   }
   spawnEnemy() {
-    let ordinary = 0;
+    let ordinary = this.airborne ? this.airborne.length + this.paraReserve : 0;
     for (const e of this.enemies) if (!e.boss) ordinary++;
     if (ordinary >= LIMITS.enemies - (this.rush?.waiting ? this.rush.spots.length : 0)) return;
     const a = this.random() * Math.PI * 2;
@@ -1022,6 +1150,7 @@ export class Game {
       }
       return { ...this.steerEnemy(e), speed: e.speed };
     }
+    if (e.para && s.landed === this.time) return still;
     s.t -= dt;
     if (s.phase === 'windup') {
       if (s.t <= 0) {
@@ -1041,6 +1170,12 @@ export class Game {
       return { x: s.dx, z: s.dz, speed: c.speed };
     }
     if (s.t <= 0) {
+      if (e.para) {
+        delete e.para;
+        delete e.dash;
+        delete e.role;
+        return still;
+      }
       s.phase = 'chase';
       s.cooldown = c.cooldown;
     }
@@ -1150,6 +1285,7 @@ export class Game {
     }
     this.scheduleBosses();
     if (this.nextRush !== undefined) this.stepRush();
+    if (this.airborne) this.stepPara();
     this.stepBossSkills(dt);
     // World pickups and periodic caches share the same hard cap and lifetime.
     this.dropTimer -= dt;
@@ -1312,6 +1448,7 @@ export class Game {
         dz = this.player.z - e.z,
         d = Math.hypot(dx, dz);
       e.angle = Math.atan2(dx, dz);
+      if (e.para && e.dash.phase === 'windup') continue;
       if (d < (e.radius ?? 0.38) + 0.42) contactDamage = Math.max(contactDamage, e.boss ? 2 : 1);
     }
     for (const h of this.hazards)

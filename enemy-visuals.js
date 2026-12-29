@@ -29,6 +29,47 @@ export function createRushOffscreen(THREE,camera){
   };
 }
 
+// A scalloped, two-tone canopy and its suspension ribbons share a single
+// vertex-coloured mesh. The landing target is another independent batch.
+function parachuteGeometry(THREE,ground=false){
+  const positions=[],colors=[];
+  function tri(a,b,c,color){
+    positions.push(...a,...b,...c);
+    const tint=new THREE.Color(color);
+    for(let i=0;i<3;i++) colors.push(tint.r,tint.g,tint.b);
+  }
+  function polar(i,r,y){
+    const angle=i*Math.PI/12;
+    return [Math.cos(angle)*r,y,Math.sin(angle)*r];
+  }
+  for(let i=0;i<24;i++){
+    const band=(r1,y1,r2,y2,color)=>{
+      const a=polar(i,r1,y1),b=polar(i+1,r1,y1),c=polar(i+1,r2,y2),d=polar(i,r2,y2);
+      tri(a,b,c,color);tri(a,c,d,color);
+    };
+    if(ground){
+      tri([0,0,0],polar(i,.69,0),polar(i+1,.69,0),'#352c48');
+      band(.46,.003,.62,.003,'#63f5f1');
+      if(i%6<3)band(.25,.005,.36,.005,'#fff9da');
+      continue;
+    }
+    const cream=i%6<3;
+    tri([0,3,0],polar(i,.5,2.92),polar(i+1,.5,2.92),cream?'#fff9da':'#68f6e8');
+    band(.5,2.92,.91,2.64,cream?'#ffe6aa':'#19c8c6');
+    band(.91,2.64,1.04,2.31,cream?'#ffba7d':'#008c99');
+    tri(polar(i,1.04,2.31),polar(i+1,1.04,2.31),polar(i+.5,1.04,2.21),'#35405b');
+    if(i%3===0){
+      const a=polar(i-.1,1.04,2.31),b=polar(i+.1,1.04,2.31);
+      const c=polar(i+.26,.29,.78),d=polar(i-.26,.29,.78);
+      tri(a,b,c,'#493555');tri(a,c,d,'#493555');
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  return geometry;
+}
+
 export function createEnemyVisuals(THREE,scene){
   const root=new THREE.Group();root.name='Enemy variety telegraphs';
   const flat=geometry=>(geometry.rotateX(-Math.PI/2),geometry);
@@ -40,6 +81,11 @@ export function createEnemyVisuals(THREE,scene){
     mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=order;root.add(mesh);batches.push(mesh);return mesh;
   }
   const L=ENEMY_VISUAL_LIMITS;
+  const fabric=()=>new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false,fog:false});
+  const chutes=batch('Parachutes',parachuteGeometry(THREE),fabric(),2,0);
+  const targets=batch('Parachute landing targets',parachuteGeometry(THREE,true),fabric(),2,0);
+  const tracer=batch('Air intercept',new THREE.BoxGeometry(.055,.055,1),new THREE.MeshBasicMaterial({color:'#a9ffff',toneMapped:false}),1,0);
+  const end=new THREE.Vector3();
   const ringMarks=batch('Spitter foot rings',flat(new THREE.RingGeometry(.42,.56,32)),basic(COLORS.spitter,.9),L.marks,11);
   // Arrow pointing along +z (the model's facing).
   const arrowShape=new THREE.Shape();arrowShape.moveTo(0,.62);arrowShape.lineTo(.36,.08);arrowShape.lineTo(.14,.14);arrowShape.lineTo(.14,-.4);arrowShape.lineTo(-.14,-.4);arrowShape.lineTo(-.14,.14);arrowShape.lineTo(-.36,.08);arrowShape.closePath();
@@ -75,6 +121,21 @@ export function createEnemyVisuals(THREE,scene){
     if(disposed)throw new Error('Cannot sync disposed enemy visuals.');
     const enemies=game.enemies||EMPTY,hazards=game.hazards||EMPTY,time=Number.isFinite(game.time)?game.time:0;
     let rings=0,arrows=0,lanes=0,spits=0,aiming=0;
+    const air=game.airborne||EMPTY;
+    chutes.count=targets.count=air.length;
+    air.forEach(({x,y,z},i)=>{
+      place(chutes,i,x,y,z,0,1,1);
+      place(targets,i,x,.06,z,0,1,1);
+    });
+    const shot=game.airShot;
+    tracer.count=shot?1:0;
+    if(shot){
+      end.set(shot.x,shot.y,shot.z);
+      dummy.position.set(shot.fromX,shot.fromY,shot.fromZ);
+      dummy.scale.set(1,1,dummy.position.distanceTo(end));
+      dummy.lookAt(end);dummy.position.lerp(end,.5);dummy.updateMatrix();
+      tracer.setMatrixAt(0,dummy.matrix);
+    }
     const spots=game.rush?.spots||EMPTY,entries=Math.min(spots.length,L.entries);
     if(entries){
       const scale=.12+.88*clamp(1-(game.rush.at-time)/2,0,1);
@@ -117,7 +178,7 @@ export function createEnemyVisuals(THREE,scene){
     ringMarks.count=rings;arrowMarks.count=arrows;laneBacking.count=laneFill.count=laneEdge.count=lanes;spitBacking.count=spitFill.count=spitEdge.count=spits;
     for(const mesh of batches){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
     stats={marks:rings+arrows,spits,lanes,aiming};
-    if(entries||rings||arrows||spits||lanes){if(root.parent!==scene)scene.add(root);}else if(root.parent)root.removeFromParent();
+    if(air.length||shot||entries||rings||arrows||spits||lanes){if(root.parent!==scene)scene.add(root);}else if(root.parent)root.removeFromParent();
   }
   function clear(){for(const mesh of batches){mesh.count=0;mesh.visible=false;}stats={marks:0,spits:0,lanes:0,aiming:0};root.removeFromParent();}
   function dispose(){if(disposed)return;clear();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const b of batches)b.dispose?.();disposed=true;}

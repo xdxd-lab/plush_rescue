@@ -113,7 +113,7 @@ check('shader warm-up: one compile at boot with one of everything staged, then t
  assert.deepEqual(w.coverage.bosses,['big','mini']);assert.deepEqual(w.coverage.rescuedTypes,[0,1,2,3]);assert.deepEqual(w.coverage.roles,['dasher','spitter']);
  // Parts that are only in the scene while something uses them were in it for the compile.
  const staged=t.qa.renderer.compiles[0];
- for(const name of ['Expanding windup fill','Exact attack-radius boundary','Spit warning fill','Dash lane corridor','Rush entry backing','Rush entry progress','Rush entry rim','Rush entry arrows','Dasher foot arrows','Spitter foot rings','Fan-shaped magic sweep','Persistent warm flame status'])
+ for(const name of ['Expanding windup fill','Exact attack-radius boundary','Spit warning fill','Dash lane corridor','Rush entry backing','Rush entry progress','Rush entry rim','Rush entry arrows','Parachutes','Parachute landing targets','Air intercept','Dasher foot arrows','Spitter foot rings','Fan-shaped magic sweep','Persistent warm flame status'])
   assert.ok(staged.includes(name),name);
  for(const name of ['Expanding windup fill','Spit warning fill','Fan-shaped magic sweep','Persistent warm flame status'])assert.equal(t.qa.scene.getObjectByName(name)?.parent?.parent??null,null,`${name} left the scene`);
  // The real game is the one waiting to start: nothing staged is left in it or on screen.
@@ -121,6 +121,21 @@ check('shader warm-up: one compile at boot with one of everything staged, then t
  assert.equal(t.qa.bossVisuals.stats.bosses,0);assert.equal(t.qa.bossVisuals.stats.hazards,0);assert.deepEqual(t.qa.enemyVisuals,{marks:0,spits:0,lanes:0,aiming:0});
  assert.deepEqual(t.qa.shotVisuals.stats,{trails:0,flashes:0,puffs:0});assert.equal(t.qa.allyVisuals.models,0);
  assert.equal(t.qa.weaponVisuals.drawnDrops().size,0);assert.equal(t.qa.presentation.notice,'');
+});
+check('airborne plush and markers transfer to dash lanes and clear on restart',()=>{
+ const t=setup();t.el('start').onclick();
+ const g=t.qa.game;
+ Object.assign(g,{time:89.95,nextBossMinute:2,spawn:1e9,fire:1e9,magicFire:1e9});
+ g.drops.length=0;g.step(.05);t.qa.renderOnce();
+ const count=name=>t.qa.scene.getObjectByName(name)?.count??0;
+ assert.equal(count('Parachutes'),2);assert.equal(count('Parachute landing targets'),2);
+ assert.match(t.qa.presentation.notice,/傘兵/);
+ for(let i=0;i<60;i++)g.step(.05);
+ t.qa.renderOnce();
+ assert.equal(count('Parachutes'),0);assert.equal(count('Parachute landing targets'),0);
+ assert.equal(t.qa.enemyVisuals.lanes,2);assert.equal(t.qa.presentation.notice,'');
+ t.qa.restart();t.qa.renderOnce();
+ assert.equal(t.qa.game.airborne.length,0);assert.equal(t.qa.enemyVisuals.lanes,0);
 });
 check('shader warm-up: a restart reuses the compiled programs; turning shadows off warms the other set once',()=>{
  const t=setup();t.el('start').onclick();t.qa.restart();assert.equal(t.qa.shaderWarmup.runs,1);
