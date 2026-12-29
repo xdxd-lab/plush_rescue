@@ -96,8 +96,8 @@
     },
     {
       "path": "dialogs.js",
-      "bytes": 13291,
-      "sha256": "f67c68afbbc43288a1a2626a6edbba900132230b13960ce094b9d939a3b9b546"
+      "bytes": 13278,
+      "sha256": "c46a6ed28ab4321e95149d36d8dbbbc682129c1f347c081becdaf86693d77c26"
     },
     {
       "path": "effects.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 16536,
-      "sha256": "1f6e1f4ee4ebeb36ca899d535304ff63536adfaf0d570679b5452fc80e04c2cc"
+      "bytes": 16566,
+      "sha256": "14d34cad519f9671dd2be925e101b0ab4262dc50bc0f2549a3c92aa6b7f8cf9d"
     },
     {
       "path": "input-controller.js",
@@ -206,8 +206,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 42520,
-      "sha256": "4a3184d35e9d7de962c767dc1c432fb0a874e8ae6f86efdf59fe522064ca2e1b"
+      "bytes": 44330,
+      "sha256": "7bea93c7afeca705c5f6473fafdc1fd689e6c61761f67a23049186325f03cd7e"
     },
     {
       "path": "touch-visuals.js",

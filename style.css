@@ -113,14 +113,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #bossPanel small{display:block;font-size:11px;color:#ffe4c9}
 
 /* Event banner: boss arrival, rescue, evolution, skill. Never intercepts touch. */
-#notice{position:absolute;left:50%;top:31%;z-index:3;max-width:calc(100% - 32px);padding:10px 20px;border-radius:999px;background:var(--panel-strong);border:1.5px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:17px;font-weight:800;letter-spacing:.5px;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,8px) scale(.96);transition:opacity .22s,transform .22s}
+#notice{position:fixed;left:50%;top:31%;z-index:3;max-width:calc(100% - 32px);padding:10px 20px;border-radius:999px;background:var(--panel-strong);border:1.5px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:17px;font-weight:800;letter-spacing:.5px;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,8px) scale(.96);transition:none}
 #notice.rush{width:max-content;top:25%;background:#422337;color:#fff4da;border:2px solid #ffbc76;font-size:clamp(13px,3.8vw,18px);padding:9px 15px;transition:none}
 #notice:empty{display:none}
 #notice.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #notice.boss{border-color:#ffb98f;color:#ffe6d1}
 #notice.big{border-color:#ff8f8a;background:rgba(70,26,40,.95);color:#fff}
-#notice.good{border-color:#9fe3b4;color:#e6ffe9}
-#notice.magic{border-color:var(--gold);color:#fff1c8}
+#notice.boss,#notice.big{transition:opacity .22s,transform .22s}
 
 #stick{position:absolute;display:none;width:108px;height:108px;border:2px solid rgba(255,255,255,.5);border-radius:50%;background:rgba(255,246,226,.12);pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 0 0 8px rgba(255,255,255,.08);z-index:1}
 #knob{position:absolute;width:46px;height:46px;border-radius:50%;left:29px;top:29px;background:rgba(255,246,222,.78);border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
@@ -138,7 +137,16 @@ footer:has(> #stats:not([hidden])){bottom:calc(2px + env(safe-area-inset-bottom)
 
 .experience{grid-area:xp;display:flex;align-items:center;gap:10px;min-width:0;padding:6px 12px 6px 6px;border-radius:999px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.2)}
 #level{flex-shrink:0;padding:4px 10px;border-radius:999px;background:linear-gradient(180deg,#76cdeb,#4aa9d2);color:#0f2633;font-size:13px;font-weight:900;white-space:nowrap}
-.xp-track{flex:1;min-width:24px;height:10px}
+.xp-progress{flex:1;min-width:24px}
+.xp-track{height:10px}
+/* Rewards share the XP rail. Urgent alerts stay fixed to the viewport. */
+#notice.good,#notice.magic{position:static;max-width:none;padding:0 0 3px;border:0;border-radius:0;box-shadow:none;background:none;transform:none;font-size:15px;line-height:1.3;letter-spacing:0;text-wrap:balance;overflow-wrap:anywhere}
+#notice.good+.xp-track,#notice.magic+.xp-track{height:5px}
+#notice.magic{color:var(--gold)}
+#notice.good{color:#aaf2c5}
+@media(max-width:600px),(max-height:500px){
+ #notice.good,#notice.magic{font-size:13px}
+}
 .xp-track i{width:0;background:linear-gradient(90deg,var(--xp-a),var(--xp-b))}
 #xpLabel{flex-shrink:0;font-size:12px;color:var(--text-dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 
@@ -294,18 +302,23 @@ h2{font-size:27px}
 .segment input:focus-visible+span{outline:3px double currentColor;outline-offset:-4px}
 
 /* Pickup comparison */
-.dialog[data-state="pickup"]{max-width:620px}
-.pickup-comparison{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;text-align:left}
+.dialog[data-state="pickup"]{max-width:620px;--pad-b:12px;padding-top:20px}
+.pickup-heading h2{margin:0 0 4px}
+.pickup-heading .lead{font-size:14px}
+.pickup-comparison{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;text-align:left}
 .pickup-card{--weapon-color:#888;position:relative;min-width:0;padding:14px;border-radius:18px;border:1px solid var(--d-line);background:var(--d-card)}
 .pickup-card.incoming{border:2px solid var(--d-primary);background:#edf4e7;padding:13px}
 .pickup-card>small{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--d-dim)}
-.pickup-icon{display:grid;place-items:center;width:48px;height:48px;margin:8px 0;border-radius:50%;background:#2a2c3c;color:var(--weapon-color);font-size:26px}
-.pickup-card h3{font-size:16px;margin:0 0 6px;color:#3a3c4a;overflow-wrap:anywhere}
+.pickup-icon{display:inline-grid;vertical-align:middle;place-items:center;width:40px;height:40px;margin-right:8px;border-radius:50%;background:#2a2c3c;color:var(--weapon-color);font-size:26px}
+.pickup-card h3{font-size:17px;margin:8px 0 4px;color:#3a3c4a;overflow-wrap:anywhere}
 .pickup-card p{font-size:13px;line-height:1.6;margin:0;color:var(--d-dim);text-wrap:balance}
+.pickup-card p span+span::before{content:"· "}
 .pickup-note{font-size:13px;line-height:1.65;margin:14px 0 0;color:var(--d-text);text-wrap:balance}
 .pickup-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .pickup-actions button{font-size:15px;letter-spacing:0}
-.pickup-tip{font-size:12px;line-height:1.5;color:var(--d-dim);margin:12px 0 0}
+.pickup-power{display:flex;flex-wrap:wrap;gap:2px 10px;margin-bottom:6px;color:var(--d-primary);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.pickup-power>*{white-space:nowrap}
+.pickup-power b{font-weight:800}
 .choice-countdown{margin:12px 0 4px;padding:9px 12px;border:1px solid #aac8b6;border-radius:12px;background:#eef6ed;color:#2c5944;font-size:13px;font-weight:750;line-height:1.4;text-align:center}
 .choice-countdown-track{display:block;height:4px;margin-top:7px;border-radius:4px;background:#d7e5d6;overflow:hidden}
 .choice-countdown-bar{display:block;width:var(--choice-width,100%);height:100%;border-radius:4px;background:#3f8766}
@@ -393,11 +406,19 @@ h2{font-size:27px}
  .hero-card img{width:64px;height:64px}
  .choices{gap:8px}
  .choice{min-height:108px;padding:12px 8px}
- .pickup-comparison{gap:8px}
+ .pickup-heading .lead{font-size:13px}
+ .pickup-comparison{gap:8px;margin-top:12px}
+ .pickup-icon{width:34px;height:34px;margin-right:6px;font-size:20px}
+ .pickup-power{flex-direction:column;font-size:13px}
+ .pickup-note{margin-top:9px}
+ .pickup-actions button{margin-top:9px}
+ .dialog[data-state="pickup"] .choice-countdown{margin:10px 0 0;padding:6px 8px}
  .pickup-card{padding:11px}
  .pickup-card.incoming{padding:10px}
  .pickup-card h3{font-size:15px}
  .pickup-card p{font-size:12px}
+ .pickup-card p span{display:block}
+ .pickup-card p span+span::before{content:none}
  .pickup-actions{gap:8px}
  .pickup-actions button{font-size:14px;padding:10px 8px}
  .results{gap:6px}
@@ -456,10 +477,9 @@ h2{font-size:27px}
  .pickup-comparison{margin-top:10px}
  .pickup-card{padding:9px 12px}
  .pickup-card.incoming{padding:8px 11px}
- .pickup-icon{width:38px;height:38px;font-size:20px;margin:4px 0}
+ .pickup-icon{width:38px;height:38px;font-size:20px;margin:0 8px 0 0}
  .pickup-card p{font-size:12px;line-height:1.45}
  .pickup-note{margin-top:8px;font-size:12px}
- .pickup-tip{margin-top:6px}
  .choice-countdown{margin:7px 0 2px;padding:6px 9px;font-size:12px}
  .text-button{margin-top:2px}
  .result-hero{margin:8px 0 0}
@@ -532,6 +552,16 @@ h2{font-size:27px}
 @media(max-height:640px) and (orientation:landscape) and (min-width:560px){
  .dialog[data-state="paused"]{max-width:min(92vw,860px)}
  .dialog[data-state="paused"] .settings-columns{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+}
+@media(max-height:500px) and (min-width:700px){
+ .dialog[data-state="pickup"]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 14px;max-width:720px;padding:14px 20px}
+ .pickup-heading,.pickup-comparison,.pickup-note,.pickup-actions{grid-column:1/-1;margin:0}
+ .pickup-heading{display:flex;align-items:center;justify-content:space-between}
+ .pickup-heading h2,.pickup-actions button{margin:0}
+ .pickup-card h3{display:inline;margin-left:8px;font-size:16px}
+ .pickup-power{margin:4px 0}
+ .dialog[data-state="pickup"] .choice-countdown,#pickupRestart{margin:0}
+ #pickupRestart{grid-column:2}
 }
 /* Narrow landscape (for example 568×320): keep the loadout readable. */
 @media(max-height:500px) and (orientation:landscape) and (max-width:700px){

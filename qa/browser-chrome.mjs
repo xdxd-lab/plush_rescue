@@ -9,6 +9,7 @@
 // --experimental-websocket. Run from the repository root:
 //   node qa/browser-chrome.mjs [--shots=DIR] [--views=WxH,...] [--dialogs] [--no-pickup]
 //     [--storage-contexts] [--require-swiftshader]
+// --pickup-ui checks the XP notices and weapon choices at the four main sizes.
 // --tablet-hud runs only the four tablet widths, also included in the default suite.
 // Default: the four main viewports (1280x720, 390x844, 360x640, 844x390) plus the
 // storage contexts. --views also accepts the extra sizes 568x320 and 800x600.
@@ -281,9 +282,53 @@ async function checkTabletHud(){
  }finally{await page.close();}
 }
 
+async function checkPickupUI(){
+ const {browserContextId}=await send('Target.createBrowserContext');
+ const page=await openPage({width:1280,height:720,context:browserContextId});
+ try{
+  await begin(page,false);
+  await page.eval("__T.qa.pause();document.querySelector('#autoChoose').click();__T.qa.resume();0");
+  for(const [width,height] of [[1280,720],[390,844],[844,390],[360,640]])await check(`pickup UI ${width}x${height}: rewards stay in XP and choices fit with auto-choice on`,async()=>{
+   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1000},page.s);
+   await page.frames(2);
+   for(const [tone,message] of [['magic','月光扇符 進化了！'],['good','獲得技能 · 輕盈腳步：移動速度 +15%，恢復 1 顆心']]){
+    const [xp,n,bar]=await page.eval(`__T.qa.hud.showNotice('${message}','${tone}',8,2);['.experience','#notice','.xp-track'].map(s=>__T.box(s))`);
+    lastDiag={xp,n,bar};
+    assert.ok(n.height>0&&n.left>=xp.left&&n.right<=xp.right&&n.top>=xp.top&&n.bottom<=bar.top&&bar.bottom<=xp.bottom&&bar.height>0);
+   }
+   // Use an actual pointer on a drawn label while a reward is on screen.
+   const mobile=width<1000;
+   await send('Emulation.setTouchEmulationEnabled',{enabled:mobile},page.s);
+   await page.eval("__T.qa.hud.showNotice('月光扇符 進化了！','magic',60,2)");
+   assert.ok(await tapDrop(page,{mobile,where:'labelLeft'}),'visible label remains tappable');
+   const warning=await page.eval("__T.qa.hud.showNotice('傘兵來了！空中攔截，落地快閃','rush',2,4);__T.box('#notice')");
+   assert.ok(warning.top>0&&warning.bottom<height/2&&warning.left>=0&&warning.right<=width,'danger warning stays above the player');
+   await page.eval('__T.qa.hud.tick(61)');
+   for(const id of ['shotgun','frostwand','cannon']){
+    const data=await page.eval(`(()=>{
+     const g=__T.qa.game;
+     g.weaponLevels['${id}']=2;
+     __T.near('${id}',0,0);g.collectDrops();__T.qa.renderOnce();
+     const d=document.querySelector('#dialog');
+     return {id:'${id}',status:g.status,scroll:d.scrollHeight-d.clientHeight,overflow:d.scrollWidth-d.clientWidth,
+      power:d.querySelector('.incoming .pickup-power').innerText,
+      controls:['#keepWeapon','#replaceWeapon','#pickupRestart','#choiceCountdown'].map(s=>__T.box(s))};
+    })()`);
+    lastDiag=data;
+    assert.equal(data.status,'pickup');
+    assert.match(data.power,/Lv.2 → Lv.3/);assert.ok(data.power.includes('×1.50'));
+    assert.ok(data.scroll<=1&&data.overflow<=1,'all content fits without scrolling');
+    for(const [i,r] of data.controls.entries())assert.ok(r.top>=0&&r.bottom<=height&&r.left>=0&&r.right<=width&&r.height>0&&(i===3||Math.min(r.width,r.height)>=44),'visible countdown and 44px buttons');
+    await page.eval("document.querySelector('#keepWeapon').click();0");
+   }
+  });
+ }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
+}
+
 async function runAll(){
+ if(!runV3&&process.argv.includes('--pickup-ui'))return checkPickupUI();
  if(!runV3&&process.argv.includes('--tablet-hud'))return checkTabletHud();
- if(!runV3&&runPickup&&!onlyViews)await checkTabletHud();
+ if(!runV3&&runPickup&&!onlyViews){await checkTabletHud();await checkPickupUI();}
 const VIEWS=[{name:'desktop 1280x720',width:1280,height:720},{name:'portrait 390x844',width:390,height:844,mobile:true,scale:3},{name:'small portrait 360x640',width:360,height:640,mobile:true,scale:2},{name:'landscape 844x390',width:844,height:390,mobile:true,scale:3},
  {name:'small landscape 568x320',width:568,height:320,mobile:true,scale:2,extra:true},{name:'short laptop 800x600',width:800,height:600,extra:true}];
 
