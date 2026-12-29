@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {Game, LIMITS, ENEMY_ROLES} from '../core.js';
-import {createEnemyVisuals, ENEMY_VISUAL_LIMITS} from '../enemy-visuals.js';
+import {createEnemyVisuals, createRushOffscreen, ENEMY_VISUAL_LIMITS} from '../enemy-visuals.js';
 import {rushNotice} from '../hud.js';
 
 function game(options={}) {
@@ -175,4 +175,88 @@ test('a boss arriving during a wave leaves only ordinary pursuers',()=>{
   ticks(g,1);
   assert.ok(members.every(e=>!e.rush&&!e.role&&!e.dash&&g.enemies.includes(e)));
   assert.equal(g.nextRush,270);
+});
+
+test('five steady entry marks fill, follow, lock and match the first rendered wave',()=>{
+  const g=game(),scene=new THREE.Scene(),v=createEnemyVisuals(THREE,scene);
+  const fill=v.root.getObjectByName('Rush entry progress'),rim=v.root.getObjectByName('Rush entry rim');
+  const matrix=new THREE.Matrix4();
+  function check(){
+    v.sync(g,{reduceMotion:true});
+    assert.equal(v.root.parent,scene);
+    for(const mesh of [fill,rim,v.root.getObjectByName('Rush entry arrows'),v.root.getObjectByName('Rush entry backing')]){
+      assert.equal(mesh.count,5);
+      for(const [i,q] of g.rush.spots.entries()){
+        mesh.getMatrixAt(i,matrix);
+        assert.ok(Math.hypot(matrix.elements[12]-q.x,matrix.elements[14]-q.z)<1e-5);
+      }
+    }
+    rim.getMatrixAt(0,matrix);
+    assert.equal(matrix.elements[0],1);
+    fill.getMatrixAt(0,matrix);
+    return matrix.elements[0];
+  }
+  ticks(g,1);
+  const first=check(),initial=g.rush.spots;
+  for(let i=0;i<20;i++) g.step(.05,{x:1});
+  const middle=check();
+  assert.ok(middle>first);
+  assert.notDeepEqual(g.rush.spots,initial);
+  ticks(g,12);
+  const fixed=g.rush.spots;
+  for(let i=0;i<7;i++){
+    g.step(.05,{z:-1});
+    assert.deepEqual(g.rush.spots,fixed);
+    assert.ok(check()>middle);
+  }
+  g.step(.05,{z:-1});
+  assert.deepEqual(wave(g).map(({x,z})=>({x,z})),fixed);
+  v.sync(g);
+  assert.equal(rim.count,0);
+  assert.equal(fill.count,0);
+  v.dispose();
+});
+
+test('blocked locked entries restart the full warning even on the same heading',()=>{
+  const g=game();
+  ticks(g,36);
+  const old=g.rush;
+  g.obstacles.push({...old.spots[2],r:.1});
+  ticks(g,1);
+  assert.equal(g.rush.angle,old.angle);
+  assert.notDeepEqual(g.rush.spots,old.spots);
+  assert.equal(g.rush.at,g.time+2);
+  ticks(g,39);
+  assert.equal(wave(g).length,0);
+  ticks(g,1);
+  assert.equal(wave(g).length,5);
+});
+
+test('full viewport holds vacancies and never retires a visible or partially visible plush',()=>{
+  const g=game(),camera=new THREE.OrthographicCamera(-5,5,5,-5,.1,80);
+  camera.position.set(0,20,4);
+  camera.up.set(0,0,-1);
+  camera.lookAt(0,0,4);
+  camera.updateMatrixWorld();
+  g.rushOffscreen=createRushOffscreen(THREE,camera);
+  for(let i=0;i<90;i++) g.enemies.push({id:++g.serial,x:0,z:4,type:0,speed:0,hp:10});
+  const edge=g.enemies[0];
+  edge.x=5.2;
+  const outside=g.enemies.slice(1,5);
+  for(const e of outside) e.x=9;
+  const role=g.enemies[5];
+  Object.assign(role,{role:'spitter',x:14});
+  g.time=148;g.stepRush();
+  g.time=150;g.stepRush();
+  assert.ok(g.rush.waiting);
+  assert.equal(g.enemies.length,90);
+  assert.ok(outside.every(e=>g.enemies.includes(e)));
+  g.enemies.pop();
+  g.spawnEnemy();
+  assert.equal(g.enemies.length,89);
+  g.stepRush();
+  assert.equal(g.enemies.length,90);
+  assert.equal(wave(g).length,5);
+  assert.ok(g.enemies.includes(edge)&&g.enemies.includes(role));
+  assert.ok(outside.every(e=>!g.enemies.includes(e)));
 });

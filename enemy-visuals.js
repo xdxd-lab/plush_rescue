@@ -10,12 +10,24 @@ import {ENEMY_ROLES,dashLength} from './core.js';
 // - dash lanes: an orange corridor along the locked direction, as wide as the
 //   contact reach and as long as the dash, filling from the dasher outwards.
 // Spitters flash their ring while aiming; reduced motion keeps it steady.
-export const ENEMY_VISUAL_LIMITS=Object.freeze({marks:90,spits:8,lanes:16});
+export const ENEMY_VISUAL_LIMITS=Object.freeze({marks:90,spits:8,lanes:16,entries:5});
 const COLORS=Object.freeze({spitter:'#5fd6e8',dasher:'#ff9f4a',imminent:'#ff6f6a',dark:'#352c48'});
 const EMPTY=Object.freeze([]);
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 // Contact reach of a dasher: enemy radius plus the player's .42 (core.js step).
 export const LANE_WIDTH=(.38+.42)*2;
+
+// Use the last rendered camera and protect the whole plush, including its
+// ears and a margin for one movement step at the viewport edge.
+export function createRushOffscreen(THREE,camera){
+  const view=new THREE.Matrix4(),frustum=new THREE.Frustum(),body=new THREE.Sphere(undefined,2);
+  return e=>{
+    view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(view);
+    body.center.set(e.x,.8,e.z);
+    return !frustum.intersectsSphere(body);
+  };
+}
 
 export function createEnemyVisuals(THREE,scene){
   const root=new THREE.Group();root.name='Enemy variety telegraphs';
@@ -33,6 +45,12 @@ export function createEnemyVisuals(THREE,scene){
   const arrowShape=new THREE.Shape();arrowShape.moveTo(0,.62);arrowShape.lineTo(.36,.08);arrowShape.lineTo(.14,.14);arrowShape.lineTo(.14,-.4);arrowShape.lineTo(-.14,-.4);arrowShape.lineTo(-.14,.14);arrowShape.lineTo(-.36,.08);arrowShape.closePath();
   const arrowGeometry=new THREE.ShapeGeometry(arrowShape);arrowGeometry.rotateX(Math.PI/2);
   const arrowMarks=batch('Dasher foot arrows',arrowGeometry,basic(COLORS.dasher,.9),L.marks,11);
+  // A steady rim, growing orange centre and inward arrow distinguish arrivals
+  // from spit hazards. No flashing or pulsing, including in reduced motion.
+  const entryBase=batch('Rush entry backing',flat(new THREE.CircleGeometry(.47,32)),basic(COLORS.dark,.96),L.entries,15);
+  const entryFill=batch('Rush entry progress',flat(new THREE.CircleGeometry(.37,32)),basic('#f27826',1),L.entries,16);
+  const entryRim=batch('Rush entry rim',flat(new THREE.RingGeometry(.39,.46,32)),basic('#ffbc54',1),L.entries,17);
+  const entryArrow=batch('Rush entry arrows',arrowGeometry.clone(),basic('#fff9da',1),L.entries,18);
   const spitBacking=batch('Spit warning backing',flat(new THREE.CircleGeometry(1,40)),basic(COLORS.dark,.22),L.spits,12);
   const spitFill=batch('Spit warning fill',flat(new THREE.CircleGeometry(1,40)),basic('#ffffff',.32),L.spits,13);
   const spitEdge=batch('Spit exact hit edge',flat(new THREE.RingGeometry(.9,1,48)),basic('#ffffff',.95),L.spits,14);
@@ -57,6 +75,18 @@ export function createEnemyVisuals(THREE,scene){
     if(disposed)throw new Error('Cannot sync disposed enemy visuals.');
     const enemies=game.enemies||EMPTY,hazards=game.hazards||EMPTY,time=Number.isFinite(game.time)?game.time:0;
     let rings=0,arrows=0,lanes=0,spits=0,aiming=0;
+    const spots=game.rush?.spots||EMPTY,entries=Math.min(spots.length,L.entries);
+    if(entries){
+      const scale=.12+.88*clamp(1-(game.rush.at-time)/2,0,1);
+      for(let i=0;i<entries;i++){
+        const {x,z}=spots[i],angle=Math.atan2(game.player.x-x,game.player.z-z);
+        place(entryBase,i,x,.053,z,0,1,1);
+        place(entryFill,i,x,.055,z,0,scale,scale);
+        place(entryRim,i,x,.057,z,0,1,1);
+        place(entryArrow,i,x,.059,z,angle,.68,.55);
+      }
+    }
+    entryBase.count=entryFill.count=entryRim.count=entryArrow.count=entries;
     for(const e of enemies){
       if(!e.role||e.boss)continue;
       if(e.role==='spitter'&&rings<L.marks){
@@ -87,7 +117,7 @@ export function createEnemyVisuals(THREE,scene){
     ringMarks.count=rings;arrowMarks.count=arrows;laneBacking.count=laneFill.count=laneEdge.count=lanes;spitBacking.count=spitFill.count=spitEdge.count=spits;
     for(const mesh of batches){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
     stats={marks:rings+arrows,spits,lanes,aiming};
-    if(rings||arrows||spits||lanes){if(root.parent!==scene)scene.add(root);}else if(root.parent)root.removeFromParent();
+    if(entries||rings||arrows||spits||lanes){if(root.parent!==scene)scene.add(root);}else if(root.parent)root.removeFromParent();
   }
   function clear(){for(const mesh of batches){mesh.count=0;mesh.visible=false;}stats={marks:0,spits:0,lanes:0,aiming:0};root.removeFromParent();}
   function dispose(){if(disposed)return;clear();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const b of batches)b.dispose?.();disposed=true;}

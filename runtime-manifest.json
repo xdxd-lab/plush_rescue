@@ -86,8 +86,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 45724,
-      "sha256": "22b8244c6fa6f822f614e426617e4eb68fe01a7d1c5527e8a0599d269948e5a2"
+      "bytes": 47145,
+      "sha256": "4fc42546e108ba6053b694ab42344f629bbb7acd9289c6be044cec74d1fb2ed9"
     },
     {
       "path": "crowd.js",
@@ -106,8 +106,8 @@
     },
     {
       "path": "enemy-visuals.js",
-      "bytes": 7088,
-      "sha256": "c490eaff6df9c111212c5c9c3dfdce60a4382b120203d3eb1c895a3d2d5916f9"
+      "bytes": 8782,
+      "sha256": "aa8416b93fa4b4e67baed89ae5466942f67c2b1c8a2119a0b6fe74cacca05059"
     },
     {
       "path": "garden-prop-data.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22343,
-      "sha256": "59503247e08d1cca2d77cc85dfd6e0fd9377884e2e25f97e8c114c990ffe5911"
+      "bytes": 22416,
+      "sha256": "b7e72b20189872cf6f8afacb10dce127219eed9d64b950c5071f4cbf8b643905"
     },
     {
       "path": "maps.js",
@@ -196,8 +196,8 @@
     },
     {
       "path": "shader-warmup.js",
-      "bytes": 5055,
-      "sha256": "499f50547599a1963edc7fd8035b54bbde39e340eada2be5c5154af3243df914"
+      "bytes": 5095,
+      "sha256": "7d76a3304e3eb8c189075cedcbf37e917a840ed6a352b6b427719d60328d8a78"
     },
     {
       "path": "shot-visuals.js",
