@@ -179,6 +179,18 @@ check('restart clears modal and all movement input, preserving setting',()=>{run
 qa.pause();el('autoEquip').checked=false;el('autoEquip').onchange({target:el('autoEquip')});el('resume').onclick();
 function pickup(id){qa.game.addDrop({kind:'weapon',weaponId:id,x:qa.game.player.x,z:qa.game.player.z});qa.game.collectDrops();qa.renderOnce()}
 check('keep retains weapon level; second pickup and replace uses improved weapon and icon',()=>{pickup('shotgun');assert.equal(qa.game.weaponLevels.shotgun,1);assert.match(el('dialog').innerHTML,/無論保留或換裝/);assert.equal(qa.game.status,'pickup');assert.match(el('dialog').innerHTML,/星光脈衝槍/);assert.match(el('dialog').innerHTML,/棉花散彈槍/);assert.match(el('dialog').innerHTML,/#i-shotgun/);el('keepWeapon').onclick();assert.equal(qa.game.loadout.main,'pulse');pickup('shotgun');el('replaceWeapon').onclick();assert.equal(qa.game.loadout.main,'shotgun');assert.equal(qa.game.weaponLevels.shotgun,2);assert.equal(qa.game.status,'running');assert.match(el('mainWeaponIcon').innerHTML,/#i-shotgun/)});
+check('weapon cards distinguish unlocking from levelling and explain stored gear',()=>{
+ const t=setup();t.el('start').onclick();
+ const take=weaponId=>{
+  const g=t.qa.game;
+  g.addDrop({kind:'weapon',weaponId,x:g.player.x,z:g.player.z});g.collectDrops();t.qa.renderOnce();
+  return t.el('dialog').innerHTML;
+ };
+ assert.match(take('cannon'),/新解鎖 · Lv.1.*傷害 ×1.00.*暫停主副手/);
+ t.el('replaceWeapon').onclick();
+ assert.match(take('pulse'),/目前背負.*Lv.1 → Lv.2.*傷害 ×1.25.*收起雙手砲/);
+ t.el('keepWeapon').onclick();assert.equal(t.qa.game.twoHanded,'cannon');
+});
 check('offhand comparison explains separate retained magic ledgers',()=>{qa.game.magic.charge=10;pickup('frostwand');assert.match(el('dialog').innerHTML,/充能與進化分別保留/);el('replaceWeapon').onclick();assert.equal(qa.game.loadout.offhand,'frostwand');assert.equal(qa.game.magic.charge,0)});
 check('consecutive pickup callbacks cannot consume later pickup',()=>{pickup('burst');const old=el('replaceWeapon').onclick;qa.game.addDrop({kind:'weapon',weaponId:'ember',x:qa.game.player.x,z:qa.game.player.z});old();assert.equal(qa.game.status,'pickup');const pending=qa.game.pendingPickup;old();assert.equal(qa.game.pendingPickup,pending);assert.equal(qa.game.loadout.main,'burst');el('keepWeapon').onclick()});
 check('stale levelup callback cannot consume a later level',()=>{qa.game.exp=qa.game.nextExp+40;qa.game.levelUp();qa.renderOnce();const old=el('dialog').querySelectorAll('[data-upgrade]')[0].onclick;old();assert.equal(qa.game.status,'upgrade');const level=qa.game.level,power=qa.game.power;old();assert.equal(qa.game.level,level);assert.equal(qa.game.power,power);qa.game.exp=0;el('dialog').querySelectorAll('[data-upgrade]')[0].onclick()});

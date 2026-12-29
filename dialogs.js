@@ -6,9 +6,13 @@ export function createDialogs({document,overlay,dialog,canvas,getGame,getLastSta
  const $=selector=>document.querySelector(selector);
  let recordedGame=null,recordResult=null;
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function pickupCard(weapon,label,modifier=''){
+function pickupCard(weapon,label,modifier,change){
  const game=getGame();
- return `<article class="pickup-card ${modifier}" style="--weapon-color:${escapeHtml(weapon.color)}"><small>${label}</small><span class="pickup-icon" aria-hidden="true">${weaponIcon(weapon.id)}</span><h3>${escapeHtml(weapon.name)}${weapon.id!=='none'?' · Lv.'+game.weaponLevel(weapon.id):''}</h3><p>${escapeHtml(weapon.description)}</p></article>`;
+ const {id,name,color,description}=weapon;
+ const rank=change?.before===0?'新解鎖 · Lv.1':change?`Lv.${change.before} → Lv.${change.after}`:`Lv.${game.weaponLevel(id)}`;
+ const effects=description.split(' · ').map(part=>`<span>${escapeHtml(part)}</span>`).join(' ');
+ const stats=id==='none'?'':`<div class="pickup-power"><b>${rank}</b><span>傷害 ×${game.weaponPower(id).toFixed(2)}</span></div>`;
+ return `<article class="pickup-card ${modifier}" style="--weapon-color:${escapeHtml(color)}"><span class="pickup-icon" aria-hidden="true">${weaponIcon(id)}</span><small>${label}</small><h3>${escapeHtml(name)}</h3>${stats}<p>${effects}</p></article>`;
 }
 function statTile(value,label,record=false){
  return `<div class="stat${record?' record':''}"><b>${escapeHtml(value)}</b><small>${label}</small>${record?'<span class="badge">新紀錄</span>':''}</div>`;
@@ -92,9 +96,14 @@ function syncOverlay(){
   if(!incoming||!current)return;
   const same=incoming.id===current.id,slotName=isTwoHanded?'雙手武器':pickup.slot==='main'?'主手武器':'副手法器';
   const change=pickup.levelChange;
-  const note=(change?.before===0?`解鎖 ${incoming.name} · Lv.1！之後每撿到一次就再升 1 級。`:`${incoming.name} 強化了：Lv.${change?.before??1} → Lv.${change?.after??game.weaponLevel(incoming.id)}，傷害 ×${game.weaponPower(incoming.id).toFixed(2)}。`)+(isTwoHanded?'使用雙手砲時主手與副手會暫停，三個欄位都會保留，隨時可以切換。':pickup.slot==='offhand'?'每種法器的充能與進化分別保留；武器等級另外加成。':'只會替換主手武器，副手不受影響。');
-  const stowNote=game.twoHanded&&!isTwoHanded?' 換裝後，雙手砲會背在身上保留。':'';
-  dialog.innerHTML=`<div class="eyebrow">NEW GEAR</div><h2 id="dialogTitle">撿到${slotName}</h2><p class="lead">時間已暫停。無論保留或換裝，這次拾取的強化都會保留。</p><div class="pickup-comparison">${pickupCard(current,'目前裝備','current')}${pickupCard(incoming,'剛剛撿到','incoming')}</div><p class="pickup-note">${note}${stowNote}</p><div class="pickup-actions"><button id="keepWeapon" class="secondary">保留目前裝備</button><button id="replaceWeapon" class="primary">${same?'使用這把武器':'換上新'+(pickup.slot==='offhand'?'法器':'武器')}</button></div>${choiceTimer.markup()}<p class="pickup-tip">想要撿到就自動換上，可以到右上角「設定」開啟。</p><button id="pickupRestart" class="text-button">重新開始 · 隨機世界</button>`;
+  const note=isTwoHanded?'換上雙手砲會暫停主副手，可隨時切回。':
+   (pickup.slot==='offhand'?'法器的充能與進化分別保留。':'')+(game.twoHanded?'換裝會收起雙手砲。':'');
+  const stored=isTwoHanded?!game.twoHanded:game.twoHanded;
+  const currentLabel=current.id==='none'?'雙手欄位':stored?'目前背負':'目前裝備';
+  dialog.innerHTML=`<div class="pickup-heading"><h2 id="dialogTitle">撿到${slotName}</h2><p class="lead">已暫停 · 無論保留或換裝，強化都有效</p></div>`
+   +`<div class="pickup-comparison">${pickupCard(current,currentLabel,'current')}${pickupCard(incoming,'剛剛撿到','incoming',change)}</div>`
+   +(note?`<p class="pickup-note">${note}</p>`:'')
+   +`<div class="pickup-actions"><button id="keepWeapon" class="secondary">保留目前裝備</button><button id="replaceWeapon" class="primary">${same?(pickup.slot==='offhand'?'使用這件法器':'使用這把武器'):'換上新'+(pickup.slot==='offhand'?'法器':'武器')}</button></div>${choiceTimer.markup()}<button id="pickupRestart" class="text-button">重新開始 · 隨機世界</button>`;
   const pickupGame=game;
   const resolve=replace=>{if(getGame()!==pickupGame||game.status!=='pickup'||game.pendingPickup?.id!==pickup.id)return;clearInput();game.resolvePickup(replace);setRenderDirty();setLastStatus('');hudView.sync(game);syncOverlay();};
   $('#keepWeapon').onclick=()=>resolve(false);$('#replaceWeapon').onclick=()=>resolve(true);$('#pickupRestart').onclick=restart;

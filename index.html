@@ -52,13 +52,12 @@
  </header>
  <div id="bossPanel" hidden role="status"><div class="boss-head"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-crown"></use></svg><b id="bossName">首領</b><span id="bossHp"></span></div><div class="boss-track"><i id="bossFill"></i></div><small>碰到會扣 2 顆心 · 快躲開地上的預警圈</small></div>
 </div>
-<div id="notice" role="status" aria-live="polite"></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="touchFx" aria-hidden="true"></div>
 <div id="hoverRing" hidden></div>
 <footer>
  <div id="moveHint"><span class="hint-touch">按住按鈕以外的區域拖曳移動</span><span class="hint-keys">WASD／方向鍵移動</span><span class="hint-auto"> · 武器自動瞄準</span></div>
- <div class="experience"><span id="level">Lv. 1</span><div class="xp-track"><i id="xpFill"></i></div><span id="xpLabel">0 / 8</span></div>
+ <div class="experience"><span id="level">Lv. 1</span><div class="xp-progress"><div id="notice" role="status" aria-live="polite"></div><div class="xp-track"><i id="xpFill"></i></div></div><span id="xpLabel">0 / 8</span></div>
  <div id="twoHandedBar" hidden><span class="twohand-icon" aria-hidden="true"><svg class="icon"><use href="#i-cannon"></use></svg></span><span class="twohand-copy"><small id="twoHandedSlotLabel">雙手 · 背負</small><b id="twoHandedName">星隕魔能砲</b></span><button id="stowTwoHanded">收起雙手砲</button></div>
  <div class="equipment">
   <div class="loadout" aria-label="目前裝備">
