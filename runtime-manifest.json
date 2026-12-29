@@ -1,8 +1,8 @@
 {
-  "version": "12.15.1",
-  "revision": "v12.15.1-readable-rush-r1",
-  "source_commit": "40626cc2d882d8bfe49d2c3ab5323c13c6d54f22",
-  "layout": "Static V12.15.1: fixed full-lane rush warning, first rush at 4:30; scene layout and collision unchanged",
+  "version": "12.16.0",
+  "revision": "v12.16.0-paratroopers-r1",
+  "source_commit": "d8171075da1e11f9f17d560ea34f95ff8a6dc543",
+  "layout": "Static V12.16.0: paratrooper drops with telegraphed landing dashes; scene layout and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.png",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 308,
-      "sha256": "0330438d7bdf415cab02ccd28fc084f8abe6535189119d7917bc57ada841a230"
+      "bytes": 307,
+      "sha256": "ec4612a3970e6821a28a614deb7f76a476e2c057c5329907acf090ee2de51810"
     },
     {
       "path": "camera.js",
@@ -86,8 +86,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 46451,
-      "sha256": "026dba9004cd836b146aac68eb4ac3d0d25dbd93ca892c82b019c90f537f7ca5"
+      "bytes": 54922,
+      "sha256": "b44799a3bac6d5d517aab4db3de220d2035e37c25cdeb36051fbc4dd59f0868c"
     },
     {
       "path": "crowd.js",
@@ -106,8 +106,8 @@
     },
     {
       "path": "enemy-visuals.js",
-      "bytes": 9557,
-      "sha256": "ca25d792d20ff2a611a6055a767a1dd691ff7b220b4879f3a914d8125c610d96"
+      "bytes": 13442,
+      "sha256": "24506e96ef66ec71fe196ed9a06e53dc898a8190dd0cdb210c53ff4ea9d05ee0"
     },
     {
       "path": "garden-prop-data.js",
@@ -121,13 +121,13 @@
     },
     {
       "path": "hud.js",
-      "bytes": 11060,
-      "sha256": "246ea61bfd444f9292bd2685f1f875aa8c19a8048af3be74793977ab8fffbb92"
+      "bytes": 11361,
+      "sha256": "7b5ba5d8e131e765daaaac4cb84cbbbeee9f049bea353d405d4d368e36ca2f49"
     },
     {
       "path": "index.html",
-      "bytes": 14706,
-      "sha256": "9eda363a1552c4a3d828351f7a5b4c97883ac72688577e0e5f22cbe982b5f20c"
+      "bytes": 14705,
+      "sha256": "6d55f160e687a318e7ac54c8f522cddf22b20d369ca12c446beed8efacc6ce70"
     },
     {
       "path": "input-controller.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22404,
-      "sha256": "22b723ef3c71dce1f55c8eb16e42524520bcfebde1cab06218ccbe3dbaffb7bc"
+      "bytes": 22421,
+      "sha256": "cd0a1cbcf05da686e1183276268121efcbce70249329580eb63cbfe5049c0204"
     },
     {
       "path": "maps.js",
@@ -186,8 +186,8 @@
     },
     {
       "path": "render-sync.js",
-      "bytes": 4478,
-      "sha256": "fb4fc44ea814d81924e772d37295b301cf32254bc9bef0ba010282bd42c9a0c1"
+      "bytes": 4543,
+      "sha256": "39da7520592170d06e3e64aa0c420013aa9550d78fc681ab65a830ff6e1877d4"
     },
     {
       "path": "settings-store.js",
@@ -196,8 +196,8 @@
     },
     {
       "path": "shader-warmup.js",
-      "bytes": 5184,
-      "sha256": "e616bf5dea4f935a4750ca19d8edd3a0f931db52c2149ddea96cb1b5b7976d41"
+      "bytes": 5312,
+      "sha256": "6337919d982055043da77a4f927df71d5921949ce7025d8d37dbf658106cbf28"
     },
     {
       "path": "shot-visuals.js",

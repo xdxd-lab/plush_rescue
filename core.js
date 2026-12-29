@@ -80,9 +80,17 @@ export function roleChance(time) {
 // Five touching strips. The player's centre is tested against the same
 // footprint the renderer paints, including the leading and trailing edges.
 export const RUSH = Object.freeze({ first: 270, interval: 120, width: 1.2, reach: .6, speed: 12, warning: 2 });
+export const PARA_WINDUP = 1.5;
 export function dashLength() {
   const d = ENEMY_ROLES.dasher;
   return d.speed * d.dash;
+}
+// Integrate the remaining straight run from the last frost hit. A hit
+// during a dash must never move the plush backwards along its strip.
+function paraDistance(s, time) {
+  const t = Math.max(0, time - (s.slowAt ?? s.at));
+  const slowed = Math.min(t, s.slowFor ?? 0);
+  return (s.slowTravel ?? 0) + (t - .55 * slowed) * ENEMY_ROLES.dasher.speed;
 }
 export function spawnInterval(time) {
   return Math.max(0.18, 1.05 - time / 500) / SPAWN_MULTIPLIER;
@@ -200,6 +208,10 @@ function nearestSegmentHit(enemies, ax, az, bx, bz, motions = null, fraction = 1
   }
   return hit;
 }
+function followingParaSlot(slot) {
+  return slot === 36 ? 90 : slot + 120;
+}
+
 export class Game {
   constructor({
     random = Math.random,
@@ -211,7 +223,8 @@ export class Game {
     bossAllies = true,
     upgradeVariety = true,
     enemyVariety = true,
-    dasherRush = false
+    dasherRush = false,
+    paratroopers = false
   } = {}) {
     this.spits = 0;
     this.dashes = 0;
@@ -224,6 +237,16 @@ export class Game {
       this.rush = null;
       this.rushReserve = 0;
       this.rushRetry = 0;
+    }
+    if (paratroopers) {
+      // Teach the drop before the first boss. Later waves alternate with rushes.
+      this.nextPara = 36;
+      this.paraRetry = 0;
+      this.paraDeadline = 0;
+      this.paraReserve = 0;
+      this.paraUntil = 0;
+      this.airborne = [];
+      this.airShot = null;
     }
     this.upgradePool = this.upgradeVariety ? UPGRADES.map(u => u.id) : [...BASE_UPGRADE_IDS];
     this.upgradeChoices = [...BASE_UPGRADE_IDS];
@@ -306,6 +329,10 @@ export class Game {
   end(reason) {
     this.reason = reason;
     this.status = 'ended';
+    if (this.airborne) {
+      this.retirePara();
+      this.nextPara = Infinity;
+    }
     if (this.nextRush !== undefined) {
       this.retireRush();
       this.nextRush = Infinity;
@@ -492,6 +519,9 @@ export class Game {
       for (let i = this.hazards.length - 1; i >= 0; i--)
         if (this.hazards[i].ownerId === enemy.id) this.hazards.splice(i, 1);
     }
+    this.rewardRescue(enemy);
+  }
+  rewardRescue(enemy) {
     this.saved++;
     this.exp++;
     this.chargeMagic(1);
@@ -615,7 +645,40 @@ export class Game {
     enemy.hp -= damage;
     if (enemy.hp <= 0) this.rescueEnemy(enemy);
   }
+  // Every burst bolt makes its own choice. Spend this firing slot on a
+  // direct intercept, with no projectile, burn or splash in the ground plane.
+  interceptPara() {
+    if (this.twoHanded || !['pulse', 'burst', 'ember'].includes(this.loadout.main)) return false;
+    const p = this.player, distance = e => Math.hypot(e.x - p.x, e.z - p.z);
+    if (this.enemies.some(e => distance(e) <= (e.radius ?? .38) + 3.12 ||
+        (e.dash?.phase === 'dash' && distance(e) <= dashLength() + .8))) return false;
+    let target = null, range = 8;
+    for (const e of this.airborne) {
+      const d = distance(e);
+      if (e.landAt - this.time <= 2.35 + 1e-9 && d <= range) {
+        target = e;
+        range = d;
+      }
+    }
+    if (!target) return false;
+    this.critMultiplier(); // Advance the main-shot meter even for a one-hit rescue.
+    const {x, z, y} = target, m = this.muzzleOffset;
+    const angle = p.angle = Math.atan2(x - p.x, z - p.z);
+    this.targetId = target.id;
+    this.airShot = {
+      fromX: p.x + Math.cos(angle) * m.x + Math.sin(angle) * m.z,
+      fromZ: p.z - Math.sin(angle) * m.x + Math.cos(angle) * m.z,
+      fromY: m.y, x, y: y + .65, z, until: this.time + .085
+    };
+    this.events.push({ kind: 'shot' });
+    this.airborne.splice(this.airborne.indexOf(target), 1);
+    delete target.y;
+    delete target.landAt;
+    this.rewardRescue(target);
+    return true;
+  }
   fireMain() {
+    if (this.airborne?.length && this.interceptPara()) return;
     const w = WEAPONS[this.twoHanded || this.loadout.main],
       angle = this.player.angle;
     if (w.id === 'bomber') {
@@ -695,7 +758,16 @@ export class Game {
         dot =
           (dx * Math.sin(this.player.angle) + dz * Math.cos(this.player.angle)) / Math.max(d, 1e-8);
       if (d <= radius + (e.radius ?? 0.38) && (d < 0.8 || dot >= Math.cos(halfAngle))) {
-        if (frost) e.slow = Math.max(e.slow || 0, evolved ? 3 : 1.8);
+        if (frost) {
+          e.slow = Math.max(e.slow || 0, evolved ? 3 : 1.8);
+          if (e.para && e.dash.phase !== 'recover') {
+            const s = e.dash;
+            s.slowAt = Math.max(this.time, s.at);
+            s.slowTravel = s.travel;
+            s.slowFor = Math.max(0, this.time + e.slow - s.slowAt);
+            s.length = Math.min(s.length, paraDistance(s, s.at + ENEMY_ROLES.dasher.dash));
+          }
+        }
         this.damageEnemy(e, damage);
       }
     }
@@ -781,16 +853,16 @@ export class Game {
       len = Math.hypot(x, z);
     return { x: x / len, z: z / len };
   }
+  clearSegment(a, b, r) {
+    if (Math.max(Math.abs(a.x), Math.abs(a.z), Math.abs(b.x), Math.abs(b.z)) > this.bounds - r + 1e-9) return false;
+    const x = b.x - a.x, z = b.z - a.z;
+    return this.obstacles.every(o => {
+      const t = Math.max(0, Math.min(1, ((o.x - a.x) * x + (o.z - a.z) * z) / (x*x + z*z)));
+      return Math.hypot(a.x + t*x - o.x, a.z + t*z - o.z) >= o.r + r - 1e-9;
+    });
+  }
   planRush(preferred) {
     const p = this.player;
-    const clear = (a, b, r) => {
-      if (Math.max(Math.abs(a.x), Math.abs(a.z), Math.abs(b.x), Math.abs(b.z)) > this.bounds - r + 1e-9) return false;
-      const x = b.x - a.x, z = b.z - a.z;
-      return this.obstacles.every(o => {
-        const t = Math.max(0, Math.min(1, ((o.x - a.x) * x + (o.z - a.z) * z) / (x*x + z*z)));
-        return Math.hypot(a.x + t*x - o.x, a.z + t*z - o.z) >= o.r + r - 1e-9;
-      });
-    };
     // Prefer a centred crossing. At walls shorten the run-out or move
     // the player into a flank lane. Check all five tracks and a real exit.
     for (const [before, after] of [[4.2, 4.2], [3, 2], [3, 0]]) {
@@ -804,19 +876,157 @@ export class Game {
           const spots = [];
           for (let k = -2; k <= 2; k++) {
             const side = (k + shift) * RUSH.width, start = point(-before, side);
-            if (!clear(start, point(after, side), .38)) break;
+            if (!this.clearSegment(start, point(after, side), .38)) break;
             spots.push(start);
           }
           if (spots.length !== 5) continue;
           const near = shift > 0 ? -1 : 1;
           for (const sign of [near, -near]) {
             const exit = point(0, (shift + sign * 2.5) * RUSH.width + sign * .55);
-            if (clear(p, exit, .4)) return { dx, dz, spots, exit, length: before + after };
+            if (this.clearSegment(p, exit, .4)) return { dx, dz, spots, exit, length: before + after };
           }
         }
       }
     }
     return null;
+  }
+  // Airborne plush stay outside every ground collision/targeting loop.
+  // Reserve two crowd slots until rescue or transfer to the ground.
+  deployPara() {
+    if (this.airborne.length || this.enemies.length + 2 > LIMITS.enemies) return;
+    const p = this.player, spots = [];
+    // Start on opposite sides across the view, then sweep for free ground.
+    for (let i = 0; i < 24 && spots.length < 2; i++) {
+      const a = -Math.PI / 3 + (i % 2) * Math.PI + Math.floor(i / 2) * Math.PI / 12;
+      const x = p.x + 4.2 * Math.cos(a), z = p.z + 4.2 * Math.sin(a);
+      if (Math.max(Math.abs(x), Math.abs(z)) > this.bounds - .6 ||
+          this.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .6) ||
+          spots.some(s => Math.hypot(s.x - x, s.z - z) < 3)) continue;
+      spots.push({ x, z });
+    }
+    if (spots.length !== 2) return;
+    this.paraUntil = this.time + 6;
+    const firstType = this.nextPara === 36 ? 2 : ((this.nextPara - 90) / 60) % 4;
+    spots.forEach(({ x, z }, i) => this.airborne.push({
+      id: ++this.serial, x, z, y: 4.5, landAt: this.time + 3,
+      type: firstType + i, angle: Math.atan2(p.x - x, p.z - z)
+    }));
+  }
+  // Clip the locked run at the first wall or obstacle instead of sliding
+  // along it. The renderer and the swept hit test use this same segment.
+  planParaDash(e) {
+    const angle = Math.atan2(this.player.x - e.x, this.player.z - e.z);
+    for (let i = 0; i < 24; i++) {
+      const heading = angle + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI / 12;
+      const dx = Math.sin(heading), dz = Math.cos(heading);
+      const clear = d => this.clearSegment(e, {x:e.x+dx*d, z:e.z+dz*d}, .38);
+      let length = dashLength();
+      if (!clear(length)) {
+        let low = 0, high = length;
+        for (let j = 0; j < 14; j++) {
+          const mid = (low + high) / 2;
+          if (clear(mid)) low = mid;
+          else high = mid;
+        }
+        length = low;
+      }
+      if (length < 1 && i < 23) continue;
+      e.angle = heading;
+      return {phase:'windup', landed:this.time, at:this.time + PARA_WINDUP, t:PARA_WINDUP,
+        x:e.x, z:e.z, dx, dz, length, travel:0};
+    }
+  }
+  paraMotion(e, dt) {
+    const s = e.dash, elapsed = this.time - s.at;
+    s.t = Math.max(0, -elapsed);
+    if (elapsed >= -1e-9 && s.phase === 'windup') {
+      s.phase = 'dash';
+      this.dashes++;
+      this.events.push({kind:'dash', id:e.id, x:e.x, z:e.z});
+    }
+    if (s.phase === 'dash') {
+      if (s.travel >= s.length) s.phase = 'recover';
+      else s.travel = Math.min(s.length, paraDistance(s, this.time));
+    }
+    if (s.phase === 'recover' && elapsed >= ENEMY_ROLES.dasher.dash + ENEMY_ROLES.dasher.recover) {
+      delete e.para;
+      delete e.role;
+      delete e.dash;
+    }
+    const dx = s.x + s.dx*s.travel - e.x, dz = s.z + s.dz*s.travel - e.z;
+    return {dx, dz, x:dx/(dt||1), z:dz/(dt||1)};
+  }
+  retirePara() {
+    this.paraUntil = 0;
+    this.paraReserve = 0;
+    this.airborne.length = 0;
+    this.airShot = null;
+    for (const e of this.enemies) if (e.para) {
+      delete e.para;
+      delete e.role;
+      delete e.dash;
+    }
+  }
+  advancePara() {
+    this.paraDeadline = 0;
+    this.paraReserve = 0;
+    this.nextPara = followingParaSlot(this.nextPara);
+  }
+  stepPara() {
+    const now = this.time + 1e-9;
+    if (this.airShot && now >= this.airShot.until) this.airShot = null;
+    if (now >= this.paraUntil) this.paraUntil = 0;
+    if (!this.paraUntil && now < this.nextPara - 3) return;
+
+    // Keep one pending wave through any number of conflicts. The ten-second
+    // vacancy/terrain budget only runs in a clear deployment window.
+    if (this.pendingBoss || this.rush || this.rushReserve ||
+        this.enemies.some(e => e.boss || e.rush)) {
+      if (this.paraUntil) this.retirePara();
+      this.paraReserve = this.paraDeadline = 0;
+      this.paraRetry = Math.max(this.paraRetry, this.time + 3);
+      return;
+    }
+    if (!this.paraUntil) {
+      if (now < this.nextPara) return;
+      // Allow the descent, windup, dash and recovery to finish before
+      // the next boss or the start of a rush warning (even if planning fails).
+      if (now + 6 >= this.nextBossMinute * 60 || now + 6 >= (this.nextRush ?? Infinity) - RUSH.warning) {
+        this.paraReserve = this.paraDeadline = 0;
+        return;
+      }
+      if (now < this.paraRetry) return;
+      // Fold missed slots into one drop, keeping nominal times for type rotation.
+      while (now >= followingParaSlot(this.nextPara)) this.advancePara();
+      if (!this.paraDeadline) this.paraDeadline = this.time + 10;
+      if (now >= this.paraDeadline) {
+        this.advancePara();
+        return;
+      }
+      this.deployPara();
+      if (!this.airborne.length) {
+        this.paraReserve = 2;
+        this.paraRetry = this.time + .25;
+        return;
+      }
+      this.advancePara();
+      // Never compress waves below the original 36 -> 90 second spacing.
+      this.paraRetry = this.time + 54;
+    }
+    for (let i = this.airborne.length - 1; i >= 0; i--) {
+      const e = this.airborne[i];
+      e.y = (e.landAt - this.time) * 1.5;
+      if (now < e.landAt) continue;
+      this.airborne.splice(i, 1);
+      delete e.landAt;
+      delete e.y;
+      e.para = true;
+      e.role = 'dasher';
+      e.hp = enemyHealth(this.time);
+      e.speed = .78 + Math.min(1.15, this.time / 380);
+      e.dash = this.planParaDash(e);
+      this.enemies.push(e);
+    }
   }
   retireRush() {
     for (const e of this.enemies) {
@@ -890,7 +1100,7 @@ export class Game {
     this.rush = { ...plan, at: this.time + RUSH.warning, active: false };
   }
   spawnEnemy() {
-    let ordinary = 0;
+    let ordinary = this.airborne ? this.airborne.length + this.paraReserve : 0;
     for (const e of this.enemies) if (!e.boss) ordinary++;
     if (ordinary >= LIMITS.enemies - (this.rushReserve || 0)) return;
     const a = this.random() * Math.PI * 2;
@@ -1126,6 +1336,7 @@ export class Game {
     }
     this.scheduleBosses();
     if (this.nextRush !== undefined) this.stepRush();
+    if (this.airborne) this.stepPara();
     this.stepBossSkills(dt);
     // World pickups and periodic caches share the same hard cap and lifetime.
     this.dropTimer -= dt;
@@ -1169,6 +1380,10 @@ export class Game {
         const w = this.rush, start = w.spots[e.rush - 1];
         const dx = start.x + w.dx * w.travel - e.x, dz = start.z + w.dz * w.travel - e.z;
         motions.set(e, { dx, dz, x: dx / (dt || 1), z: dz / (dt || 1) });
+        continue;
+      }
+      if (e.para) {
+        motions.set(e, this.paraMotion(e, dt));
         continue;
       }
       if (e.rushRest > this.time) {
@@ -1298,8 +1513,9 @@ export class Game {
       const dx = this.player.x - e.x,
         dz = this.player.z - e.z,
         d = Math.hypot(dx, dz);
-      if (e.rush) {
-        const w = this.rush;
+      if (e.para && e.dash.phase !== 'dash') continue;
+      if (e.rush || e.para) {
+        const w = e.para ? e.dash : this.rush;
         // Sweep the row from its previous position through this step.
         const along = dx * w.dx + dz * w.dz;
         const advance = motion.dx * w.dx + motion.dz * w.dz;

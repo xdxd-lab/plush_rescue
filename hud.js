@@ -51,12 +51,16 @@ export function createHud({doc,heroNames}){
  function resetFeedback(){noticeTimer=noticePriority=hurtTimer=bumpTimer=0;hudText(hud.notice,'');hudProp(hud.notice,'className','');}
  function syncStats({fps,game,calls,quality}){
   // Enemy count includes bosses; ground bombs (mines) have their own count.
-  hudText(hud.stats,`${fps} FPS · ${game.enemies.length} 敵 / ${game.rescued.length} 自由 / ${game.bullets.length} 光束 / ${game.bombs.length} 地雷 · ${calls} calls · ${quality}`);
+  hudText(hud.stats,`${fps} FPS · ${game.enemies.length+(game.airborne?.length||0)} 敵 / ${game.rescued.length} 自由 / ${game.bullets.length} 光束 / ${game.bombs.length} 地雷 · ${calls} calls · ${quality}`);
  }
  function sync(game){
   const p=game.player;
   if(game.rush){
    showNotice(game.rush.active?'衝鋒中！避開橘色區':'布偶要衝過來了！離開橘色區','rush',Infinity,4);
+  }else if(game.airborne?.length){
+   showNotice('傘兵來了！空中攔截，落地快閃','rush',Infinity,4);
+  }else if(game.paraUntil&&game.enemies.some(e=>e.para&&e.dash.phase!=='recover')){
+   showNotice('傘兵衝刺！往側邊離開橘色區','rush',Infinity,4);
   }else if(noticePriority===4){
    noticeTimer=noticePriority=0;hudProp(hud.notice,'className','');hudText(hud.notice,'');
   }

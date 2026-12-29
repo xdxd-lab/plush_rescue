@@ -41,6 +41,8 @@ export function createWarmupGame({map=0,heroId='pudding',muzzleOffset=null}={}){
  // Rescued plush of every species (rescue halos and the restored outfits).
  for(let type=0;type<4;type++)g.rescueEnemy(plush(type,1.5+type*.4,-1));
  // Enemy variety: a spitter aiming and its ground warning, a dasher locking its lane.
+ g.airborne=[{id:++g.serial,type:0,x:p.x-4,y:2,z:p.z,angle:0}];
+ g.airShot={fromX:p.x,fromY:.6,fromZ:p.z,x:p.x-4,y:2.65,z:p.z};
  g.rush={...g.planRush(0),at:g.time+1};
  g.rush.spots.forEach((s,i)=>Object.assign(s,{id:++g.serial,type:i%4,angle:Math.PI/2}));
  const spitter=plush(1,6.5,0,{role:'spitter',roleTimer:9,aim:.3});g.addSpit(spitter);

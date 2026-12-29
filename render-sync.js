@@ -11,7 +11,7 @@ function clearWorld(){crowd.clear();weaponVisuals.clear();bossVisuals.clear();en
 // building an id Set each call (since v12.11.0). Removals still run before creations so a
 // released mesh is reused in the same frame.
 let syncPass=0;
-function syncCollection(entities,collection,kind){const game=getGame(),pass=++syncPass;for(const e of entities){const live=collection.get(e.id);if(live)live.pass=pass;}for(const[id,o]of collection){if(o.pass!==pass){scene.remove(o.mesh);if(kind==='bullet')bulletPool.push(o.mesh);else(kind==='enemy'?enemyPool:freePool)[o.type].push(o.mesh);collection.delete(id);}}for(const e of entities){let o=collection.get(e.id);if(!o){let mesh;if(kind==='bullet'){mesh=bulletPool.pop()||makeBullet();}else{mesh=(kind==='enemy'?enemyPool:freePool)[e.type].pop()||makePlush(THREE,{type:e.type,rescued:kind==='free'});if(kind==='free'){mesh.userData.setRescued?.();mesh.userData.startRescueAnimation?.();}}o={mesh,type:e.type};collection.set(e.id,o);if(kind==='bullet')scene.add(mesh);}if(kind==='bullet')weaponVisuals.styleBullet(o.mesh,e);o.mesh.position.set(e.x,kind==='bullet'?(e.y??game.muzzleOffset.y):0,e.z);o.mesh.rotation.set(0,kind==='bullet'?Math.atan2(e.vx,e.vz):e.angle,0);o.mesh.userData.animate?.(game.time+e.id,true);if(kind==='free')o.mesh.scale.setScalar((e.boss?bossVisualScale(e,o.mesh.userData.radius):1)*Math.min(1,e.life/.65));else if(kind!=='bullet')o.mesh.scale.setScalar(1);}}
+function syncCollection(entities,collection,kind){const game=getGame(),pass=++syncPass;for(const e of entities){const live=collection.get(e.id);if(live)live.pass=pass;}for(const[id,o]of collection){if(o.pass!==pass){scene.remove(o.mesh);if(kind==='bullet')bulletPool.push(o.mesh);else(kind==='enemy'?enemyPool:freePool)[o.type].push(o.mesh);collection.delete(id);}}for(const e of entities){let o=collection.get(e.id);if(!o){let mesh;if(kind==='bullet'){mesh=bulletPool.pop()||makeBullet();}else{mesh=(kind==='enemy'?enemyPool:freePool)[e.type].pop()||makePlush(THREE,{type:e.type,rescued:kind==='free'});if(kind==='free'){mesh.userData.setRescued?.();mesh.userData.startRescueAnimation?.();}}o={mesh,type:e.type};collection.set(e.id,o);if(kind==='bullet')scene.add(mesh);}if(kind==='bullet')weaponVisuals.styleBullet(o.mesh,e);o.mesh.position.set(e.x,kind==='bullet'?(e.y??game.muzzleOffset.y):(e.y??0),e.z);o.mesh.rotation.set(0,kind==='bullet'?Math.atan2(e.vx,e.vz):e.angle,0);o.mesh.userData.animate?.(game.time+e.id,true);if(kind==='free')o.mesh.scale.setScalar((e.boss?bossVisualScale(e,o.mesh.userData.radius):1)*Math.min(1,e.life/.65));else if(kind!=='bullet')o.mesh.scale.setScalar(1);}}
 function updateCamera(){const game=getGame();
  const focus=cameraFocus(game.player,getSize().width,getSize().height);cameraTarget.set(focus.x,focus.y,focus.z);
  camera.position.set(cameraTarget.x+cameraDelta.x,cameraTarget.y+cameraDelta.y,cameraTarget.z+cameraDelta.z);
@@ -19,6 +19,7 @@ function updateCamera(){const game=getGame();
 }
 function syncModels(){const game=getGame(),hero=getHero();
  ordinaryEnemies.length=0;
+ if(game.airborne)ordinaryEnemies.push(...game.airborne);
  if(game.rush&&!game.rush.active)ordinaryEnemies.push(...game.rush.spots);
  for(const e of game.enemies)if(!e.boss)ordinaryEnemies.push(e);
  syncCollection(ordinaryEnemies,enemies,'enemy');
