@@ -96,8 +96,8 @@
     },
     {
       "path": "dialogs.js",
-      "bytes": 12977,
-      "sha256": "97fe4f6b2be7652c505bab462de0e182e9ace26450dcab5ff300b1ec702406fa"
+      "bytes": 13291,
+      "sha256": "f67c68afbbc43288a1a2626a6edbba900132230b13960ce094b9d939a3b9b546"
     },
     {
       "path": "effects.js",
@@ -126,13 +126,13 @@
     },
     {
       "path": "index.html",
-      "bytes": 14705,
-      "sha256": "6d55f160e687a318e7ac54c8f522cddf22b20d369ca12c446beed8efacc6ce70"
+      "bytes": 16539,
+      "sha256": "0b595a2b319856f0dbb234c4a8681d4e4074a4d3e0a1b03fa2ceafadcbf7551e"
     },
     {
       "path": "input-controller.js",
-      "bytes": 7590,
-      "sha256": "0c686e1f180667bfb6a4be39d33fcf9190619e28dc655011aaf0ce8d16571730"
+      "bytes": 7780,
+      "sha256": "720259707a7e66f5068e7d49545261f469d61379efe78eb326d9973eba89f59f"
     },
     {
       "path": "keyboard.js",
@@ -146,8 +146,8 @@
     },
     {
       "path": "loot-art.js",
-      "bytes": 13060,
-      "sha256": "e4167986c5b791139118f3a4b396e2b8d502785669e55c60760db2a334edf88b"
+      "bytes": 13571,
+      "sha256": "92e552260ceea80ad4d99a34383523be2a719876b9a89398f76d7334d0e37870"
     },
     {
       "path": "loot-reward-detail.js",
@@ -206,8 +206,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 40877,
-      "sha256": "d982a0a5bd4cf016d117abe1c58ab9aa4fa9476333ca2c02a1f541f7c710dd61"
+      "bytes": 42520,
+      "sha256": "4a3184d35e9d7de962c767dc1c432fb0a874e8ae6f86efdf59fe522064ca2e1b"
     },
     {
       "path": "touch-visuals.js",

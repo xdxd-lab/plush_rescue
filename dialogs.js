@@ -34,7 +34,7 @@ function bindNextHero(){
  for(const [value] of HERO_CHOICES)$('#nextHero-'+value).onchange=e=>{prefs.hero=e.target.value==='polar'?'polar':'pudding';settings.save();};
 }
 // Break a description only between its effects, never inside one ("2 顆／心").
-const phrases=text=>text.split(/(?<=，)/).map(part=>`<span>${part}</span>`).join('');
+const phrases=text=>`<span>${text.split('，').join('，</span><span>')}</span>`;
 function syncOverlay(){
  const game=getGame();
  sfx.setActive(game.status==='running'&&!document.hidden);

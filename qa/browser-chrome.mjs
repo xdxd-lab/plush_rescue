@@ -9,6 +9,7 @@
 // --experimental-websocket. Run from the repository root:
 //   node qa/browser-chrome.mjs [--shots=DIR] [--views=WxH,...] [--dialogs] [--no-pickup]
 //     [--storage-contexts] [--require-swiftshader]
+// --tablet-hud runs only the four tablet widths, also included in the default suite.
 // Default: the four main viewports (1280x720, 390x844, 360x640, 844x390) plus the
 // storage contexts. --views also accepts the extra sizes 568x320 and 800x600.
 // --dialogs adds the dialog reachability measurements; --no-pickup skips the rest.
@@ -257,7 +258,32 @@ async function tapDrop(page,{mobile,dx=-2,dz=-1.5,where='labelRight',holdMs=0,we
  await settle(page);await page.eval('__T.qa.game.drops.length=0');await page.frames(2);return taken;
 }
 
+async function checkTabletHud(){
+ const page=await openPage({width:601,height:1024});
+ try{
+  await page.click('#start');
+  assert.equal(await page.eval('__T.qa.game.status'),'running');
+  await page.eval('document.fonts.ready.then(()=>true)');
+  for(const width of [601,700,768,900])await check(`tablet HUD: health, timer and rescues do not overlap at ${width}px`,async()=>{
+   await send('Emulation.setDeviceMetricsOverride',{width,height:1024,deviceScaleFactor:1,mobile:false},page.s);
+   await page.frames(2);
+   const {actual,boxes}=await page.eval(`({actual:innerWidth,boxes:['.health','.timer','.rescues'].map(sel=>({
+    sel,...__T.box(sel),visible:getComputedStyle(document.querySelector(sel)).visibility==='visible'
+   }))})`);
+   lastDiag=boxes;
+   assert.equal(actual,width);
+   for(const [i,a] of boxes.entries()){
+    assert.ok(a.visible&&a.width>0&&a.height>0&&a.left>=0&&a.right<=width&&a.top>=0&&a.bottom<=1024,a.sel+' visible in viewport');
+    for(const b of boxes.slice(i+1))
+     assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,a.sel+' overlaps '+b.sel);
+   }
+  });
+ }finally{await page.close();}
+}
+
 async function runAll(){
+ if(!runV3&&process.argv.includes('--tablet-hud'))return checkTabletHud();
+ if(!runV3&&runPickup&&!onlyViews)await checkTabletHud();
 const VIEWS=[{name:'desktop 1280x720',width:1280,height:720},{name:'portrait 390x844',width:390,height:844,mobile:true,scale:3},{name:'small portrait 360x640',width:360,height:640,mobile:true,scale:2},{name:'landscape 844x390',width:844,height:390,mobile:true,scale:3},
  {name:'small landscape 568x320',width:568,height:320,mobile:true,scale:2,extra:true},{name:'short laptop 800x600',width:800,height:600,extra:true}];
 
@@ -661,6 +687,23 @@ async function gestureToEnd(page,mobile){
  }
  return log;
 }
+if(runDialogs)await check('results: Tab wraps through the selected next hero and restart uses that hero',async()=>{
+ const {browserContextId}=await send('Target.createBrowserContext'),page=await openPage({width:800,height:600,context:browserContextId});
+ try{
+  await begin(page,false);
+  await page.eval("__T.qa.game.status='ended';__T.qa.renderOnce();0");
+  await pressKey(page,'Tab');
+  assert.equal(await page.eval('document.activeElement.id'),'nextHero-pudding');
+  await pressKey(page,'ArrowRight');
+  assert.deepEqual(await page.eval('[__T.qa.game.heroId,__T.qa.settings.hero]'),['pudding','polar']);
+  await pressKey(page,'Tab',true);
+  assert.equal(await page.eval('document.activeElement.id'),'again');
+  await pressKey(page,'Tab');
+  assert.equal(await page.eval('document.activeElement.id'),'nextHero-polar');
+  await page.click('#again');
+  assert.deepEqual(await page.eval('[__T.qa.game.status,__T.qa.game.heroId]'),['running','polar']);
+ }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
+});
 if(runDialogs)await check('pause settings: Tab reaches a segmented choice and arrow keys change it',async()=>{
  // Its own context: the choice is stored, and later pages must keep starting from defaults.
  const {browserContextId}=await send('Target.createBrowserContext'),page=await openPage({width:800,height:600,context:browserContextId});
