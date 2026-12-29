@@ -9,6 +9,9 @@
 // --experimental-websocket. Run from the repository root:
 //   node qa/browser-chrome.mjs [--shots=DIR] [--views=WxH,...] [--dialogs] [--no-pickup]
 //     [--storage-contexts] [--require-swiftshader]
+// --pickup-ui checks the XP notices and weapon choices at the four main sizes.
+// --accessibility checks forced colours, reduced motion and double-size text.
+// --tablet-hud runs only the four tablet widths, also included in the default suite.
 // Default: the four main viewports (1280x720, 390x844, 360x640, 844x390) plus the
 // storage contexts. --views also accepts the extra sizes 568x320 and 800x600.
 // --dialogs adds the dialog reachability measurements; --no-pickup skips the rest.
@@ -257,7 +260,114 @@ async function tapDrop(page,{mobile,dx=-2,dz=-1.5,where='labelRight',holdMs=0,we
  await settle(page);await page.eval('__T.qa.game.drops.length=0');await page.frames(2);return taken;
 }
 
+async function checkTabletHud(){
+ const page=await openPage({width:601,height:1024});
+ try{
+  await page.click('#start');
+  assert.equal(await page.eval('__T.qa.game.status'),'running');
+  await page.eval('document.fonts.ready.then(()=>true)');
+  for(const width of [601,700,768,900])await check(`tablet HUD: health, timer and rescues do not overlap at ${width}px`,async()=>{
+   await send('Emulation.setDeviceMetricsOverride',{width,height:1024,deviceScaleFactor:1,mobile:false},page.s);
+   await page.frames(2);
+   const {actual,boxes}=await page.eval(`({actual:innerWidth,boxes:['.health','.timer','.rescues'].map(sel=>({
+    sel,...__T.box(sel),visible:getComputedStyle(document.querySelector(sel)).visibility==='visible'
+   }))})`);
+   lastDiag=boxes;
+   assert.equal(actual,width);
+   for(const [i,a] of boxes.entries()){
+    assert.ok(a.visible&&a.width>0&&a.height>0&&a.left>=0&&a.right<=width&&a.top>=0&&a.bottom<=1024,a.sel+' visible in viewport');
+    for(const b of boxes.slice(i+1))
+     assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,a.sel+' overlaps '+b.sel);
+   }
+  });
+ }finally{await page.close();}
+}
+
+async function checkPickupUI(){
+ const {browserContextId}=await send('Target.createBrowserContext');
+ const page=await openPage({width:1280,height:720,context:browserContextId});
+ try{
+  await begin(page,false);
+  await page.eval("__T.qa.pause();document.querySelector('#autoChoose').click();__T.qa.resume();0");
+  for(const [width,height] of [[1280,720],[390,844],[844,390],[360,640]])await check(`pickup UI ${width}x${height}: rewards stay in XP and choices fit with auto-choice on`,async()=>{
+   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1000},page.s);
+   await page.frames(2);
+   for(const [tone,message] of [['magic','月光扇符 進化了！'],['good','獲得技能 · 輕盈腳步：移動速度 +15%，恢復 1 顆心']]){
+    const [xp,n,bar]=await page.eval(`__T.qa.hud.showNotice('${message}','${tone}',8,2);['.experience','#notice','.xp-track'].map(s=>__T.box(s))`);
+    lastDiag={xp,n,bar};
+    assert.ok(n.height>0&&n.left>=xp.left&&n.right<=xp.right&&n.top>=xp.top&&n.bottom<=bar.top&&bar.bottom<=xp.bottom&&bar.height>0);
+   }
+   // Use an actual pointer on a drawn label while a reward is on screen.
+   const mobile=width<1000;
+   await send('Emulation.setTouchEmulationEnabled',{enabled:mobile},page.s);
+   await page.eval("__T.qa.hud.showNotice('月光扇符 進化了！','magic',60,2)");
+   assert.ok(await tapDrop(page,{mobile,where:'labelLeft'}),'visible label remains tappable');
+   const warning=await page.eval("__T.qa.hud.showNotice('傘兵來了！空中攔截，落地快閃','rush',2,4);__T.box('#notice')");
+   assert.ok(warning.top>0&&warning.bottom<height/2&&warning.left>=0&&warning.right<=width,'danger warning stays above the player');
+   await page.eval('__T.qa.hud.tick(61)');
+   for(const id of ['shotgun','frostwand','cannon']){
+    const data=await page.eval(`(()=>{
+     const g=__T.qa.game;
+     g.weaponLevels['${id}']=2;
+     __T.near('${id}',0,0);g.collectDrops();__T.qa.renderOnce();
+     const d=document.querySelector('#dialog');
+     return {id:'${id}',status:g.status,scroll:d.scrollHeight-d.clientHeight,overflow:d.scrollWidth-d.clientWidth,
+      power:d.querySelector('.incoming .pickup-power').innerText,
+      controls:['#keepWeapon','#replaceWeapon','#pickupRestart','#choiceCountdown'].map(s=>__T.box(s))};
+    })()`);
+    lastDiag=data;
+    assert.equal(data.status,'pickup');
+    assert.match(data.power,/Lv.2 → Lv.3/);assert.ok(data.power.includes('×1.50'));
+    assert.ok(data.scroll<=1&&data.overflow<=1,'all content fits without scrolling');
+    for(const [i,r] of data.controls.entries())assert.ok(r.top>=0&&r.bottom<=height&&r.left>=0&&r.right<=width&&r.height>0&&(i===3||Math.min(r.width,r.height)>=44),'visible countdown and 44px buttons');
+    await page.eval("document.querySelector('#keepWeapon').click();0");
+   }
+  });
+ }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
+}
+
+async function checkAccessibility(){
+ const {browserContextId}=await send('Target.createBrowserContext');
+ const page=await openPage({width:360,height:640,context:browserContextId});
+ try{
+  await check('forced colours keep a solid dialog and distinct progress fills',async()=>{
+   await send('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'},{name:'prefers-reduced-motion',value:'reduce'}]},page.s);
+   const [sheet,track,fill]=await page.eval("['#dialog','.health-track','#healthFill'].map(s=>getComputedStyle(document.querySelector(s)).backgroundColor)");
+   lastDiag={sheet,track,fill};
+   assert.doesNotMatch(sheet,/^rgba/);
+   // System Highlight can be translucent (Chrome uses alpha .8).
+   assert.doesNotMatch(fill,/^rgba\(.*, 0\)$/);assert.notEqual(track,fill);
+   assert.ok(await page.eval("parseFloat(getComputedStyle(document.querySelector('#healthFill')).transitionDuration)<.001"));
+   await send('Emulation.setEmulatedMedia',{features:[]},page.s);
+  });
+  await begin(page,false);
+  // Snapshot the original sizes first so inherited sizes are doubled only once.
+  const measure=()=>page.eval(`(()=>{
+   const d=document.querySelector('#dialog');
+   const sizes=[...d.querySelectorAll('*')].map(e=>[e,parseFloat(getComputedStyle(e).fontSize)]);
+   for(const [e,size] of sizes)e.style.fontSize=size*2+'px';
+   return [d,...d.querySelectorAll('.stat,.pickup-card,.setting,.result-hero,.pickup-power')]
+    .filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth-e.clientWidth]);
+  })()`);
+  await check('360px at 200% text: settings, pickup and results fit horizontally',async()=>{
+   await page.eval('__T.qa.pause();0');
+   assert.deepEqual(await measure(),[],'settings');
+   await page.eval("__T.qa.resume();__T.near('shotgun',0,0);__T.qa.game.collectDrops();__T.qa.renderOnce();0");
+   assert.equal(await page.eval('__T.qa.game.status'),'pickup');
+   assert.deepEqual(await measure(),[],'pickup');
+   await page.eval("document.querySelector('#keepWeapon').click();__T.qa.game.status='ended';__T.qa.renderOnce();0");
+   assert.equal(await page.eval('__T.qa.game.status'),'ended');
+   assert.deepEqual(await measure(),[],'results');
+   assert.ok(await page.eval("(()=>{const b=document.querySelector('.stat b');return b.offsetHeight<parseFloat(getComputedStyle(b).fontSize)*2})()"),'clock on one line');
+  });
+ }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
+}
+
 async function runAll(){
+ if(!runV3&&process.argv.includes('--accessibility'))return checkAccessibility();
+ if(!runV3&&process.argv.includes('--pickup-ui'))return checkPickupUI();
+ if(!runV3&&process.argv.includes('--tablet-hud'))return checkTabletHud();
+ if(!runV3&&runPickup&&!onlyViews){await checkAccessibility();await checkTabletHud();await checkPickupUI();}
 const VIEWS=[{name:'desktop 1280x720',width:1280,height:720},{name:'portrait 390x844',width:390,height:844,mobile:true,scale:3},{name:'small portrait 360x640',width:360,height:640,mobile:true,scale:2},{name:'landscape 844x390',width:844,height:390,mobile:true,scale:3},
  {name:'small landscape 568x320',width:568,height:320,mobile:true,scale:2,extra:true},{name:'short laptop 800x600',width:800,height:600,extra:true}];
 
@@ -661,6 +771,23 @@ async function gestureToEnd(page,mobile){
  }
  return log;
 }
+if(runDialogs)await check('results: Tab wraps through the selected next hero and restart uses that hero',async()=>{
+ const {browserContextId}=await send('Target.createBrowserContext'),page=await openPage({width:800,height:600,context:browserContextId});
+ try{
+  await begin(page,false);
+  await page.eval("__T.qa.game.status='ended';__T.qa.renderOnce();0");
+  await pressKey(page,'Tab');
+  assert.equal(await page.eval('document.activeElement.id'),'nextHero-pudding');
+  await pressKey(page,'ArrowRight');
+  assert.deepEqual(await page.eval('[__T.qa.game.heroId,__T.qa.settings.hero]'),['pudding','polar']);
+  await pressKey(page,'Tab',true);
+  assert.equal(await page.eval('document.activeElement.id'),'again');
+  await pressKey(page,'Tab');
+  assert.equal(await page.eval('document.activeElement.id'),'nextHero-polar');
+  await page.click('#again');
+  assert.deepEqual(await page.eval('[__T.qa.game.status,__T.qa.game.heroId]'),['running','polar']);
+ }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
+});
 if(runDialogs)await check('pause settings: Tab reaches a segmented choice and arrow keys change it',async()=>{
  // Its own context: the choice is stored, and later pages must keep starting from defaults.
  const {browserContextId}=await send('Target.createBrowserContext'),page=await openPage({width:800,height:600,context:browserContextId});

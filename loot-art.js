@@ -170,13 +170,17 @@ function installPanelShader(mat) {
   mat.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 uv=vMapUv;
-      float ink=texture2D(map,uv).r;
+      // Four rotated-grid taps from a sharper mip: one tap at the automatic level
+      // blurs neighbouring CJK strokes together at 12 to 16 px.
+      vec2 dx=dFdx(uv)*.125,dy=dFdy(uv)*.125;
+      float ink=.25*(texture2D(map,uv+dx+3.*dy,-1.4).r+texture2D(map,uv-dx-3.*dy,-1.4).r+
+        texture2D(map,uv+3.*dx-dy,-1.4).r+texture2D(map,uv-3.*dx+dy,-1.4).r);
       vec2 p=(uv-.5)*vec2(384.,112.);
-      vec2 q=abs(p)-vec2(182.,46.);
-      float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-7.;
+      vec2 q=abs(p)-vec2(168.,32.);
+      float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-21.;
       float aa=max(.55,fwidth(edge));
       float inside=1.-smoothstep(-aa,aa,edge);
-      float rim=smoothstep(-4.-aa,-4.+aa,edge);
+      float rim=smoothstep(-5.-aa,-5.+aa,edge);
       vec3 paper=mix(vec3(.012,.021,.035),vec3(.025,.041,.055),uv.y);
       vec3 hue=diffuseColor.rgb;
       vec3 type=mix(hue,vec3(.99,.94,.80),step(.46,uv.y));
@@ -187,12 +191,14 @@ function installPanelShader(mat) {
   return mat;
 }
 
+// A named CJK face first: the generic family can resolve to a heavier, tighter fallback.
+const LABEL_FACE='"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 export function drawLabelMask(ctx,title,subtitle){
   const {width,height,title:headline,subtitle:small}=LABEL_MASTER;
   ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
-  ctx.font=`bold ${headline}px sans-serif`;ctx.fillText(title,width/2,subtitle?148:224,1424);
-  if(subtitle){ctx.font=`bold ${small}px sans-serif`;ctx.fillText(subtitle,width/2,332,1424);}
+  ctx.font=`600 ${headline}px ${LABEL_FACE}`;ctx.fillText(title,width/2,subtitle?148:224,1424);
+  if(subtitle){ctx.font=`600 ${small}px ${LABEL_FACE}`;ctx.fillText(subtitle,width/2,332,1424);}
 }
 
 // Reuse one staging canvas, retain compact R8 data so WebGL context restore

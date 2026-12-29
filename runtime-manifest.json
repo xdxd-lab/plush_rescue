@@ -1,8 +1,8 @@
 {
-  "version": "12.16.0",
-  "revision": "v12.16.0-paratroopers-r1",
-  "source_commit": "d8171075da1e11f9f17d560ea34f95ff8a6dc543",
-  "layout": "Static V12.16.0: paratrooper drops with telegraphed landing dashes; scene layout and collision unchanged",
+  "version": "12.16.2",
+  "revision": "v12.16.2-ui-polish2-r1",
+  "source_commit": "32fe56cf9294a1c20b9f5ea8b2958262442ccc25",
+  "layout": "Static V12.16.2: compact pickup dialog, in-rail reward notices and accessibility fixes; gameplay, scene layout and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.png",
@@ -66,8 +66,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 307,
-      "sha256": "ec4612a3970e6821a28a614deb7f76a476e2c057c5329907acf090ee2de51810"
+      "bytes": 305,
+      "sha256": "53f12bfb1eaacfeacf1c4b2a410b6482aa52a9df02299fd8c94dd1ad184d6fd2"
     },
     {
       "path": "camera.js",
@@ -96,8 +96,8 @@
     },
     {
       "path": "dialogs.js",
-      "bytes": 12977,
-      "sha256": "97fe4f6b2be7652c505bab462de0e182e9ace26450dcab5ff300b1ec702406fa"
+      "bytes": 13278,
+      "sha256": "c46a6ed28ab4321e95149d36d8dbbbc682129c1f347c081becdaf86693d77c26"
     },
     {
       "path": "effects.js",
@@ -121,18 +121,18 @@
     },
     {
       "path": "hud.js",
-      "bytes": 11361,
-      "sha256": "7b5ba5d8e131e765daaaac4cb84cbbbeee9f049bea353d405d4d368e36ca2f49"
+      "bytes": 11413,
+      "sha256": "a5786970bc8beb468a7f573a016db342fd7c12129fd9c97cd943487520dd452e"
     },
     {
       "path": "index.html",
-      "bytes": 14705,
-      "sha256": "6d55f160e687a318e7ac54c8f522cddf22b20d369ca12c446beed8efacc6ce70"
+      "bytes": 16778,
+      "sha256": "f903b36e47f44b34262e639c9adc2f864d6f3372bb51d603efba22bd6dc87528"
     },
     {
       "path": "input-controller.js",
-      "bytes": 7590,
-      "sha256": "0c686e1f180667bfb6a4be39d33fcf9190619e28dc655011aaf0ce8d16571730"
+      "bytes": 7780,
+      "sha256": "720259707a7e66f5068e7d49545261f469d61379efe78eb326d9973eba89f59f"
     },
     {
       "path": "keyboard.js",
@@ -146,8 +146,8 @@
     },
     {
       "path": "loot-art.js",
-      "bytes": 13060,
-      "sha256": "e4167986c5b791139118f3a4b396e2b8d502785669e55c60760db2a334edf88b"
+      "bytes": 13571,
+      "sha256": "92e552260ceea80ad4d99a34383523be2a719876b9a89398f76d7334d0e37870"
     },
     {
       "path": "loot-reward-detail.js",
@@ -161,8 +161,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 22421,
-      "sha256": "cd0a1cbcf05da686e1183276268121efcbce70249329580eb63cbfe5049c0204"
+      "bytes": 22419,
+      "sha256": "a603e759c96cefdb706d1e897904a54b29af884d652ee9d9e5e93b234d71aa0d"
     },
     {
       "path": "maps.js",
@@ -206,8 +206,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 40877,
-      "sha256": "d982a0a5bd4cf016d117abe1c58ab9aa4fa9476333ca2c02a1f541f7c710dd61"
+      "bytes": 45662,
+      "sha256": "1f7813fe1ec6a6ba6c88c12d8c64c027200bc4cea33393805f039ecfcbbaa36c"
     },
     {
       "path": "touch-visuals.js",

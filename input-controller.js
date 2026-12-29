@@ -67,7 +67,9 @@ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 // checkbox, slider, select, Space, or Escape behavior.
 document.addEventListener('keydown',e=>{const game=getGame();
  if(e.key!=='Tab'||game.status==='running')return;
- const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled):not([tabindex="-1"]),[tabindex="0"]')];
+ // Each radio group has a selection. Only that radio is a Tab stop, including
+ // when the results dialog wraps from #again back to the next hero.
+ const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled):not([tabindex="-1"]),[tabindex="0"]')].filter(el=>el.type!=='radio'||el.checked);
  if(!controls.length)return;
  const first=controls[0],last=controls[controls.length-1];
  if(!dialog.contains(document.activeElement)||(!e.shiftKey&&document.activeElement===last)){e.preventDefault();first.focus();}

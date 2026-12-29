@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {matrixNames,matrixComplete,matrixCaseValid,lifecycleValid,completeDiagnostic,expectedCaseNames,parseMatrixRuns} from './chrome-q2-validation.mjs';
 
-const matrix=()=>({results:matrixNames.map((name)=>({name,ok:true})),passed:20,failed:0,notRun:0,
+const matrix=()=>({results:matrixNames.map((name)=>({name,ok:true})),passed:21,failed:0,notRun:0,
  aborted:null,fatal:null,consoleErrors:[],webglDiagnostics:[{version:'WebGL 2.0',renderer:'SwiftShader'}]});
 const goodMatrix=report=>matrixCaseValid({exit:{code:0},outerTimedOut:false,cleanupSafe:true,shotsPresent:true,report});
 test('matrix requires every result in its emitted order',()=>{
- assert.equal(matrixNames.length,21);
+ assert.equal(matrixNames.length,22);
  assert.equal(goodMatrix(matrix()),true);
  const missing=matrix();missing.results.splice(7,1);assert.equal(matrixComplete(missing),false);
  const reversed=matrix();[reversed.results[6],reversed.results[7]]=[reversed.results[7],reversed.results[6]];
@@ -62,4 +63,12 @@ test('a five-case run cannot pass',()=>{
  assert.equal(parseMatrixRuns(['--matrix-runs=2']),2);
  for(const value of ['0','3','01','1.0',''])assert.throws(()=>parseMatrixRuns([`--matrix-runs=${value}`]));
  assert.throws(()=>parseMatrixRuns(['--matrix-runs=1','--matrix-runs=2']));
+});
+// CI compares the report with matrixNames, so a check added to the harness alone
+// fails there although every check passed. Catch that here, before a push.
+test('every unconditional or --dialogs check of the harness is in the expected matrix',()=>{
+ const source=fs.readFileSync(new URL('./browser-chrome.mjs',import.meta.url),'utf8');
+ const names=[...source.matchAll(/^if\((?!selfTest\b)[^\n]*?\)await check\('([^']+)'/gm)].map(m=>m[1]);
+ assert.ok(names.length>=7,'the harness still declares its checks this way');
+ for(const name of names)assert.ok(matrixNames.includes(name),name);
 });
