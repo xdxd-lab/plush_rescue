@@ -55,6 +55,9 @@ const storageView=process.argv.includes('--storage-contexts')&&onlyViews?.length
  ?{width:Number(onlyViews[0].split('x')[0]),height:Number(onlyViews[0].split('x')[1])}
  :{width:800,height:600};
 const requireSwiftShader=process.argv.includes('--require-swiftshader');
+// Only the port file may trigger a fresh launch. Handshakes and checks run once.
+const PORT_TIMEOUT_MS=Number(process.env.PORT_TIMEOUT_MS||20000);
+assert.ok(Number.isFinite(PORT_TIMEOUT_MS)&&PORT_TIMEOUT_MS>0,'invalid PORT_TIMEOUT_MS');
 const CHECK_TIMEOUT_MS=Number(process.env.CHECK_TIMEOUT_MS||240000),CDP_TIMEOUT_MS=Number(process.env.CDP_TIMEOUT_MS||60000),SETUP_TIMEOUT_MS=Number(process.env.SETUP_TIMEOUT_MS||15000);
 const selfTest=process.argv.find(a=>a.startsWith('--self-test='))?.slice(12);
 const runV3=process.argv.includes('--v3-audio');
@@ -86,16 +89,19 @@ async function stopBrowser(){
 // Stop everything the run started; later CDP calls from a still-running check are refused.
 async function abortRun(reason){if(run.aborted)return;run.aborted=reason;console.error(`ABORT ${reason}`);
  abortTelemetry=emitTelemetry('abort');await stopBrowser();}
+async function removeBrowserProfile(){
+  // Chrome may still be writing while it exits; remove until the directory is really gone.
+  const removeProfile=async()=>{for(let i=0;profile&&i<10&&fs.existsSync(profile);i++){try{fs.rmSync(profile,{recursive:true,force:true});}catch{}if(fs.existsSync(profile))await sleep(300);}};
+  await removeProfile();if(profile){await sleep(500);await removeProfile();}
+  if(profile&&fs.existsSync(profile))console.error('could not remove '+profile);
+}
 let cleaning=null;
 function cleanup(){
  return cleaning??=(async()=>{
   await stopBrowser();
   if(server){server.closeAllConnections?.();await new Promise(r=>server.close(()=>r()));}
   if(blackhole){for(const sock of blackhole.sockets)sock.destroy();await new Promise(r=>blackhole.close(()=>r()));}
-  // Chrome may still be writing while it exits; remove until the directory is really gone.
-  const removeProfile=async()=>{for(let i=0;profile&&i<10&&fs.existsSync(profile);i++){try{fs.rmSync(profile,{recursive:true,force:true});}catch{}if(fs.existsSync(profile))await sleep(300);}};
-  await removeProfile();if(profile){await sleep(500);await removeProfile();}
-  if(profile&&fs.existsSync(profile))console.error('could not remove '+profile);
+  await removeBrowserProfile();
  })();
 }
 for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.on(sig,()=>{console.error(`signal ${sig}: cleaning up`);run.aborted??=`signal ${sig}`;abortTelemetry??=emitTelemetry('signal');cleanup().finally(()=>process.exit(130));});
@@ -114,11 +120,28 @@ origin=`http://127.0.0.1:${server.address().port}`;
 console.error(`loopback origin ${origin}`);
 
 // ---- Chrome + DevTools protocol -------------------------------------------------------
-profile=fs.mkdtempSync(path.join(os.tmpdir(),'plush-chrome-'));console.error(`profile ${profile}`);
-chrome=spawn(CHROME,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','--no-default-browser-check','--disable-breakpad','--disable-crash-reporter','--disable-background-timer-throttling','--disable-renderer-backgrounding','about:blank'],{stdio:'ignore',detached:true});
-console.error(`chrome pid ${chrome.pid}`);
-let port=null;for(let i=0;i<100&&!port;i++){await sleep(100);try{port=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{}}
-assert.ok(port,'Chrome did not open a DevTools port');
+let port=null;
+for(let attempt=1;attempt<=2;attempt++){
+ profile=fs.mkdtempSync(path.join(os.tmpdir(),'plush-chrome-'));console.error(`profile ${profile}`);
+ chrome=spawn(CHROME,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','--no-default-browser-check','--disable-breakpad','--disable-crash-reporter','--disable-background-timer-throttling','--disable-renderer-backgrounding','about:blank'],{stdio:'ignore',detached:true});
+ console.error(`chrome pid ${chrome.pid}`);
+ const deadline=performance.now()+PORT_TIMEOUT_MS;
+ while(!run.aborted&&chrome.exitCode===null&&chrome.signalCode===null&&performance.now()<deadline){
+  await sleep(100);
+  try{port=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];}catch{}
+  if(port)break;
+ }
+ if(run.aborted)throw new Error(run.aborted);
+ if(port)break;
+ if(attempt===2)throw new Error('Chrome did not open a DevTools port after 2 attempts');
+ await stopBrowser();
+ await removeBrowserProfile();
+ if(run.aborted)throw new Error(run.aborted);
+ assert.ok(!fs.existsSync(profile),'Chrome profile still exists before retry');
+ try{process.kill(-chrome.pid,0);throw new Error('Chrome group still alive before retry');}
+ catch(e){if(e.code!=='ESRCH')throw e;}
+ console.error('Chrome did not open a DevTools port; retrying startup (2/2) with a fresh profile');
+}
 console.error(`devtools port ${port}`);
 // Both handshake steps are bounded; a failure throws and the caller's finally cleans up.
 // --self-test=handshake-http / handshake-ws point one step at a socket that never answers.

@@ -1,6 +1,7 @@
 // Branch-only Linux diagnostic: two real 1280x720 Chrome runs and bounded
 // lifecycle failure probes. Uses only Node's standard library.
 import fs from 'node:fs';
+import {latestLaunch} from './chrome-launch.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
@@ -66,8 +67,7 @@ async function runCase(name,args,limits,expected){
  fs.writeFileSync(path.join(dir,'stdout.json'),stdout);
  fs.writeFileSync(path.join(dir,'stderr.log'),stderr);
  let report=null;try{report=JSON.parse(stdout.trim());}catch{}
- const profile=stderr.match(/^profile (.+)$/m)?.[1]??null;
- const browserPid=Number(stderr.match(/^chrome pid (\d+)$/m)?.[1]??0);
+ const {profile,pid:browserPid}=latestLaunch(stderr);
  const originMatch=stderr.match(/^loopback origin (http:\/\/127\.0\.0\.1:(\d+))$/m);
  const origin=originMatch?.[1]??null;
  const httpPort=validPort(originMatch?.[2]);
