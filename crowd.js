@@ -78,7 +78,7 @@ export function createCrowd(THREE, scene, limits) {
     record.parts.length = 0;
     function visit(part) {
       const descriptor = {part, children: part.children.slice(), end: 0, geometry: null, geometryUUID: null,
-        material: null, materialUUID: null, members: null, batch: null};
+        material: null, materialUUID: null, members: null, batch: null, parent: null, local: null};
       record.parts.push(descriptor);
       part.addEventListener('childadded', record.invalidate);
       part.addEventListener('childremoved', record.invalidate);
@@ -90,7 +90,7 @@ export function createCrowd(THREE, scene, limits) {
     return record.parts;
   }
 
-  function collect(descriptor) {
+  function resolveBatch(descriptor) {
     const part = descriptor.part, geometry = part.geometry, material = part.material;
     let changed = descriptor.geometry !== geometry || descriptor.geometryUUID !== geometry.uuid ||
       descriptor.material !== material;
@@ -109,7 +109,7 @@ export function createCrowd(THREE, scene, limits) {
       const key = keyFor(part);
       batch = batches.get(key);
       if (!batch) {
-        batch = {geometry, material, mesh: null, matrices: [], count: 0, castShadow: false};
+        batch = {geometry, material, mesh: null, draws: [], count: 0, castShadow: false, enemyCount: 0, enemyShadow: false};
         batches.set(key, batch);
       }
       descriptor.geometry = geometry;
@@ -119,18 +119,88 @@ export function createCrowd(THREE, scene, limits) {
       descriptor.members = Array.isArray(material) ? material.flatMap(m => [m, m.uuid]) : null;
       descriptor.batch = batch;
     }
+    return batch;
+  }
+
+  function enqueue(batch, draw) {
     if (batch.count >= maxInstances) {
       throw new RangeError(`Crowd batch exceeds its ${maxInstances}-instance limit.`);
     }
-    // Retain references, not Matrix4 copies. Final capacity is known before
-    // allocation, so a large first wave still allocates only once per batch.
-    batch.matrices[batch.count++] = part.matrixWorld;
-    batch.castShadow ||= part.castShadow;
+    batch.draws[batch.count++] = draw;
+    batch.castShadow ||= draw.part.castShadow;
+  }
+
+  // Detached enemies always come first. Their outfits, part visibility and
+  // shadow flags are fixed. Only the uploaded instances consume leaf world
+  // transforms, so their detached source meshes need no matrixWorld writes.
+  // Reuse batch prefixes while the same models appear in the same order.
+  // Rescues and allies append independently.
+  const enemyRoots = [], joints = [];
+  function syncEnemies(enemies) {
+    let i = 0, rebuild = false;
+    for (const {mesh} of enemies.values()) {
+      if (!mesh.visible) continue;
+      const record = roots.get(mesh);
+      if (enemyRoots[i++] !== mesh || record.dirty) { rebuild = true; break; }
+      record.generation = generation;
+    }
+    if (rebuild || i !== enemyRoots.length) {
+      enemyRoots.length = joints.length = 0;
+      for (const {mesh} of enemies.values()) {
+        if (!mesh.visible) continue;
+        enemyRoots.push(mesh);
+        const parts = descriptors(mesh);
+        for (let j = 0; j < parts.length;) {
+          const desc = parts[j++], part = desc.part;
+          if (!part.visible) { j = desc.end; continue; }
+          if (part.children.length || part.matrixAutoUpdate) joints.push(part);
+          if (!part.isMesh) continue;
+          desc.parent = part.parent.matrixWorld.elements;
+          desc.local = part.matrix.elements;
+          enqueue(resolveBatch(desc), desc);
+        }
+      }
+      for (const batch of batches.values()) {
+        batch.enemyCount = batch.count;
+        batch.enemyShadow = batch.castShadow;
+      }
+    } else {
+      for (const batch of batches.values()) {
+        batch.count = batch.enemyCount;
+        batch.castShadow = batch.enemyShadow;
+      }
+    }
+    // Only parents need an intermediate world matrix. Animated leaves
+    // need their local matrix composed before writing the instance buffer.
+    for (const joint of joints) {
+      if (joint.matrixAutoUpdate) joint.updateMatrix();
+      if (!joint.children.length) continue;
+      if (joint.parent) joint.matrixWorld.multiplyMatrices(joint.parent.matrixWorld, joint.matrix);
+      else joint.matrixWorld.copy(joint.matrix);
+      joint.matrixWorldNeedsUpdate = false;
+    }
+  }
+
+  // Three stores columns contiguously. A plush transform is affine, with
+  // bottom row [0,0,0,1]. Fuse parent × local and the Float32 upload copy.
+  function writeAffine(out, offset, a, b) {
+    for (let column = 0; column < 12; column += 4) {
+      const x = b[column], y = b[column + 1], z = b[column + 2];
+      out[offset++] = a[0]*x + a[4]*y + a[8]*z;
+      out[offset++] = a[1]*x + a[5]*y + a[9]*z;
+      out[offset++] = a[2]*x + a[6]*y + a[10]*z;
+      out[offset++] = 0;
+    }
+    const x = b[12], y = b[13], z = b[14];
+    out[offset++] = a[0]*x + a[4]*y + a[8]*z + a[12];
+    out[offset++] = a[1]*x + a[5]*y + a[9]*z + a[13];
+    out[offset++] = a[2]*x + a[6]*y + a[10]*z + a[14];
+    out[offset] = 1;
   }
 
   // collections contain Map/Array values of {mesh}, matching the entity pools.
   // The caller marks resets/QA mutations dirty as well as simulation frames.
-  function sync(collections, {dirty = true} = {}) {
+  function sync(collections, {dirty = true, fixedEnemies = null} = {}) {
     if (disposed) throw new Error('Cannot sync a disposed crowd renderer.');
     uploadBytes = 0;
     if (!dirty) return false;
@@ -140,7 +210,17 @@ export function createCrowd(THREE, scene, limits) {
       batch.castShadow = false;
     }
     generation++;
+    const prefix = fixedEnemies === collections[0] ? fixedEnemies : null;
+    if (prefix) syncEnemies(prefix);
+    else if (enemyRoots.length) {
+      enemyRoots.length = joints.length = 0;
+      for (const batch of batches.values()) {
+        batch.enemyCount = 0;
+        batch.enemyShadow = false;
+      }
+    }
     for (const collection of collections) {
+      if (collection === prefix) continue;
       for (const {mesh} of collection.values()) {
         // Changed local transforms set matrixWorldNeedsUpdate themselves.
         // Never force the whole tree merely because simulation advanced.
@@ -149,7 +229,7 @@ export function createCrowd(THREE, scene, limits) {
         for (let i = 0; i < parts.length;) {
           const descriptor = parts[i], part = descriptor.part;
           if (part.visible === false) { i = descriptor.end; continue; }
-          if (part.isMesh) collect(descriptor);
+          if (part.isMesh) enqueue(resolveBatch(descriptor), descriptor);
           i++;
         }
       }
@@ -163,7 +243,7 @@ export function createCrowd(THREE, scene, limits) {
 
     instances = visibleBatches = 0;
     for (const batch of batches.values()) {
-      batch.matrices.length = batch.count;
+      batch.draws.length = batch.count;
       if (batch.count) ensureCapacity(batch);
       const mesh = batch.mesh;
       if (!mesh) continue;
@@ -175,7 +255,11 @@ export function createCrowd(THREE, scene, limits) {
       // never cause an inactive tail to upload when the batch reappears.
       attribute.clearUpdateRanges();
       if (!batch.count) continue;
-      for (let i = 0; i < batch.count; i++) mesh.setMatrixAt(i, batch.matrices[i]);
+      for (let i = 0; i < batch.enemyCount; i++) {
+        const draw = batch.draws[i];
+        writeAffine(attribute.array, i * 16, draw.parent, draw.local);
+      }
+      for (let i = batch.enemyCount; i < batch.count; i++) mesh.setMatrixAt(i, batch.draws[i].part.matrixWorld);
       attribute.addUpdateRange(0, batch.count * 16);
       attribute.needsUpdate = true;
       instances += batch.count;
@@ -190,8 +274,10 @@ export function createCrowd(THREE, scene, limits) {
   function clear() {
     for (const record of roots.values()) release(record);
     roots.clear();
+    enemyRoots.length = joints.length = 0;
     for (const batch of batches.values()) {
-      batch.count = batch.matrices.length = 0;
+      batch.enemyShadow = false;
+      batch.enemyCount = batch.count = batch.draws.length = 0;
       if (!batch.mesh) continue;
       batch.mesh.count = 0;
       batch.mesh.visible = false;

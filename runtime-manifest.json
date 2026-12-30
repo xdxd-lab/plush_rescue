@@ -86,8 +86,8 @@
     },
     {
       "path": "characters.js",
-      "bytes": 36635,
-      "sha256": "cd2aee11aeee42cd73734446ca8d768aeb4cb263be8016778958977dd6d50000"
+      "bytes": 36638,
+      "sha256": "ee7280d0c0dc0d479666b611279e6b5827af683112f0fdb4c6a911f512d19518"
     },
     {
       "path": "choice-timer.js",
@@ -101,8 +101,8 @@
     },
     {
       "path": "crowd.js",
-      "bytes": 8859,
-      "sha256": "616a6dbff523f30d4046ec7357960ec322d97f0ed71ddafef81d1f6faba69a5a"
+      "bytes": 12390,
+      "sha256": "d6e2bd76943f458abbde7821dcb55dedbeeae48a8a7d2329ec9a07d00b273924"
     },
     {
       "path": "dialogs.js",
@@ -201,8 +201,8 @@
     },
     {
       "path": "render-sync.js",
-      "bytes": 4543,
-      "sha256": "39da7520592170d06e3e64aa0c420013aa9550d78fc681ab65a830ff6e1877d4"
+      "bytes": 4564,
+      "sha256": "282038894b0a8e778ba2ebc44ac4499b62de26aad71b9369dcaab279dd8dac62"
     },
     {
       "path": "settings-store.js",

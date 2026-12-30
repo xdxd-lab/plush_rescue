@@ -559,7 +559,7 @@ export function makePlush(THREE,{hero=false,heroId='pudding',type=0,rescued=fals
     const activeFeet=root.userData.rescued?restored.feet:feet,activeArms=root.userData.rescued?restored.arms:arms,activeEars=root.userData.rescued?restored.ears:ears;
     activeFeet[0].rotation.x=step*.24*speed;activeFeet[1].rotation.x=-step*.24*speed;
     if(!hero){activeArms[0].rotation.x=-step*.12*speed;activeArms[1].rotation.x=step*.12*speed;}
-    for(const {mesh,z,x=0} of activeEars){mesh.rotation.x=x+step*.04*speed;mesh.rotation.z=z+step*.028*speed;}
+    for(const {mesh,z,x=0} of activeEars){mesh.rotation.set(x+step*.04*speed,mesh.rotation.y,z+step*.028*speed);}
   };
   // Decorative local transforms are authored once. Keep only the root, rig
   // and animated joints live. Newly attached weapon/boss nodes retain Three's
