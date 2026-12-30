@@ -1,8 +1,8 @@
 {
-  "version": "12.16.2",
-  "revision": "v12.16.2-ui-polish2-r1",
-  "source_commit": "32fe56cf9294a1c20b9f5ea8b2958262442ccc25",
-  "layout": "Static V12.16.2: compact pickup dialog, in-rail reward notices and accessibility fixes; gameplay, scene layout and collision unchanged",
+  "version": "12.17.0",
+  "revision": "v12.17.0-tiered-loading-r1",
+  "source_commit": "5a790cf07a042f1d09397497fce5c44b9460af32",
+  "layout": "Static V12.17.0: tiered loading, smaller portraits and faster map textures; gameplay, layout and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 305,
-      "sha256": "53f12bfb1eaacfeacf1c4b2a410b6482aa52a9df02299fd8c94dd1ad184d6fd2"
+      "bytes": 309,
+      "sha256": "33ca71f0262d3fa2960ad961a00d48be3b069a461d511fdbdd8e2228f1d4322e"
     },
     {
       "path": "camera.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18555,
-      "sha256": "d2be0bc98eba18b6945282cbe8a2364af948b2da8f9825f2326b7104cf6a88e6"
+      "bytes": 18559,
+      "sha256": "d040dd9bf08f587a1dc245459d35c24c53cd967c216e6e647c033dc4becb49a6"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24417,
-      "sha256": "c72c2a25302cea133b4e5095779b9381ee058a2d3ba658ca6223245529c4717d"
+      "bytes": 24421,
+      "sha256": "4139c21bd6419c4defdebf4a55a1eb8392c6634ee8fe45de734dd4d32f43c399"
     },
     {
       "path": "maps.js",
