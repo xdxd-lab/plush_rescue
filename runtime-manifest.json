@@ -1,8 +1,8 @@
 {
-  "version": "12.17.0",
-  "revision": "v12.17.0-tiered-loading-r1",
-  "source_commit": "5a790cf07a042f1d09397497fce5c44b9460af32",
-  "layout": "Static V12.17.0: tiered loading, smaller portraits and faster map textures; gameplay, layout and collision unchanged",
+  "version": "12.17.1",
+  "revision": "v12.17.1-crowd-r1",
+  "source_commit": "931ca87fa211eaaaa47db1c641d3864c6c095ceb",
+  "layout": "Static V12.17.1: cheaper per-frame crowd rendering; gameplay, visuals and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 309,
-      "sha256": "33ca71f0262d3fa2960ad961a00d48be3b069a461d511fdbdd8e2228f1d4322e"
+      "bytes": 300,
+      "sha256": "da0fd0776cbcbc00d4c9aa49c475f751f6febe9849df1df2374fecce70d29737"
     },
     {
       "path": "camera.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18559,
-      "sha256": "d040dd9bf08f587a1dc245459d35c24c53cd967c216e6e647c033dc4becb49a6"
+      "bytes": 18550,
+      "sha256": "8052cecd0c064657fb0cc009e190f278f06b7dacde285ab804a0d7735ef151b7"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24421,
-      "sha256": "4139c21bd6419c4defdebf4a55a1eb8392c6634ee8fe45de734dd4d32f43c399"
+      "bytes": 24412,
+      "sha256": "d69d81a102126069909a90c02d804ca0d1025c533d54602afe0983844f884079"
     },
     {
       "path": "maps.js",
