@@ -16,8 +16,8 @@ const read=(path,enc)=>fs.readFileSync(new URL(path,root),enc);
 // result must stay exactly the V11 one (V11 sha e27a995b…).
 test('weapon-visuals.js draws drops exactly as V11 did, now from DROP_GEOMETRY',async()=>{
  const {createWeaponVisuals,DROP_GEOMETRY:G}=await import('../weapon-visuals.js');
- assert.deepEqual({ringY:G.ringY,ringScale:G.ringScale,floatY:G.floatY,floatBob:G.floatBob,labelY:G.labelY,labelWidth:G.labelWidth,labelHeight:G.labelHeight,labelDistance:G.labelDistance},
-  {ringY:.09,ringScale:.54,floatY:.70,floatBob:.09,labelY:1.48,labelWidth:2.5,labelHeight:.73,labelDistance:8.5});
+ assert.deepEqual({ringY:G.ringY,ringScale:G.ringScale,floatY:G.floatY,floatBob:G.floatBob,labelY:G.labelY,labelWidth:G.labelWidth,labelHeight:G.labelHeight},
+  {ringY:.09,ringScale:.54,floatY:.70,floatBob:.09,labelY:1.48,labelWidth:2.5,labelHeight:.73});
  const scene=new THREE.Scene(),wv=createWeaponVisuals(THREE,scene),hero=new THREE.Group();
  const game={drops:[{id:1,kind:'weapon',weaponId:'shotgun',x:0,z:8.4,life:30},{id:2,kind:'weapon',weaponId:'burst',x:0,z:8.6,life:30}],bombs:[],player:{x:0,z:0},loadout:{main:'pulse',offhand:'moonfan'},weaponLevels:{},magic:{},enemies:[]};
  wv.sync(game,hero);wv.update(0,[],game,null);
@@ -29,7 +29,7 @@ test('weapon-visuals.js draws drops exactly as V11 did, now from DROP_GEOMETRY',
   assert.deepEqual(label.position.toArray(),[0,1.48,0]);assert.deepEqual(label.scale.toArray(),[2.5,.73,1]);
   assert.ok(Math.abs(float.position.y-.70)<=.09+1e-9);
  }
- assert.deepEqual([...wv.drawnDrops()],[[1,{labelVisible:true}],[2,{labelVisible:false}]],'label shows under 8.5 units only, as in V11');
+ assert.deepEqual([...wv.drawnDrops()],[[1,{labelVisible:true}],[2,{labelVisible:true}]],'both sides of the old 8.5-unit limit are named');
  wv.clear();assert.equal(wv.drawnDrops().size,0,'nothing is reported once cleared');
 });
 

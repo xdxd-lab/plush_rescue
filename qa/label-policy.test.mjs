@@ -1,11 +1,12 @@
-// Drop label policy: within labelDistance, show only the nearest few labels
-// (3 portrait, 5 landscape), none on top of the hero, none overlapping, with a
+// Drop label policy: any drop on screen, show only the nearest few labels
+// (6 portrait, 10 landscape), none on top of the hero, none overlapping, with a
 // small hysteresis. Uses the real game camera. Run: node --test qa/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {createWeaponVisuals,dropLabelBox,DROP_GEOMETRY as G,LABEL_FONT,LABEL_POLICY as L} from '../weapon-visuals.js';
 import {createGameCamera,cameraFocus,cameraOffset} from '../camera.js';
+import {LABEL_CACHE} from '../loot-art.js';
 import {makePlush} from '../characters.js';
 import * as ui from '../ui.js';
 
@@ -35,7 +36,7 @@ function labelRects(t,camera,width,height){
 // Twelve drops in a ring of radii 2–7 around the player: a crowded opening.
 const crowd=()=>Array.from({length:12},(_,i)=>{const a=i*2.4,r=2+i*.42;return {x:Math.sin(a)*r,z:Math.cos(a)*r};});
 
-test('a crowded frame shows at most 3 labels in portrait or a short window and 5 otherwise, never overlapping',()=>{
+test('a crowded frame stays within the label budget and never overlaps',()=>{
  for(const [name,[w,h]] of Object.entries(VIEWS)){
   const camera=view(w,h),t=scene(crowd(),camera),shown=t.labels(),budget=h<L.shortHeight?L.short:h>w?L.portrait:L.landscape;
   assert.ok(shown.length>=2&&shown.length<=budget,`${name}: ${shown.length} labels`);
@@ -46,8 +47,8 @@ test('a crowded frame shows at most 3 labels in portrait or a short window and 5
 });
 
 test('the nearest drops get the labels; drops without one stay drawn',()=>{
- const camera=view(390,844),t=scene([{x:0,z:2},{x:-2.5,z:-1},{x:3,z:3},{x:-6,z:4},{x:5,z:-5}],camera);
- assert.deepEqual(t.labels().sort(),[1,2,3]);assert.equal(t.wv.drawnDrops().size,5,'every drop is still drawn');
+ const camera=view(390,844),t=scene(seven(),camera);
+ assert.deepEqual(t.labels().sort(),[1,2,3,4,5,6]);assert.equal(t.wv.drawnDrops().size,7,'every drop is still drawn');
 });
 
 test('a drop right next to the hero shows no label; the label returns as it moves away',()=>{
@@ -57,26 +58,37 @@ test('a drop right next to the hero shows no label; the label returns as it move
  t.game.drops[0].x=-2.6;t.game.drops[0].z=-1.5;t.frame();assert.deepEqual(t.labels(),[1]);
 });
 
-test('labels keep the V11 distance limit',()=>{
- const camera=view(1280,720),t=scene([{x:0,z:8.4},{x:0,z:-8.6}],camera);
- assert.ok(!t.labels().includes(2),'beyond labelDistance');
+test('a drop anywhere on screen is named, however far from the hero',()=>{
+ for(const [name,[w,h]] of Object.entries(VIEWS)){
+  const camera=view(w,h),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1).setY(0).normalize();
+  for(const d of [8.4,8.6,11,14]){
+   const t=scene([{x:up.x*d,z:up.z*d}],camera);assert.deepEqual(t.labels(),[1],`${name}: ${d} units up the screen`);
+  }
+  assert.deepEqual(scene([{x:up.x*60,z:up.z*60}],camera).labels(),[],`${name}: off screen`);
+ }
 });
 
-// Portrait frame: drop 1 nearest (2.51), then 2 (2.83) and 3 (3.40), drop 4 farther
-// (5.50). No label meets another, so each test here is only about the label choice.
-const four=()=>[{x:-1.85,z:1.7},{x:.61,z:-2.76},{x:-2.95,z:-1.7},{x:0,z:5.5}];
+test('the label texture cache holds more than the largest budget',()=>{
+ assert.ok(Math.max(L.portrait,L.landscape,L.short)<LABEL_CACHE);
+});
+
+// Portrait frame, nearest first: drops 1-6 fill the budget (2.6 to 5.5 units) and
+// drop 7 (6.8) waits. No label meets another, so each test here is only about the choice.
+const seven=()=>[{x:.2,z:2.59},{x:-.36,z:-3.18},{x:2.23,z:-2.95},{x:-2.75,z:3.31},{x:-4.9,z:.03},{x:1,z:5.41},{x:6.45,z:2.16}];
+// Clear of them all, a little farther than drop 7 (within the keep margin).
+const newcomer=()=>({id:8,kind:'weapon',weaponId:'cannon',x:3.74,z:6.03,life:30});
 
 test('a label already shown keeps its place over a slightly nearer newcomer (no flicker)',()=>{
- const camera=view(390,844),t=scene(four(),camera);
- assert.deepEqual(t.labels().sort(),[1,2,3]);
- // Drop 4 comes a little nearer than drop 3 (within the keep margin): no swap.
- const d3=Math.hypot(t.game.drops[2].x,t.game.drops[2].z),d4=t.game.drops[3];const k=(d3-L.keep/2)/Math.hypot(d4.x,d4.z);d4.x*=k;d4.z*=k;t.frame();
- assert.deepEqual(t.labels().sort(),[1,2,3]);
+ const camera=view(390,844),t=scene(seven(),camera);
+ assert.deepEqual(t.labels().sort(),[1,2,3,4,5,6]);
+ // Drop 7 comes a little nearer than drop 6 (within the keep margin): no swap.
+ const d6=Math.hypot(t.game.drops[5].x,t.game.drops[5].z),d7=t.game.drops[6];const k=(d6-L.keep/2)/Math.hypot(d7.x,d7.z);d7.x*=k;d7.z*=k;t.frame();
+ assert.deepEqual(t.labels().sort(),[1,2,3,4,5,6]);
  // Clearly nearer: it takes the place.
- d4.x*=.6;d4.z*=.6;t.frame();assert.ok(t.labels().includes(4));
+ d7.x*=.6;d7.z*=.6;t.frame();assert.deepEqual(t.labels().sort(),[1,2,3,4,5,7]);
 });
 
-test('without a camera (first frame) the V11 distance rule applies alone',()=>{
+test('without a camera (first frame) every drop is labelled',()=>{
  const s=new THREE.Scene(),wv=createWeaponVisuals(THREE,s);
  const game={drops:[{id:1,kind:'weapon',weaponId:'shotgun',x:.5,z:.5,life:30},{id:2,kind:'weapon',weaponId:'burst',x:0,z:3,life:30}],bombs:[],player:{x:0,z:0},loadout:{main:'pulse',offhand:'moonfan'},weaponLevels:{},magic:{},enemies:[]};
  wv.sync(game,new THREE.Group());assert.deepEqual([...wv.drawnDrops()].map(([,v])=>v.labelVisible),[true,true]);
@@ -100,13 +112,13 @@ function beat(t,camera,dark){
 }
 
 test('a drop in the dark beat of its expiry blink neither takes a label slot nor blocks one; it competes again when bright',()=>{
- const camera=view(390,844),t=scene(four(),camera);t.now=0;t.game.drops[0].life=1.5;
+ const camera=view(390,844),t=scene(seven(),camera);t.now=0;t.game.drops[0].life=1.5;
  beat(t,camera,true);
  assert.equal(t.wv.drawnDrops().has(1),false,'dark beat: not drawn');
- assert.deepEqual(t.labels().sort(),[2,3,4],'the free slot goes to the next drop');
+ assert.deepEqual(t.labels().sort(),[2,3,4,5,6,7],'the free slot goes to the next drop');
  beat(t,camera,false);
  assert.equal(t.wv.drawnDrops().has(1),true);
- assert.deepEqual(t.labels().sort(),[1,2,3],'bright again and clearly nearer: it takes its label back');
+ assert.deepEqual(t.labels().sort(),[1,2,3,4,5,6],'bright again and clearly nearer: it takes its label back');
  // Overlapping pair: when the nearer one is dark, the farther one is labelled.
  for(const [name,[w,h]] of Object.entries(VIEWS)){
   const cam=view(w,h),right=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0).normalize();
@@ -118,23 +130,22 @@ test('a drop in the dark beat of its expiry blink neither takes a label slot nor
 });
 
 test('a newly allocated pool slot starts without the shown-label bonus',()=>{
- const camera=view(390,844),t=scene(four(),camera);
- assert.deepEqual(t.labels().sort(),[1,2,3]);
- // Drop 1 walks out of label range (keeps its slot); a new drop needs a fresh
- // slot, a little farther than drop 4 (within the keep margin).
- t.game.drops[0].x=-9;t.game.drops[0].z=0;
- t.game.drops.push({id:5,kind:'weapon',weaponId:'cannon',x:-4,z:-4,life:30});t.frame();
- assert.equal(t.wv.stats.dropPool,5,'a fresh slot was made');
- assert.deepEqual(t.labels().sort(),[2,3,4],'the nearer drop 4 wins, not the newcomer');
+ const camera=view(390,844),t=scene(seven(),camera);
+ assert.deepEqual(t.labels().sort(),[1,2,3,4,5,6]);
+ // The hero is on top of drop 1 (no label, keeps its slot); a new drop needs a fresh slot.
+ t.game.drops[0].x=.9;t.game.drops[0].z=.4;
+ t.game.drops.push(newcomer());t.frame();
+ assert.equal(t.wv.stats.dropPool,8,'a fresh slot was made');
+ assert.deepEqual(t.labels().sort(),[2,3,4,5,6,7],'the nearer drop 7 wins, not the newcomer');
 });
 
 test('a reused pool slot does not pass its label bonus to the next drop',()=>{
- const camera=view(390,844),t=scene(four(),camera);
- assert.deepEqual(t.labels().sort(),[1,2,3]);
+ const camera=view(390,844),t=scene(seven(),camera);
+ assert.deepEqual(t.labels().sort(),[1,2,3,4,5,6]);
  // Drop 1 (labelled) is picked up and a new drop takes its slot in the same frame.
- t.game.drops.shift();t.game.drops.push({id:5,kind:'weapon',weaponId:'cannon',x:-4,z:-4,life:30});t.frame();
- assert.equal(t.wv.stats.dropPool,4,'the freed slot was reused');
- assert.deepEqual(t.labels().sort(),[2,3,4],'the nearer drop 4 wins, not the newcomer');
+ t.game.drops.shift();t.game.drops.push(newcomer());t.frame();
+ assert.equal(t.wv.stats.dropPool,7,'the freed slot was reused');
+ assert.deepEqual(t.labels().sort(),[2,3,4,5,6,7],'the nearer drop 7 wins, not the newcomer');
 });
 
 // ---- on-screen size ---------------------------------------------------------------
@@ -215,11 +226,11 @@ test('a label overlap is judged at the enlarged size',()=>{
 });
 
 // ---- small windows and the hero -----------------------------------------------------
-test('a window under 480 px tall shows at most three labels; 480 px keeps five',()=>{
- const spread=()=>Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2+.3;return {x:Math.sin(a)*(4+i*.5),z:Math.cos(a)*(4+i*.5)};});
+test('a window under 480 px tall shows fewer labels',()=>{
+ const spread=()=>Array.from({length:14},(_,i)=>{const a=i*2.399963+.3,r=3.5+i*.75;return {x:Math.sin(a)*r,z:Math.cos(a)*r};});
  const count=(w,h)=>scene(spread(),view(w,h)).labels().length;
- assert.equal(count(1100,480),L.landscape,'480 px tall: five');
- assert.equal(count(1100,479),L.short,'479 px tall: three');
+ assert.ok(count(1100,480)>L.short,'480 px tall: the landscape budget');
+ assert.equal(count(1100,479),L.short,'479 px tall: the short budget');
  for(const [w,h] of [[844,390],[667,375],[568,320]])assert.ok(count(w,h)<=L.short,`${w}x${h}`);
 });
 
@@ -318,4 +329,15 @@ test('a drop straight below the hero loses its label, so the browser checks must
   const t=scene([{x:hero.x+2,z:hero.z+1.5}],view(w,h,hero),hero);
   assert.deepEqual([...t.wv.drawnDrops()],[[1,{labelVisible:false}]],`${w}x${h}`);
  }
+});
+
+test('a tap on a shown name takes the drop it names, even where a nearer drop crosses it',()=>{
+ const camera=view(390,844),drops=[{x:7.2535,z:5.5611},{x:7.2795,z:6.1041}],t=scene(drops,camera),rects=labelRects(t,camera,390,844);
+ assert.deepEqual(rects.map(r=>r.id),[1]);
+ const right=rightAxis(camera),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1).normalize();
+ const project=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(camera);return {x:(v.x+1)/2*390,y:(1-v.y)/2*844,z:v.z};};
+ const shapes=t.game.drops.map(d=>ui.dropHitShape(d,project,{right,up},{left:0,top:0,width:390,height:844},t.wv.drawnDrops().get(d.id)));
+ const p={x:(rects[0].left+rects[0].right)/2,y:(rects[0].top+rects[0].bottom)/2,type:'touch'};
+ assert.equal(ui.pickDropAt(p,[shapes[1]],{margin:0})?.id,2,'the nearer drop does cross the name');
+ for(const list of [shapes,[...shapes].reverse()])assert.equal(ui.pickDropAt(p,list)?.id,1);
 });

@@ -630,7 +630,7 @@ for(const view of runV3?v3Sizes.map(size=>STICKY_VIEWS.find(v=>v.name===size)):S
 // audio.js + music.js render one loop of each track through OfflineAudioContext at 48 kHz,
 // driven at a 60 Hz frame cadence; qa/loudness.mjs measures them. The boss track is set
 // 3 LU under main (PR9 listening decision); neither may exceed -1 dBTP at 100% music.
-// Default levels must also stay audible (main and ordinary effects near -26/-29 LUFS), and
+// Default levels must also stay audible (main and ordinary effects near -24/-29 LUFS), and
 // four coinciding cues over 100% music must stay under -1 dBTP.
 if(!selfTest)await check('music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I), true peak <= -1 dBTP',async()=>{
  const page=await openPage({width:400,height:300});
@@ -655,7 +655,7 @@ if(!selfTest)await check('music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I
   })()`);
   lastDiag=r;const diff=r.boss.integratedLufs-r.main.integratedLufs;
   assert.ok(diff>=-3.5&&diff<=-2.5,`boss - main = ${diff} LU`);
-  assert.ok(r.main.integratedLufs>=-28&&r.main.integratedLufs<=-24,`main at default volume ${r.main.integratedLufs} LUFS`);
+  assert.ok(r.main.integratedLufs>=-26&&r.main.integratedLufs<=-22,`main at default volume ${r.main.integratedLufs} LUFS`);
   assert.ok(r.effects.integratedLufs>=-31&&r.effects.integratedLufs<=-26,`effects at default volume ${r.effects.integratedLufs} LUFS`);
   for(const k of ['main','boss','main100','boss100','effects','worst'])assert.ok(r[k].truePeakDbtp<=-1,`${k} true peak ${r[k].truePeakDbtp} dBTP`);
   console.error(`music loudness: main ${r.main.integratedLufs} LUFS, boss ${r.boss.integratedLufs} LUFS (${diff.toFixed(2)} LU), true peak at 100% ${r.main100.truePeakDbtp}/${r.boss100.truePeakDbtp} dBTP; effects ${r.effects.integratedLufs} LUFS, worst mix ${r.worst.truePeakDbtp} dBTP`);

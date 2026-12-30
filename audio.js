@@ -13,9 +13,11 @@ export const AUDIO_EVENTS=Object.freeze({
  explosion:{priority:2,cooldown:.25,type:'triangle',from:180,to:75,level:.58}
 });
 const MAX_VOICES=4,LOWER_VOICES=3;
+// Not Object.hasOwn: Safari gained it only in 15.4.
+const isCue=kind=>Object.prototype.hasOwnProperty.call(AUDIO_EVENTS,kind);
 // Music sits under the cues: at 100 % music volume its bus gain is MUSIC_MIX. Tuned with
 // offline renders so a ducked default-level track stays >= 6 dB under the hurt and boss cues.
-export const MUSIC_MIX=1.8;
+export const MUSIC_MIX=2.27;
 // After the limiter: its automatic make-up gain would otherwise push peaks above -1 dBTP.
 // Without a limiter the raw mix is scaled back to roughly its earlier, quiet level.
 export const OUTPUT_TRIM=Object.freeze({limited:.8,raw:1/6});
@@ -112,7 +114,7 @@ export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=
  }
  function setActive(value){const next=Boolean(value);if(active&&!next)stopAll();active=next;if(next)wake();}
  function play(kind){
-  const spec=Object.hasOwn(AUDIO_EVENTS,kind)?AUDIO_EVENTS[kind]:null;
+  const spec=isCue(kind)?AUDIO_EVENTS[kind]:null;
   try{
    if(!spec||!active||!context||!master||context.state!=='running'||level()===0){if(spec)wake();counts.dropped++;return false;}
    if(DUCK_EVENTS.has(kind))try{music?.duck();}catch(error){fail(error);}
@@ -140,7 +142,7 @@ export function createAudio({getContextClass,volume,muted=()=>false,musicVolume=
  }
  function playEvents(events){
   // Sort a fresh list: callers retain every original event in its original order.
-  const kinds=[...new Set(events.map(e=>e.kind).filter(k=>Object.hasOwn(AUDIO_EVENTS,k)))];
+  const kinds=[...new Set(events.map(e=>e.kind).filter(isCue))];
   kinds.sort((a,b)=>AUDIO_EVENTS[a].priority-AUDIO_EVENTS[b].priority||a.localeCompare(b));
   let started=0;for(const kind of kinds){if(started===MAX_VOICES)break;if(play(kind))started++;}return started;
  }

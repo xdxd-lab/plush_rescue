@@ -223,18 +223,6 @@ export function buildMap(THREE, scene, index = 0) {
     const plaque = P(0, .31, r * .982); box(...plaque, .84, .25, .045, '#6c8480', 'stone', yaw);
     for (let j = 0; j < 5; j++) { const pt = P(-.27 + j * .13, .31, r * .996); box(...pt, .06, .025, .013, '#b4b696', '', yaw); }
   };
-  const supplyIsland = (x, z, r = 1.3) => {
-    collider(x, z, r); cyl(x, .05, z, r, .1, p.stone, 'stone'); crate(x - .38, z + .08, .99, .10, -.08); crate(x + .48, z -.23, .66, .10, .14); crate(x - .35, z + .07, .55, 1.11, .12);
-    yarn(x + .48, 1.0, z - .14, .35, '#91a5aa'); yarn(x + .37, .33, z + .76, .26, '#b48d8f'); cloth(x - .30, .75, z + .62, .65, .59, p.cloth, -.08);
-    foliage(x - .87, .14, z + .27, .52, 9, true); foliage(x + .75, .15, z + .53, .35, 6);
-  };
-  const benchIsland = (x, z, r = 1.3) => {
-    collider(x, z, r); cyl(x, .04, z, r, .08, p.stone, 'stone');
-    for (let j = 0; j < 4; j++) box(x, .61, z -.36 + j * .19, r * 1.48, .11, .16, '#a08b69', 'wood');
-    for (let side of [-1, 1]) { box(x + side * r * .52, .3, z, .1, .6, .58, '#596968'); rod([x + side * r * .52, .32, z -.3], [x + side * r * .52, 1.19, z -.35], .037, '#586863'); }
-    for (let j = 0; j < 3; j++) box(x, .83 + j * .16, z -.35, r * 1.5, .125, .075, '#aa9471', 'wood');
-    cloth(x - .44, .75, z + .39, .46, .63, '#a7b0a0'); yarn(x + .47, .85, z + .02, .25, '#be9a89'); foliage(x + r * .74, .14, z + .37, .45, 8, true);
-  };
   // A few surviving painted facades reuse every old wall/window instance.
   // Colour-only choices still merge into the same static surface batches.
   const shop = (x, z, w, d, h, tint = '#b8ad94', modern = false) => {

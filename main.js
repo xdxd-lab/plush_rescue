@@ -1,5 +1,5 @@
 import {scheduleDetails} from './loading.js';
-import {gardenParts} from './garden-props.js';
+import {gardenParts,stageGardenParts} from './garden-props.js';
 import * as THREE from './vendor/three.module.js';
 import {Game,Stick,UPGRADES,LIMITS,ALLY} from './core.js';
 import {MAPS,buildMap} from './maps.js';
@@ -96,8 +96,10 @@ addEventListener('pageshow',()=>sfx.wake());
 function clearWorld(){renderSync.clearWorld();}
 let scenery=null,garden=null;
 const details=[];
+const compilePart=mesh=>renderer.compileAsync?.(mesh,camera,scene)??renderer.compile(mesh,camera,scene);
 function stageGarden(){
- garden=scenery?{parts:gardenParts(map.group,scenery),meshes:[],waiting:0,start:null}:null;
+ garden?.cancel();
+ garden=scenery?stageGardenParts(gardenParts(map.group,scenery),compilePart):null;
 }
 function installDetail(module){
  if(module.gardenPropData){scenery=module.gardenPropData;stageGarden();}
@@ -113,36 +115,9 @@ function advanceDetails(now){
   return;
  }
  if(!garden)return;
- const batch=garden;
- const {parts,meshes}=batch;
- if(batch.start===null){
-  const item=parts.next();
-  if(!item.done){
-   const mesh=item.value,m=mesh.material;
-   meshes.push(mesh);
-   mesh.visible=false;
-   batch.waiting++;
-   // Wait for both shader variants while the batch is hidden. A stale
-   // completion must never compile or reveal a disposed map.
-   const compile=()=>renderer.compileAsync?.(mesh,camera,scene)??renderer.compile(mesh,camera,scene);
-   Promise.resolve(compile()).then(()=>{
-    if(garden!==batch)return;
-    m.transparent=true;m.depthWrite=false;m.opacity=0;m.needsUpdate=true;
-    return compile();
-   }).catch(error=>console.warn('Scenery warm-up failed',error)).finally(()=>batch.waiting--);
-   return;
-  }
-  if(batch.waiting)return;
-  batch.start=now;
-  for(const mesh of meshes)mesh.visible=true;
- }
- const opacity=Math.min(1,(now-batch.start)/400);
- for(const {material:m} of meshes){
-  m.opacity=opacity;
-  if(opacity===1){m.transparent=false;m.depthWrite=true;m.needsUpdate=true;}
- }
- renderDirty=true;
- if(opacity===1)garden=null;
+ const state=garden.advance(now);
+ if(state!=='idle')renderDirty=true;
+ if(state==='done')garden=null;
 }
 function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});lastStatus='';resetPresentation();hudView.sync(game);if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();}
 function resetPresentation(){
@@ -289,4 +264,4 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 requestAnimationFrame(()=>setTimeout(()=>scheduleDetails(installDetail),0));
-window.__PLUSH_QA__={get shadowMap(){const map=sun.shadow.map;return {enabled:renderer.shadowMap.enabled,size:sun.shadow.mapSize.x,allocated:map?map.width:0,textures:renderer.info.memory?.textures??null};},revision:'v12.17.1-crowd-r1',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};
+window.__PLUSH_QA__={get shadowMap(){const map=sun.shadow.map;return {enabled:renderer.shadowMap.enabled,size:sun.shadow.mapSize.x,allocated:map?map.width:0,textures:renderer.info.memory?.textures??null};},revision:'v12.17.2-names-corners-r1',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};

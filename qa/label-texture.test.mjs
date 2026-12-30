@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {UPGRADES} from '../core.js';
 import {WEAPONS} from '../weapons.js';
-import {lootLabels,LABEL_MASTER} from '../loot-art.js';
+import {lootLabels,LABEL_CACHE,LABEL_MASTER} from '../loot-art.js';
 import {createWeaponVisuals,LABEL_FONT} from '../weapon-visuals.js';
 
 function fixture(run){
@@ -31,7 +31,7 @@ test('all weapon/skill labels draw true 1536×448 text without a proximity-only 
    assert.equal(tex.image.width,384*4);assert.equal(tex.image.height,112*4);
    assert.equal(tex.format,THREE.RedFormat);assert.equal(tex.image.data.length,1536*448);
    assert.equal(tex.image.data[0],192);assert.equal(tex.image.data[(448-1)*1536],64,'top row is not upside down');
-   assert.ok(tex.generateMipmaps);assert.ok(v.stats.textures<=10);
+   assert.ok(tex.generateMipmaps);assert.ok(v.stats.textures<=LABEL_CACHE+2);
  }
  assert.equal(sizes.length,1,'only one reusable scratch canvas');
  assert.equal(calls.length,drops.length*2);
@@ -49,8 +49,8 @@ test('visible names share their texture and stale material/texture pairs are dis
  const labels=lootLabels(THREE,m=>m),get=i=>labels.get('key:'+i,'壹','貳','#fff');
  const first=get(0);assert.equal(get(0),first);
  let disposed=0;first.map.addEventListener('dispose',()=>disposed++);first.addEventListener('dispose',()=>disposed++);
- for(let i=1;i<=8;i++)get(i);
- assert.equal(labels.size,8);assert.equal(disposed,2);assert.notEqual(get(0),first);
+ for(let i=1;i<=LABEL_CACHE;i++)get(i);
+ assert.equal(labels.size,LABEL_CACHE);assert.equal(disposed,2);assert.notEqual(get(0),first);
 }));
 test('privacy-restricted pixel readback keeps a readable compact label and is not retried per key',()=>{
  const saved=globalThis.document,lines=[];let reads=0;

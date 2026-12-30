@@ -237,6 +237,7 @@ export class Game {
       this.rush = null;
       this.rushReserve = 0;
       this.rushRetry = 0;
+      this.rushDeadline = 0;
     }
     if (paratroopers) {
       // Teach the drop before the first boss. Later waves alternate with rushes.
@@ -342,12 +343,12 @@ export class Game {
   }
   applyUpgrade(id) {
     if (id === 'power') this.power *= 1.35;
-    else if (id === 'rate') this.fireInterval = Math.max(0.075, this.fireInterval * 0.8);
+    else if (id === 'rate') this.fireInterval = Math.max(UPGRADE_CAPS.fireInterval, this.fireInterval * 0.8);
     else if (id === 'speed') {
-      this.player.speed = Math.min(8, this.player.speed * 1.15);
+      this.player.speed = Math.min(UPGRADE_CAPS.speed, this.player.speed * 1.15);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 1);
     } else if (id === 'heart') {
-      this.player.maxHp = Math.min(12, this.player.maxHp + 1);
+      this.player.maxHp = Math.min(UPGRADE_CAPS.maxHp, this.player.maxHp + 1);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 2);
     } else if (!this.upgradeVariety) return false;
     else if (id === 'magnet')
@@ -991,7 +992,7 @@ export class Game {
       if (now < this.nextPara) return;
       // Allow the descent, windup, dash and recovery to finish before
       // the next boss or the start of a rush warning (even if planning fails).
-      if (now + 6 >= this.nextBossMinute * 60 || now + 6 >= (this.nextRush ?? Infinity) - RUSH.warning) {
+      if (now + 6 >= this.nextBossMinute * 60 || now + 6 >= this.rushWarningAt()) {
         this.paraReserve = this.paraDeadline = 0;
         return;
       }
@@ -1038,18 +1039,17 @@ export class Game {
     this.rush = null;
     this.rushReserve = 0;
   }
+  rushWarningAt() {
+    return Math.max((this.nextRush ?? Infinity) - RUSH.warning, this.rushRetry || 0);
+  }
   stepRush() {
     const now = this.time + 1e-9;
     if (!this.rush && now < this.nextRush - RUSH.warning) return;
-    while (!this.rush && now >= this.nextRush + 12) {
-      this.nextRush += RUSH.interval;
-      this.rushReserve = 0;
-      this.rushRetry = 0;
-    }
-    if (!this.rush && now < this.nextRush - RUSH.warning) return;
-    if (this.pendingBoss || this.enemies.some(e => e.boss)) {
-      if (!this.rush?.active) this.nextRush += RUSH.interval;
-      this.retireRush();
+    if (this.pendingBoss || this.paraUntil > now || this.enemies.some(e => e.boss || e.para)) {
+      // Keep an unlaunched wave pending. A charge already in progress counts once.
+      if (this.rush) this.retireRush();
+      this.rushReserve = this.rushDeadline = 0;
+      this.rushRetry = Math.max(this.rushRetry, this.time + 3);
       return;
     }
     const wave = this.rush;
@@ -1064,6 +1064,9 @@ export class Game {
       wave.travel = 0;
       this.rushReserve = 0;
       this.nextRush += RUSH.interval;
+      this.rushDeadline = 0;
+      // A late launch must not squeeze the next wave or block drops during cooldown.
+      this.rushRetry = this.time + RUSH.interval - RUSH.warning;
       wave.spots.forEach((spot, i) => {
         this.enemies.push({ ...spot, rush: i + 1, hp: enemyHealth(this.time),
           speed: .78 + Math.min(1.15, this.time / 380) });
@@ -1072,8 +1075,21 @@ export class Game {
       });
       return;
     }
-    // Avoid repeating the full geometry search each frame when boxed in.
+    // Allow the two-second warning and up to 0.7s of travel before a boss.
+    if (now + RUSH.warning + 1 >= this.nextBossMinute * 60) {
+      this.rushReserve = this.rushDeadline = 0;
+      return;
+    }
     if (now < this.rushRetry) return;
+    // Fold overdue slots into one. Only terrain and vacancy retries consume
+    // the original 14s search window (from warning to 12s after launch time).
+    while (now >= this.nextRush + RUSH.interval - RUSH.warning) this.nextRush += RUSH.interval;
+    if (!this.rushDeadline) this.rushDeadline = this.time + RUSH.warning + 12;
+    if (now >= this.rushDeadline) {
+      this.nextRush += RUSH.interval;
+      this.rushReserve = this.rushDeadline = 0;
+      return;
+    }
     const plan = this.planRush(Math.PI / 6 + (this.nextRush - RUSH.first) / RUSH.interval * Math.PI / 2);
     if (!plan) {
       this.rushRetry = this.time + .25;
@@ -1098,6 +1114,18 @@ export class Game {
       id: ++this.serial, type: i % 4, angle: Math.atan2(plan.dx, plan.dz)
     }));
     this.rush = { ...plan, at: this.time + RUSH.warning, active: false };
+  }
+  placeEnemy(e, angle, distance) {
+    const radius = e.radius ?? .4;
+    this.move(e, 0, 0, radius);
+    // Clamping an outward spawn against two walls can put it on the player.
+    // Keep the same roll and range, reversing only unsafe arrivals.
+    if (this.nextRush !== undefined && this.airborne &&
+        Math.hypot(e.x - this.player.x, e.z - this.player.z) < (e.radius ?? .38) + .42 + 4.6 * .6) {
+      e.x = this.player.x - Math.sin(angle) * distance;
+      e.z = this.player.z - Math.cos(angle) * distance;
+      this.move(e, 0, 0, radius);
+    }
   }
   spawnEnemy() {
     let ordinary = this.airborne ? this.airborne.length + this.paraReserve : 0;
@@ -1133,7 +1161,7 @@ export class Game {
         e.dash = { phase: 'chase', t: 0, cooldown: ENEMY_ROLES.dasher.first, dx: 0, dz: 0 };
       }
     }
-    this.move(e, 0, 0);
+    this.placeEnemy(e, a, 13);
     this.enemies.push(e);
   }
   // Ordinary spitters leave ENEMY_ROLES.spitter.reserve hazard slots for bosses.
@@ -1253,7 +1281,7 @@ export class Game {
         angle: 0,
         skillTimer: 3
       };
-    this.move(e, 0, 0, radius);
+    this.placeEnemy(e, a, 12);
     this.enemies.push(e);
     this.events.push({ kind: 'boss', boss: kind });
     return true;

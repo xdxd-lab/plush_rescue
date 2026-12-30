@@ -1,7 +1,7 @@
 {
-  "version": "12.17.1",
-  "revision": "v12.17.1-crowd-r1",
-  "source_commit": "931ca87fa211eaaaa47db1c641d3864c6c095ceb",
+  "version": "12.17.2",
+  "revision": "v12.17.2-names-corners-r1",
+  "source_commit": "e57b689a9c52b7c8ac0c3e4f7757ce07bef1af4f",
   "layout": "Static V12.17.1: cheaper per-frame crowd rendering; gameplay, visuals and collision unchanged",
   "files": [
     {
@@ -66,8 +66,8 @@
     },
     {
       "path": "audio.js",
-      "bytes": 9384,
-      "sha256": "4270aa14384fef0b50a594547bf00db084392dcea8dff422487b27384f0cc4da"
+      "bytes": 9465,
+      "sha256": "6b5084ac0a7124b7da04c0773bcb1cc075ea953d330d1cc534bf98697308348d"
     },
     {
       "path": "boss-visuals.js",
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 300,
-      "sha256": "da0fd0776cbcbc00d4c9aa49c475f751f6febe9849df1df2374fecce70d29737"
+      "bytes": 308,
+      "sha256": "370a1aa4d525e897a0b040170c842617d917194a12aa4be5856fb5f81af326e0"
     },
     {
       "path": "camera.js",
@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 54922,
-      "sha256": "b44799a3bac6d5d517aab4db3de220d2035e37c25cdeb36051fbc4dd59f0868c"
+      "bytes": 56409,
+      "sha256": "51edb1d0750774d0d4930768774168f34a035c1af62a875567a7ed5900d3c699"
     },
     {
       "path": "crowd.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "garden-props.js",
-      "bytes": 3729,
-      "sha256": "27ce65b59fd054c3620923c0ea8b26de17326cc613ddfab6f71147260e6f9918"
+      "bytes": 5595,
+      "sha256": "960e1ae5109bca7793bd4a82d76c436eefd381926501c535601423dc1b291e1a"
     },
     {
       "path": "hud.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18550,
-      "sha256": "8052cecd0c064657fb0cc009e190f278f06b7dacde285ab804a0d7735ef151b7"
+      "bytes": 18558,
+      "sha256": "5dff05a85090243e57a3f5c85ecbeaabdfc11b4dec1b7b8cc2ec36c50ede7a37"
     },
     {
       "path": "input-controller.js",
@@ -156,13 +156,13 @@
     },
     {
       "path": "loading.js",
-      "bytes": 1658,
-      "sha256": "c88712de957a4e1dbf3d99b485a51d5abb3d2a0afcc00fd2763bd96e7057b95c"
+      "bytes": 1939,
+      "sha256": "65f17858ee669c36898e8e9893ff72fe302d4b85f957f0e9b69105467578ec6d"
     },
     {
       "path": "loot-art.js",
-      "bytes": 13571,
-      "sha256": "92e552260ceea80ad4d99a34383523be2a719876b9a89398f76d7334d0e37870"
+      "bytes": 11037,
+      "sha256": "af8c28d97fd34bd30ab9e0bbf45b8f681f2ce1b2e093da0b951db56b723a0df9"
     },
     {
       "path": "loot-reward-detail.js",
@@ -176,13 +176,13 @@
     },
     {
       "path": "main.js",
-      "bytes": 24412,
-      "sha256": "d69d81a102126069909a90c02d804ca0d1025c533d54602afe0983844f884079"
+      "bytes": 23586,
+      "sha256": "9ed88d47a874d84553587a44281bd99bdefaaaadc6d9bf6f1daea35573219af6"
     },
     {
       "path": "maps.js",
-      "bytes": 44078,
-      "sha256": "3d93130f66f5d5a04a073f36debb6cea38b3447cf36def5fb514ba668c1312b5"
+      "bytes": 42955,
+      "sha256": "f5340b3dc730dccb709926a1a559450a6f023261b9ce117f7d41ef46a615e4ca"
     },
     {
       "path": "music.js",
@@ -216,8 +216,8 @@
     },
     {
       "path": "shot-visuals.js",
-      "bytes": 10672,
-      "sha256": "9ea2e7fec04c87f9324f99108b50606333541dd7782e12c6f1c3388f13d61a52"
+      "bytes": 10666,
+      "sha256": "9eabe102585b6a8dee0863f660690aacea52135ca447eca7e656f2543a1c466a"
     },
     {
       "path": "style.css",
@@ -231,8 +231,8 @@
     },
     {
       "path": "ui.js",
-      "bytes": 15675,
-      "sha256": "04b608473841fa404dbd52ee49c34d5df94266265e71cd5cd0121a4f854bcec9"
+      "bytes": 15935,
+      "sha256": "aff3352379fe86a8170b3556376f90537567f4c62c6034edb7407694a4243bbc"
     },
     {
       "path": "vendor/THREE-LICENSE.txt",
@@ -251,8 +251,8 @@
     },
     {
       "path": "weapon-visuals.js",
-      "bytes": 41323,
-      "sha256": "74b6e0c74be3f6e9433bd520291428a5611e56dcf70dcbcfb5effd5e730b6630"
+      "bytes": 40796,
+      "sha256": "dbcb29726b7cb1d41f1374623548137b747331dd14ba1177e1be65412aa70dbf"
     },
     {
       "path": "weapons.js",

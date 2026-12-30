@@ -194,7 +194,7 @@ test('a label shifted sideways is a target where it is drawn, not where it used 
  }
 });
 
-test('a hidden label (beyond 8.5 units) is not a target; ring and item still are',()=>{
+test('a hidden label is not a target; ring and item still are',()=>{
  const V=view(390,844),drop={id:4,x:-3,z:-3},s=V.shape(drop,false);
  for(const sx of [-1,1])assert.equal(ui.pickDropAt(tap(V.onLabel(drop,sx*G.labelWidth/2*.96,0),'mouse'),[s]),null,'label end');
  assert.equal(ui.pickDropAt(tap(V.onLabel(drop,G.labelWidth/2*.96,0),'mouse'),[V.shape(drop,true)])?.id,4,'same spot hits when the label is shown');
@@ -260,12 +260,12 @@ test('a part cut by the far plane keeps its drawn points and stays tappable',()=
 
 test('overlaps are resolved, never dropped: exact hit, then front-most, then closest, then stable id',()=>{
  const V=view(390,844);
- // Two labels overlapping on screen: the front one (nearer the camera) wins.
- // front sits 1.2 units further toward the camera, so the two labels overlap on screen.
- const back={id:1,x:0,z:2},front={id:2,x:back.x+Math.sin(CAMERA.azimuth)*1.2,z:back.z+Math.cos(CAMERA.azimuth)*1.2},sb=V.shape(back),sf=V.shape(front);
- const cb=V.onLabel(back,0,0),cf=V.onLabel(front,0,0);let both=null;
+ // Two items overlapping on screen: the front one (nearer the camera) wins. Shown
+ // labels never overlap; a name crossed by an item is in label-policy.test.mjs.
+ const back={id:1,x:0,z:2},front={id:2,x:back.x+Math.sin(CAMERA.azimuth)*1.2,z:back.z+Math.cos(CAMERA.azimuth)*1.2},sb=V.shape(back,false),sf=V.shape(front,false);
+ const cb=V.project(back.x,G.floatY,back.z),cf=V.project(front.x,G.floatY,front.z);let both=null;
  for(let i=0;i<=20&&!both;i++){const q={x:cb.x+(cf.x-cb.x)*i/20,y:cb.y+(cf.y-cb.y)*i/20,type:'touch'};if(ui.pickDropAt(q,[sb],{margin:0})&&ui.pickDropAt(q,[sf],{margin:0}))both=q;}
- assert.ok(both,'a point exactly on both labels exists');
+ assert.ok(both,'a point exactly on both items exists');
  assert.equal(ui.pickDropAt(both,[sb,sf]).id,2,'front-most wins');assert.equal(ui.pickDropAt(both,[sf,sb]).id,2,'order of input does not matter');
  // An exact hit on one beats a near miss on another, even if the other is in front.
  let edge=null;

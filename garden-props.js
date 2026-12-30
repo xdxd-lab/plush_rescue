@@ -23,12 +23,8 @@ function int16(text, signed) {
     (_, i) => signed ? view.getInt16(i * 2, true) : view.getUint16(i * 2, true));
 }
 
-/**
- * Mount static instances only, separate from world physics. At most one
- * draw call per model part; no new requests, textures, decoders or animation.
- * buildMap owns disposal, including the shared batches built here.
- */
 const batches = new WeakMap();
+// Registers placements only; gardenParts builds the meshes once their data arrives.
 export function mountGardenProps(THREE, into, placements) {
   // maps.js owns the group and disposes all children. No async callback
   // retains a map, and collision shapes have already been built.
@@ -37,6 +33,11 @@ export function mountGardenProps(THREE, into, placements) {
   return counts;
 }
 
+/**
+ * Build static instances one part at a time, separate from world physics. At
+ * most one draw call per model part; no new requests, textures, decoders or
+ * animation. buildMap owns disposal, including the shared batches built here.
+ */
 export function* gardenParts(into, gardenPropData) {
   const batch = batches.get(into);
   if (!batch) return;
@@ -81,4 +82,48 @@ export function* gardenParts(into, gardenPropData) {
     }
     counts[id] = chosen.length;
   }
+}
+
+/**
+ * Bring the parts in without a hitch: one part per call, hidden until both its
+ * opaque and its fading shader are compiled, then all of them fade in together.
+ * compile(mesh) may return a promise, and may throw or reject (a lost context):
+ * the scenery then still appears. cancel() when the map goes away, so that a late
+ * completion never compiles a disposed map. advance(now) returns 'idle' (nothing
+ * to redraw), 'drawn' or 'done'.
+ */
+export function stageGardenParts(parts, compile) {
+  const meshes = [];
+  let waiting = 0, start = null, live = true;
+  return {
+    cancel() { live = false; },
+    advance(now) {
+      if (start === null) {
+        const item = parts.next();
+        if (!item.done) {
+          const mesh = item.value, m = mesh.material;
+          meshes.push(mesh);
+          mesh.visible = false;
+          waiting++;
+          const fading = () => {
+            if (live) { m.transparent = true; m.depthWrite = false; m.opacity = 0; m.needsUpdate = true; }
+            return live;
+          };
+          // Compile now, but turn a synchronous throw into a rejection.
+          new Promise(resolve => resolve(compile(mesh))).then(() => fading() && compile(mesh))
+            .catch(error => { console.warn('Scenery warm-up failed', error); fading(); }).finally(() => waiting--);
+          return 'idle';
+        }
+        if (waiting) return 'idle';
+        start = now;
+        for (const mesh of meshes) mesh.visible = true;
+      }
+      const opacity = Math.min(1, (now - start) / 400);
+      for (const {material: m} of meshes) {
+        m.opacity = opacity;
+        if (opacity === 1) { m.transparent = false; m.depthWrite = true; m.needsUpdate = true; }
+      }
+      return opacity === 1 ? 'done' : 'drawn';
+    }
+  };
 }
