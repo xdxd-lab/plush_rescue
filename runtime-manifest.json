@@ -1,7 +1,7 @@
 {
-  "version": "12.17.1",
-  "revision": "v12.17.1-crowd-r1",
-  "source_commit": "931ca87fa211eaaaa47db1c641d3864c6c095ceb",
+  "version": "12.17.2",
+  "revision": "v12.17.2-names-corners-r1",
+  "source_commit": "e57b689a9c52b7c8ac0c3e4f7757ce07bef1af4f",
   "layout": "Static V12.17.1: cheaper per-frame crowd rendering; gameplay, visuals and collision unchanged",
   "files": [
     {
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 300,
-      "sha256": "da0fd0776cbcbc00d4c9aa49c475f751f6febe9849df1df2374fecce70d29737"
+      "bytes": 308,
+      "sha256": "370a1aa4d525e897a0b040170c842617d917194a12aa4be5856fb5f81af326e0"
     },
     {
       "path": "camera.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18550,
-      "sha256": "8052cecd0c064657fb0cc009e190f278f06b7dacde285ab804a0d7735ef151b7"
+      "bytes": 18558,
+      "sha256": "5dff05a85090243e57a3f5c85ecbeaabdfc11b4dec1b7b8cc2ec36c50ede7a37"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 23578,
-      "sha256": "102e150a30c3773b96f2e22539baa0056c48f5e3a462a3b2ffb65924adfd59d1"
+      "bytes": 23586,
+      "sha256": "9ed88d47a874d84553587a44281bd99bdefaaaadc6d9bf6f1daea35573219af6"
     },
     {
       "path": "maps.js",
