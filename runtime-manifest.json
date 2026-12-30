@@ -1,8 +1,8 @@
 {
-  "version": "12.17.2",
-  "revision": "v12.17.2-names-corners-r1",
-  "source_commit": "e57b689a9c52b7c8ac0c3e4f7757ce07bef1af4f",
-  "layout": "Static V12.17.1: cheaper per-frame crowd rendering; gameplay, visuals and collision unchanged",
+  "version": "12.18.0",
+  "revision": "v12.18.0-rush-with-boss-r1",
+  "source_commit": "57695f064fc5a6c0eaf67337d20d17322103959b",
+  "layout": "Static V12.18.0: plush rushes arrive alongside bosses",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -77,7 +77,7 @@
     {
       "path": "build-info.json",
       "bytes": 308,
-      "sha256": "370a1aa4d525e897a0b040170c842617d917194a12aa4be5856fb5f81af326e0"
+      "sha256": "467a3f71f91f266af86acb8be70b1b8f4faa8ee39970f7b30aead0f501ee8124"
     },
     {
       "path": "camera.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18558,
-      "sha256": "5dff05a85090243e57a3f5c85ecbeaabdfc11b4dec1b7b8cc2ec36c50ede7a37"
+      "bytes": 18559,
+      "sha256": "cd5710158284328ca75870fef266f92528323001365a7cb8d25b41375c07e777"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 23586,
-      "sha256": "9ed88d47a874d84553587a44281bd99bdefaaaadc6d9bf6f1daea35573219af6"
+      "bytes": 23587,
+      "sha256": "062c11e21cf4f9e4e59ca5750f59c6785d60e845d04f6fc774cd6b0f3ed15fd4"
     },
     {
       "path": "maps.js",
