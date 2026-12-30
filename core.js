@@ -863,6 +863,22 @@ export class Game {
     });
   }
   planRush(preferred) {
+    // With a boss about, look first for an exit that does not run into it.
+    const bosses = this.enemies.filter(e => e.boss);
+    return (bosses.length && this.findRush(preferred, bosses)) || this.findRush(preferred, []);
+  }
+  // Would walking from p to q bring the player towards a boss that can touch them?
+  meetsBoss(p, q, bosses) {
+    const x = q.x - p.x, z = q.z - p.z, l2 = x*x + z*z;
+    return bosses.some(e => {
+      const along = ((e.x - p.x) * x + (e.z - p.z) * z) / l2;
+      if (along <= 0) return false;
+      const t = Math.min(1, along);
+      // One unit covers its approach during the warning.
+      return Math.hypot(p.x + t*x - e.x, p.z + t*z - e.z) < e.radius + .42 + 1;
+    });
+  }
+  findRush(preferred, bosses) {
     const p = this.player;
     // Prefer a centred crossing. At walls shorten the run-out or move
     // the player into a flank lane. Check all five tracks and a real exit.
@@ -884,7 +900,7 @@ export class Game {
           const near = shift > 0 ? -1 : 1;
           for (const sign of [near, -near]) {
             const exit = point(0, (shift + sign * 2.5) * RUSH.width + sign * .55);
-            if (this.clearSegment(p, exit, .4)) return { dx, dz, spots, exit, length: before + after };
+            if (this.clearSegment(p, exit, .4) && !this.meetsBoss(p, exit, bosses)) return { dx, dz, spots, exit, length: before + after };
           }
         }
       }
@@ -1045,8 +1061,8 @@ export class Game {
   stepRush() {
     const now = this.time + 1e-9;
     if (!this.rush && now < this.nextRush - RUSH.warning) return;
-    if (this.pendingBoss || this.paraUntil > now || this.enemies.some(e => e.boss || e.para)) {
-      // Keep an unlaunched wave pending. A charge already in progress counts once.
+    if (this.paraUntil > now || this.enemies.some(e => e.para)) {
+      // Never two sets of lanes at once: keep the wave pending until the drop is over.
       if (this.rush) this.retireRush();
       this.rushReserve = this.rushDeadline = 0;
       this.rushRetry = Math.max(this.rushRetry, this.time + 3);
@@ -1075,12 +1091,10 @@ export class Game {
       });
       return;
     }
-    // Allow the two-second warning and up to 0.7s of travel before a boss.
-    if (now + RUSH.warning + 1 >= this.nextBossMinute * 60) {
-      this.rushReserve = this.rushDeadline = 0;
-      return;
-    }
     if (now < this.rushRetry) return;
+    // A boss does not hold the rush back, but its ground attack finishes first
+    // (stepBossSkills starts no new one until the wave is over).
+    if (this.hazards.some(h => h.kind !== 'spit')) return;
     // Fold overdue slots into one. Only terrain and vacancy retries consume
     // the original 14s search window (from warning to 12s after launch time).
     while (now >= this.nextRush + RUSH.interval - RUSH.warning) this.nextRush += RUSH.interval;
@@ -1316,7 +1330,8 @@ export class Game {
     for (const e of this.enemies)
       if (e.boss) {
         e.skillTimer -= dt;
-        if (e.skillTimer <= 0 && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
+        // While the orange lanes are out, stepping aside must not be answered by a new circle.
+        if (e.skillTimer <= 0 && !this.rush && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
           e.skillTimer = e.boss === 'big' ? 4.5 : 5.5;
           this.addHazard(e, this.player.x, this.player.z);
           if (e.boss === 'big') {
