@@ -862,24 +862,25 @@ export class Game {
       return Math.hypot(a.x + t*x - o.x, a.z + t*z - o.z) >= o.r + r - 1e-9;
     });
   }
+  // Walk after 0.6s at base speed. Bound the boss's reach through the
+  // walk and while standing at the exit, including one tick at either end.
+  meetsBoss(p, q, e, duration) {
+    const x = q.x - p.x, z = q.z - p.z, d = Math.hypot(x, z);
+    const dx = e.x - p.x, dz = e.z - p.z;
+    const touch = e.radius + .42;
+    if (Math.hypot(q.x - e.x, q.z - e.z) < touch + e.speed * duration) return true;
+    if (!d) return false;
+    // Minimise squared separation minus squared reach over the segment.
+    const start = touch + e.speed * .65, growth = e.speed * d / 4.6;
+    const t = Math.max(0, Math.min(1, (dx*x + dz*z + start*growth) / (d*d - growth*growth)));
+    return Math.hypot(dx - t*x, dz - t*z) < start + growth*t;
+  }
   planRush(preferred) {
-    // With a boss about, look first for an exit that does not run into it.
     const bosses = this.enemies.filter(e => e.boss);
-    return (bosses.length && this.findRush(preferred, bosses)) || this.findRush(preferred, []);
-  }
-  // Would walking from p to q bring the player towards a boss that can touch them?
-  meetsBoss(p, q, bosses) {
-    const x = q.x - p.x, z = q.z - p.z, l2 = x*x + z*z;
-    return bosses.some(e => {
-      const along = ((e.x - p.x) * x + (e.z - p.z) * z) / l2;
-      if (along <= 0) return false;
-      const t = Math.min(1, along);
-      // One unit covers its approach during the warning.
-      return Math.hypot(p.x + t*x - e.x, p.z + t*z - e.z) < e.radius + .42 + 1;
-    });
-  }
-  findRush(preferred, bosses) {
     const p = this.player;
+    // No heading can help if contact comes before the reaction window.
+    if (bosses.some(e => Math.hypot(e.x - p.x, e.z - p.z) < e.radius + .42 + e.speed * .65))
+      return null;
     // Prefer a centred crossing. At walls shorten the run-out or move
     // the player into a flank lane. Check all five tracks and a real exit.
     for (const [before, after] of [[4.2, 4.2], [3, 2], [3, 0]]) {
@@ -900,7 +901,11 @@ export class Game {
           const near = shift > 0 ? -1 : 1;
           for (const sign of [near, -near]) {
             const exit = point(0, (shift + sign * 2.5) * RUSH.width + sign * .55);
-            if (this.clearSegment(p, exit, .4) && !this.meetsBoss(p, exit, bosses)) return { dx, dz, spots, exit, length: before + after };
+            if (!this.clearSegment(p, exit, .4)) continue;
+            const length = before + after;
+            const duration = RUSH.warning + length / RUSH.speed + .1;
+            if (!bosses.some(e => this.meetsBoss(p, exit, e, duration)))
+              return { dx, dz, spots, exit, length };
           }
         }
       }
@@ -1112,7 +1117,8 @@ export class Game {
     }
     // Secure all five slots before showing anything. Staged plush are visible
     // but cannot be targeted or deal contact damage until launch.
-    const needed = this.enemies.length + plan.spots.length - LIMITS.enemies;
+    // Bosses have separate slots, just as in spawnEnemy.
+    const needed = this.enemies.filter(e => !e.boss).length + plan.spots.length - LIMITS.enemies;
     if (needed > 0) {
       const distance = e => Math.hypot(e.x - this.player.x, e.z - this.player.z);
       const farthest = this.enemies.filter(e => !e.role && !e.boss && this.rushOffscreen?.(e))
@@ -1296,6 +1302,14 @@ export class Game {
         skillTimer: 3
       };
     this.placeEnemy(e, a, 12);
+    const wave = this.rush;
+    if (wave && this.meetsBoss(this.player, wave.exit, e, wave.at + wave.length / RUSH.speed + .1 - this.time)) {
+      // A wall can clamp a new arrival onto the advertised escape route.
+      const inward = Math.atan2(-this.player.x, -this.player.z);
+      e.x = this.player.x + Math.sin(inward) * 12;
+      e.z = this.player.z + Math.cos(inward) * 12;
+      this.move(e, 0, 0, radius);
+    }
     this.enemies.push(e);
     this.events.push({ kind: 'boss', boss: kind });
     return true;
@@ -1327,11 +1341,14 @@ export class Game {
     return true;
   }
   stepBossSkills(dt) {
+    // Do not chain another circle while waiting for the current one to clear.
+    const hold = this.rush || (this.time + 1e-9 >= this.rushWarningAt() &&
+      this.hazards.some(h => h.kind !== 'spit'));
     for (const e of this.enemies)
       if (e.boss) {
         e.skillTimer -= dt;
         // While the orange lanes are out, stepping aside must not be answered by a new circle.
-        if (e.skillTimer <= 0 && !this.rush && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
+        if (e.skillTimer <= 0 && !hold && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
           e.skillTimer = e.boss === 'big' ? 4.5 : 5.5;
           this.addHazard(e, this.player.x, this.player.z);
           if (e.boss === 'big') {
