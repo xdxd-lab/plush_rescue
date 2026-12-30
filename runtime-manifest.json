@@ -1,8 +1,8 @@
 {
-  "version": "12.17.0",
-  "revision": "v12.17.0-tiered-loading-r1",
-  "source_commit": "5a790cf07a042f1d09397497fce5c44b9460af32",
-  "layout": "Static V12.17.0: tiered loading, smaller portraits and faster map textures; gameplay, layout and collision unchanged",
+  "version": "12.17.1",
+  "revision": "v12.17.1-crowd-r1",
+  "source_commit": "931ca87fa211eaaaa47db1c641d3864c6c095ceb",
+  "layout": "Static V12.17.1: cheaper per-frame crowd rendering; gameplay, visuals and collision unchanged",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 309,
-      "sha256": "33ca71f0262d3fa2960ad961a00d48be3b069a461d511fdbdd8e2228f1d4322e"
+      "bytes": 300,
+      "sha256": "da0fd0776cbcbc00d4c9aa49c475f751f6febe9849df1df2374fecce70d29737"
     },
     {
       "path": "camera.js",
@@ -86,8 +86,8 @@
     },
     {
       "path": "characters.js",
-      "bytes": 36635,
-      "sha256": "cd2aee11aeee42cd73734446ca8d768aeb4cb263be8016778958977dd6d50000"
+      "bytes": 36638,
+      "sha256": "ee7280d0c0dc0d479666b611279e6b5827af683112f0fdb4c6a911f512d19518"
     },
     {
       "path": "choice-timer.js",
@@ -101,8 +101,8 @@
     },
     {
       "path": "crowd.js",
-      "bytes": 8859,
-      "sha256": "616a6dbff523f30d4046ec7357960ec322d97f0ed71ddafef81d1f6faba69a5a"
+      "bytes": 12390,
+      "sha256": "d6e2bd76943f458abbde7821dcb55dedbeeae48a8a7d2329ec9a07d00b273924"
     },
     {
       "path": "dialogs.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18559,
-      "sha256": "d040dd9bf08f587a1dc245459d35c24c53cd967c216e6e647c033dc4becb49a6"
+      "bytes": 18550,
+      "sha256": "8052cecd0c064657fb0cc009e190f278f06b7dacde285ab804a0d7735ef151b7"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24421,
-      "sha256": "4139c21bd6419c4defdebf4a55a1eb8392c6634ee8fe45de734dd4d32f43c399"
+      "bytes": 24412,
+      "sha256": "d69d81a102126069909a90c02d804ca0d1025c533d54602afe0983844f884079"
     },
     {
       "path": "maps.js",
@@ -201,8 +201,8 @@
     },
     {
       "path": "render-sync.js",
-      "bytes": 4543,
-      "sha256": "39da7520592170d06e3e64aa0c420013aa9550d78fc681ab65a830ff6e1877d4"
+      "bytes": 4564,
+      "sha256": "282038894b0a8e778ba2ebc44ac4499b62de26aad71b9369dcaab279dd8dac62"
     },
     {
       "path": "settings-store.js",

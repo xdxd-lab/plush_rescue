@@ -33,7 +33,7 @@ function syncModels(){const game=getGame(),hero=getHero();
  }
  bossVisuals.sync(game);enemyVisuals.sync(game,{reduceMotion:reduceMotion()});syncCollection(game.rescued,rescued,'free');syncCollection(game.bullets,bullets,'bullet');
  allyVisuals.sync(game,{reduceMotion:reduceMotion()});shotVisuals.sync(game.bullets,game.muzzleOffset.y);
- crowd.sync([enemies,rescued,allyVisuals.models],{dirty:true});
+ crowd.sync([enemies,rescued,allyVisuals.models],{dirty:true,fixedEnemies:enemies});
  hero.position.set(game.player.x,0,game.player.z);hero.rotation.y=game.player.angle;
  // Reduced motion replaces the 12 Hz hurt blink with the steady vignette flash.
  hero.visible=game.invuln===0||reduceMotion()||Math.floor(game.time*12)%2===0;
