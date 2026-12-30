@@ -118,7 +118,7 @@ function syncOverlay(){
  }else if(game.status==='ended'){
   const survived=game.reason==='survived',{records,beaten}=recordRun(),best=bestWeapon(game.weaponLevels,WEAPONS);
   dialog.innerHTML=`<div class="eyebrow">${survived?'MISSION COMPLETE':'RESCUE REPORT'}</div><h2 id="dialogTitle">${survived?'天亮了，救援成功！':'今天的光，已經很溫暖'}</h2><p class="lead">${survived?'你守護這個小世界整整 20 分鐘。':'休息一下，下一趟冒險會是全新的開始。'}</p>`
-   +`<div class="result-hero ${game.heroId}"><img src="assets/${game.heroId}-portrait.png" alt="" width="256" height="256"><span><b>${heroNames[game.heroId]}</b><br>${escapeHtml(names[game.map])}</span>${segmented('nextHero','下一局',HERO_CHOICES,prefs.hero)}</div>`
+   +`<div class="result-hero ${game.heroId}"><picture><source type="image/webp" srcset="assets/${game.heroId}-portrait.webp"><img src="assets/${game.heroId}-portrait.png" alt="" width="256" height="256"></picture><span><b>${heroNames[game.heroId]}</b><br>${escapeHtml(names[game.map])}</span>${segmented('nextHero','下一局',HERO_CHOICES,prefs.hero)}</div>`
    +`<div class="results">${statTile(formatClock(game.time),'救援時間',beaten.time)}${statTile(game.saved,'救回朋友',beaten.saved)}${statTile('Lv. '+game.level,'最終等級',beaten.level)}${statTile(runTrack.bosses,'救回首領',beaten.bosses)}${statTile(best?WEAPONS[best.id].name:'—','最強武器')}${statTile(best?'Lv. '+best.level:'—','武器等級')}</div>`
    +`<p class="records-line">${iconSvg('i-trophy')}<span>個人最佳 ${formatClock(records.time)} · 救回 ${records.saved} 位 · Lv. ${records.level} · 首領 ${records.bosses}</span></p>`
    +`<button id="again" class="primary">再出發 · 隨機世界 ${iconSvg('i-play')}</button>`;

@@ -1,13 +1,14 @@
+import {fullLoot} from './full-loot.mjs';
 // Exercise the same renderer entry point as the game, not detached primitives.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
 import {UPGRADES} from '../core.js';
-import {createWeaponVisuals,DROP_GEOMETRY as D} from '../weapon-visuals.js';
+import {DROP_GEOMETRY as D} from '../weapon-visuals.js';
 
 const ids=UPGRADES.map(s=>s.id);
 function world(){
-  const scene=new T.Scene(),renderer=createWeaponVisuals(T,scene),game={player:{x:0,z:0},enemies:[],drops:[]};
+  const scene=new T.Scene(),renderer=fullLoot(T,scene),game={player:{x:0,z:0},enemies:[],drops:[]};
   const spawn=list=>{
     game.drops=list.map((upgradeId,i)=>({id:i+1,kind:'upgrade',upgradeId,x:(i+1)*.5,z:3,life:50}));
     renderer.sync(game);

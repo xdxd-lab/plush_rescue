@@ -6,7 +6,7 @@ import {HUD_OCCLUDERS,nextBossCountdown,bossClockLabel,formatClock,weaponIcon} f
 // value changes (hudWrite keeps the last value per node and key), plus the short
 // notice banner and the hurt/rescue feedback timers. It reads the game and never
 // changes it. Split out of main.js without behaviour changes.
-export const HUD_IDS=Object.freeze(["heroPortrait", "bossPanel", "bossName", "bossHp", "bossFill", "hearts", "healthFill", "timer", "saved", "level", "xpFill", "xpLabel", "mainWeapon", "offhandWeapon", "mainWeaponName", "offhandWeaponName", "mainWeaponIcon", "offhandWeaponIcon", "game", "twoHandedBar", "twoHandedName", "twoHandedSlotLabel", "stowTwoHanded", "mainSlotLabel", "offhandSlotLabel", "magicFill", "magicLabel", "magicMeter", "stats", "vignette", "notice", "bossClock", "bossClockText"]);
+export const HUD_IDS=Object.freeze(["heroPortrait", "heroWebp", "bossPanel", "bossName", "bossHp", "bossFill", "hearts", "healthFill", "timer", "saved", "level", "xpFill", "xpLabel", "mainWeapon", "offhandWeapon", "mainWeaponName", "offhandWeaponName", "mainWeaponIcon", "offhandWeaponIcon", "game", "twoHandedBar", "twoHandedName", "twoHandedSlotLabel", "stowTwoHanded", "mainSlotLabel", "offhandSlotLabel", "magicFill", "magicLabel", "magicMeter", "stats", "vignette", "notice", "bossClock", "bossClockText"]);
 
 // doc: the page; heroNames: display names by hero id.
 export function createHud({doc,heroNames}){
@@ -64,7 +64,7 @@ export function createHud({doc,heroNames}){
   }else if(noticePriority===4){
    noticeTimer=noticePriority=0;hudProp(hud.notice,'className','');hudText(hud.notice,'');
   }
-  if(game.heroId!==last.hero){last.hero=game.heroId;hudAttr(hud.heroPortrait,'src','assets/'+game.heroId+'-portrait.png');hudAttr(hud.heroPortrait,'alt',heroNames[game.heroId]+'救援隊員');}
+  if(game.heroId!==last.hero){last.hero=game.heroId;hudAttr(hud.heroWebp,'srcset','assets/'+game.heroId+'-portrait.webp');hudAttr(hud.heroPortrait,'src','assets/'+game.heroId+'-portrait.png');hudAttr(hud.heroPortrait,'alt',heroNames[game.heroId]+'救援隊員');}
   let active=null;for(const e of game.enemies)if(e.boss&&(!active||e.boss==='big'&&active.boss!=='big'))active=e;
   hudProp(hud.bossPanel,'hidden',!active);if(active){const boss=active,hp=Math.ceil(boss.hp),width=Math.max(0,boss.hp/boss.maxHp*100);
    if(boss.boss!==last.bossKind){last.bossKind=boss.boss;hudText(hud.bossName,(boss.boss==='big'?'大首領 · 星冠守護者':'小首領 · 補丁隊長'));}

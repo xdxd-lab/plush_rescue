@@ -108,7 +108,7 @@ for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.on(sig,()=>{console.error
 for(const ev of ['uncaughtException','unhandledRejection'])process.on(ev,e=>{console.error(`${ev}: ${e?.stack||e}`);run.aborted??=ev;fatalTelemetry=emitTelemetry(ev);cleanup().finally(()=>process.exit(1));});
 
 // ---- static server for the repository root -------------------------------------------
-const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.txt':'text/plain; charset=utf-8'};
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.webp':'image/webp','.txt':'text/plain; charset=utf-8'};
 async function setup(){
 server=http.createServer((req,res)=>{
  const rel=decodeURIComponent(new URL(req.url,'http://x').pathname).replace(/^\/+/,'')||'index.html',file=path.join(root,rel);

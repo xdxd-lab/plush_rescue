@@ -1,13 +1,13 @@
+import {fullLoot} from './full-loot.mjs';
 // World-item art geometry budget. Labels, ground markers and held weapons are separate.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
 import {UPGRADES} from '../core.js';
 import {WEAPONS} from '../weapons.js';
-import {createWeaponVisuals} from '../weapon-visuals.js';
 
 function setup(){
-  const scene=new T.Scene(),v=createWeaponVisuals(T,scene),game={drops:[],enemies:[],player:{x:0,z:0}};
+  const scene=new T.Scene(),v=fullLoot(T,scene),game={drops:[],enemies:[],player:{x:0,z:0}};
   const add=(item,i)=>({id:i+1,x:2+i,z:2,life:30,...(WEAPONS[item]?{kind:'weapon',weaponId:item}:{kind:'upgrade',upgradeId:item})});
   const set=items=>{game.drops=items.map(add);v.sync(game);};
   const roots=()=>scene.children[0].children.filter(o=>o.name.endsWith('pickup'));
@@ -46,8 +46,32 @@ test('copies of a dropped weapon share baked geometry; switching kind does not l
  for(const mesh of first)assert.equal(mesh.geometry.attributes.uv.count,mesh.geometry.attributes.position.count);
  const preGuard=v.stats.geometries;
  set(['guard','cannon']);assert.deepEqual(visible(roots()[0]).map(m=>m.name),['Pickup glowing center','Skill symbol']);assert.equal(visible(roots()[0])[0].material.bumpMap,relief);
- const count=v.stats.geometries;assert.equal(count,preGuard+2,'one cached geometry pair per reward');
+ const count=v.stats.geometries;assert.equal(count,preGuard,'the prewarmed reward needs no new geometry');
  assert.equal(visible(roots()[0])[1].material.bumpMap,relief);
  set(['cannon','cannon']);assert.equal(v.stats.geometries,count);assert.equal(visible(roots()[0])[0],first[0],'slot handles reused');
  v.clear();assert.equal(v.stats.drops,0);set(['cannon']);assert.equal(v.stats.geometries,count);
+});
+
+test('deferred designs replace live fallback pickups once without disturbing hit targets',async()=>{
+ const {createWeaponVisuals}=await import('../weapon-visuals.js');
+ const scene=new T.Scene(),v=createWeaponVisuals(T,scene);
+ const game={drops:[{id:1,kind:'weapon',weaponId:'cannon',x:1,z:0,life:30},
+  {id:2,kind:'upgrade',upgradeId:'guard',x:2,z:0,life:30}],enemies:[],player:{x:0,z:0}};
+ v.sync(game);
+ const roots=scene.children[0].children.filter(o=>o.name.endsWith('pickup'));
+ const before=v.drawnDrops();
+ assert.equal(before.size,2);
+ assert.ok(roots.every(root=>root.getObjectByName('Skill symbol').visible));
+ for(const module of [await import('../loot-weapon-detail.js'),await import('../loot-reward-detail.js')]){
+  let count=v.stats.geometries;
+  for(const _ of v.prepareDetails(module)){
+   assert.equal(v.stats.geometries,count+2,'one cached pair per design');
+   count+=2;
+   v.sync(game);
+   assert.deepEqual(v.drawnDrops(),before);
+  }
+  assert.equal(Array.from(v.prepareDetails(module)).length,0);
+ }
+ assert.equal(roots[0].getObjectByName('Skill symbol').visible,false);
+ assert.ok(roots[1].getObjectByName('Skill symbol').material.bumpMap);
 });

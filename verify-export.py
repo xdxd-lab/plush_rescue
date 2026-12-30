@@ -36,7 +36,10 @@ class ResourceParser(HTMLParser):
         for attr in ('src', 'href', 'poster'):
             if attrs.get(attr):
                 references.append(('index.html', attrs[attr]))
-        assert 'srcset' not in attrs, 'Review new srcset before exporting'
+        if 'srcset' in attrs:
+            assert tag == 'source' and attrs.get('type') == 'image/webp'
+            assert re.fullmatch(r'assets/(pudding|polar)-portrait\.webp', attrs['srcset'])
+            references.append(('index.html', attrs['srcset']))
 
 ResourceParser().feed((ROOT / 'index.html').read_text())
 for filename in sorted(paths):

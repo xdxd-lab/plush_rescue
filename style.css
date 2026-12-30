@@ -250,6 +250,7 @@ h2{font-size:27px}
 .picker-label{font-size:13px;font-weight:800;letter-spacing:1px;color:var(--d-dim);margin-bottom:8px}
 .hero-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hero-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;padding:12px 8px 12px;border-radius:18px;border:2px solid var(--d-line);background:var(--d-card);color:var(--d-text);text-align:center;transition:border-color .15s,background .15s,transform .15s}
+.hero-card picture,.result-hero picture{display:flex}
 .hero-card img{width:76px;height:76px;object-fit:contain;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff1c9,#f2d796 72%)}
 .hero-card[data-hero="polar"] img{background:radial-gradient(circle at 50% 40%,#f5fbff,#c3e2f2 72%)}
 .hero-card b{font-size:16px;margin-top:4px}

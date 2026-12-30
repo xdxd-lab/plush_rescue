@@ -1,5 +1,3 @@
-import { gardenPropData } from './garden-prop-data.js';
-
 const specs = Object.freeze({
   stone: { roughness: .85 },
   candy: { roughness: .53, side: 'double' },
@@ -30,8 +28,20 @@ function int16(text, signed) {
  * draw call per model part; no new requests, textures, decoders or animation.
  * buildMap owns disposal, including the shared batches built here.
  */
+const batches = new WeakMap();
 export function mountGardenProps(THREE, into, placements) {
+  // maps.js owns the group and disposes all children. No async callback
+  // retains a map, and collision shapes have already been built.
   const counts = {};
+  batches.set(into, {THREE, placements, counts});
+  return counts;
+}
+
+export function* gardenParts(into, gardenPropData) {
+  const batch = batches.get(into);
+  if (!batch) return;
+  batches.delete(into);
+  const {THREE, placements, counts} = batch;
   const dummy = new THREE.Object3D();
   for (const [id, parts] of Object.entries(gardenPropData)) {
     const chosen = placements.filter(entry => entry[0] === id);
@@ -67,8 +77,8 @@ export function mountGardenProps(THREE, into, placements) {
       asset.receiveShadow = id !== 'balloon';
       asset.computeBoundingSphere();
       into.add(asset);
+      yield asset;
     }
     counts[id] = chosen.length;
   }
-  return counts;
 }

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
+import { gardenParts } from '../garden-props.js';
+import { gardenPropData } from '../garden-prop-data.js';
 import { buildMap } from '../maps.js';
 
 test('every prop places only on their authored maps, share draws, and dispose', () => {
@@ -12,6 +14,12 @@ test('every prop places only on their authored maps, share draws, and dispose', 
   for (let i=0;i<cases.length;i++) {
     const scene=new THREE.Scene();
     const map=buildMap(THREE,scene,i);
+    const obstacles=structuredClone(map.obstacles);
+    assert.deepEqual(map.group.userData.gardenProps,{});
+    assert.equal(obstacles.length,6);
+    Array.from(gardenParts(map.group,gardenPropData));
+    assert.deepEqual(map.obstacles,obstacles);
+    assert.equal(Array.from(gardenParts(map.group,gardenPropData)).length,0);
     const props=map.group.children.filter(x=>x.userData.gardenProp);
     const [counts, draws, tri]=cases[i];
     assert.deepEqual(map.group.userData.gardenProps,counts);

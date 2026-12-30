@@ -374,3 +374,24 @@ sheet is deliberately unfilled until a participant is available:
 `qa/webgl-recovery.test.mjs` checks the boot error helper and the pre-initialization failure path; real browser fault injection is required for layout, trusted input and reload recovery. `qa/e6-measure.mjs` is a diagnostic, not a CI performance gate. See [E6 protocol](E6-RENDER-BUDGET.md) for fixed scenes, actual backend classification, per-round deadlines, raw samples and cleanup limits. Build-time focused checks and later independent regression evidence are recorded separately.
 
 The fixed v12.6.1 candidate passed Node 237, DOM 89, export 42/84/29, the complete Chrome matrix (68 checks, Node 20.18 + experimental WebSocket client), and one final uninstrumented Firefox matrix at 1280/360/390. An earlier Firefox 360 frostwand-hover timeout remains unexplained; the later pass and instrumented diagnostic do not establish a fix or stability. Safari still requires remote automation. See the [scoped validation record](../docs/validation-v12.6.1.md) and original failure image; Q3 remains open.
+
+## Tiered loading
+
+Keep each runtime module in exactly one link in the head of index.html.
+Only critical links use modulepreload at parse time. Early and later links
+have a data-needed-by tag and become low-priority requests after the first
+frame and at idle respectively. Add new files to qa/regenerate-manifest.py,
+regenerate the manifest, then run node --test qa/preload.test.mjs.
+The test compares the critical set with the static import closure and all
+tiers with the manifest. It also exercises retry and online recovery.
+
+For a browser check, with cache disabled, block the early and later links
+including their retry URLs. Start immediately and verify pickup labels,
+collisions and bosses. Unblock the links and toggle offline then online.
+After the fade, check for one map group and 4, 4 or 7 garden batches for
+courtyard, greenhouse or park. Repeat while switching maps.
+
+Portrait WebP files are lossless delivery copies. The original PNGs remain
+the fallback. To regenerate either copy use ffmpeg with the original PNG as
+input and -c:v libwebp -lossless 1 -compression_level 6. Compare decoded alpha
+and all nontransparent pixels before accepting a new copy.
