@@ -224,26 +224,13 @@ at 1280×720, 360×640 and 390×844 using actual same-origin iframe dimensions. 
 whose automation session requires Allow remote automation; no setting was changed. These are not phone tests.
 The V12.4.0 count of 85 above is a historical snapshot, not the current smoke total.
 
-## Locked modules (lock manifest)
+## Module locks (removed 2026-12-30)
 
-`qa/locked-modules.json` lists the modules frozen since V11 (`cbfa10e`): `camera.js`, `characters.js`, `crowd.js`,
-`maps.js`, `weapons.js`, `lighting.js`, `effects.js`. Each entry records `path`, `sha256`, `locked_since`, `reason` and
-`approved_changes`. `qa/invariants.test.mjs` compares every locked file's SHA-256 with its entry, and
-`qa/locked-modules.test.mjs` checks the manifest itself against an independent V11 baseline: all seven paths must be
-present, an empty approval history must retain the V11 hash, and approvals must chain from that hash through to the
-current `sha256`. Its synthetic cases also check rejection of missing entries and broken or absent approval chains.
-
-A failing lock check means a locked file changed. To change one:
-
-1. Get the user's explicit approval for that change (the lock is a process guard, not a technical one).
-2. Make the change and, if it is a runtime file, regenerate the runtime manifest (`python3 qa/regenerate-manifest.py`).
-3. Register the approval: `python3 qa/approve-lock-change.py --path camera.js --reason "..." --approved-by "..."`.
-   It writes the file's current SHA-256 as the new lock and appends `{date, approved_by, reason, old_sha256,
-   new_sha256}` to `approved_changes`. It refuses unknown paths and files that still match their lock.
-4. Run `node --test qa/*.test.mjs` and `python3 verify-export.py`, then commit the manifest change with the file change.
-5. Note the unlock in CHANGELOG.md in the same release.
-
-The script only records what was approved; it does not check approval itself. Run it only after the user has approved.
+From V12 to V12.16.2 seven modules (`camera.js`, `characters.js`, `crowd.js`, `maps.js`, `weapons.js`, `lighting.js`,
+`effects.js`) were frozen by SHA-256: they were out of scope for V12, and the hash caught accidental edits. The lock was a
+process guard, not a security control, and the owner removed it. Any module may change now. What a change must preserve is
+checked by behaviour instead: the state signatures below (gameplay and random draws), the tests in this folder, and
+before/after screenshots for anything drawn. The old manifest and script remain in the git history.
 
 ### E5 detailed state signature (version 1)
 
@@ -374,3 +361,24 @@ sheet is deliberately unfilled until a participant is available:
 `qa/webgl-recovery.test.mjs` checks the boot error helper and the pre-initialization failure path; real browser fault injection is required for layout, trusted input and reload recovery. `qa/e6-measure.mjs` is a diagnostic, not a CI performance gate. See [E6 protocol](E6-RENDER-BUDGET.md) for fixed scenes, actual backend classification, per-round deadlines, raw samples and cleanup limits. Build-time focused checks and later independent regression evidence are recorded separately.
 
 The fixed v12.6.1 candidate passed Node 237, DOM 89, export 42/84/29, the complete Chrome matrix (68 checks, Node 20.18 + experimental WebSocket client), and one final uninstrumented Firefox matrix at 1280/360/390. An earlier Firefox 360 frostwand-hover timeout remains unexplained; the later pass and instrumented diagnostic do not establish a fix or stability. Safari still requires remote automation. See the [scoped validation record](../docs/validation-v12.6.1.md) and original failure image; Q3 remains open.
+
+## Tiered loading
+
+Keep each runtime module in exactly one link in the head of index.html.
+Only critical links use modulepreload at parse time. Early and later links
+have a data-needed-by tag and become low-priority requests after the first
+frame and at idle respectively. Add new files to qa/regenerate-manifest.py,
+regenerate the manifest, then run node --test qa/preload.test.mjs.
+The test compares the critical set with the static import closure and all
+tiers with the manifest. It also exercises retry and online recovery.
+
+For a browser check, with cache disabled, block the early and later links
+including their retry URLs. Start immediately and verify pickup labels,
+collisions and bosses. Unblock the links and toggle offline then online.
+After the fade, check for one map group and 4, 4 or 7 garden batches for
+courtyard, greenhouse or park. Repeat while switching maps.
+
+Portrait WebP files are lossless delivery copies. The original PNGs remain
+the fallback. To regenerate either copy use ffmpeg with the original PNG as
+input and -c:v libwebp -lossless 1 -compression_level 6. Compare decoded alpha
+and all nontransparent pixels before accepting a new copy.

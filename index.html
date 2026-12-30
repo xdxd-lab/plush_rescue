@@ -3,8 +3,44 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1e2130">
 <title>布偶救援隊 · Plush Rescue</title><link rel="stylesheet" href="style.css">
-<!-- The whole module graph, so the browser fetches it in one go instead of discovering it level by level (qa/preload.test.mjs). -->
-<link rel="modulepreload" href="main.js"><link rel="modulepreload" href="vendor/three.core.js"><link rel="modulepreload" href="vendor/three.module.js"><link rel="modulepreload" href="garden-prop-data.js"><link rel="modulepreload" href="core.js"><link rel="modulepreload" href="maps.js"><link rel="modulepreload" href="weapon-visuals.js"><link rel="modulepreload" href="characters.js"><link rel="modulepreload" href="loot-weapon-detail.js"><link rel="modulepreload" href="ui.js"><link rel="modulepreload" href="enemy-visuals.js"><link rel="modulepreload" href="loot-art.js"><link rel="modulepreload" href="dialogs.js"><link rel="modulepreload" href="loot-reward-detail.js"><link rel="modulepreload" href="boss-visuals.js"><link rel="modulepreload" href="music.js"><link rel="modulepreload" href="hud.js"><link rel="modulepreload" href="shot-visuals.js"><link rel="modulepreload" href="audio.js"><link rel="modulepreload" href="crowd.js"><link rel="modulepreload" href="ally-visuals.js"><link rel="modulepreload" href="input-controller.js"><link rel="modulepreload" href="effects.js"><link rel="modulepreload" href="shader-warmup.js"><link rel="modulepreload" href="pickup.js"><link rel="modulepreload" href="render-sync.js"><link rel="modulepreload" href="choice-timer.js"><link rel="modulepreload" href="garden-props.js"><link rel="modulepreload" href="camera.js"><link rel="modulepreload" href="touch-visuals.js"><link rel="modulepreload" href="paused-render.js"><link rel="modulepreload" href="keyboard.js"><link rel="modulepreload" href="weapons.js"><link rel="modulepreload" href="settings-store.js"><link rel="modulepreload" href="lighting.js"><link rel="modulepreload" href="webgl-recovery.js">
+<!-- Single module schedule. Only critical dependencies block the start button. -->
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="main.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="vendor/three.core.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="vendor/three.module.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="loading.js">
+<link data-tier="early" data-needed-by="opening" href="garden-prop-data.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="core.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="maps.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="weapon-visuals.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="characters.js">
+<link data-tier="early" data-needed-by="opening" href="loot-weapon-detail.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="ui.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="enemy-visuals.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="loot-art.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="dialogs.js">
+<link data-tier="later" data-needed-by="rescue" href="loot-reward-detail.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="boss-visuals.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="music.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="hud.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="shot-visuals.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="audio.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="crowd.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="ally-visuals.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="input-controller.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="effects.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="shader-warmup.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="pickup.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="render-sync.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="choice-timer.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="garden-props.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="camera.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="touch-visuals.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="paused-render.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="keyboard.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="weapons.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="settings-store.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="lighting.js">
+<link rel="modulepreload" data-tier="critical" fetchpriority="high" href="webgl-recovery.js">
 <meta name="description" content="把失去顏色的布偶朋友一個一個救回來：可直接在瀏覽器遊玩的 3D 生存救援遊戲。">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/icon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/brand/icon-16.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/brand/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
 <meta property="og:type" content="website"><meta property="og:site_name" content="布偶救援隊 · Plush Rescue"><meta property="og:title" content="布偶救援隊 · Plush Rescue"><meta property="og:description" content="把失去顏色的布偶朋友一個一個救回來：可直接在瀏覽器遊玩的 3D 生存救援遊戲。"><meta property="og:url" content="https://xdxd-lab.github.io/plush_rescue/"><meta property="og:locale" content="zh_TW">
@@ -36,12 +72,12 @@
  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/></symbol>
  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
-<main id="game" data-build="v12.16.2-ui-polish2-r1" data-map="courtyard">
+<main id="game" data-build="v12.17.0-tiered-loading-r1" data-map="courtyard">
 <canvas id="world" tabindex="-1" aria-label="布偶救援隊 3D 遊戲場景"></canvas><div id="vignette"></div>
 <div id="topbar">
  <header id="hud">
   <div class="hero-panel">
-   <div class="portrait"><img id="heroPortrait" src="assets/pudding-portrait.png" alt="布丁狗救援隊員" width="256" height="256"></div>
+   <picture class="portrait"><source id="heroWebp" type="image/webp" srcset="assets/pudding-portrait.webp"><img id="heroPortrait" src="assets/pudding-portrait.png" alt="布丁狗救援隊員" width="256" height="256"></picture>
    <div class="health">
     <div id="hearts">♥♥♥♥♥</div><div class="health-track"><i id="healthFill"></i></div>
     <div id="mapBadge"><i></i><span id="mapName">鈕扣街坊庭院</span><small>PLUSH RESCUE</small></div>
@@ -95,8 +131,8 @@
    <div class="hero-picker" role="group" aria-labelledby="heroPickerLabel">
     <div id="heroPickerLabel" class="picker-label">選擇救援隊員</div>
     <div class="hero-cards">
-     <button type="button" id="heroCardPudding" class="hero-card" data-hero="pudding" aria-pressed="true"><img src="assets/pudding-portrait.png" alt="" width="256" height="256"><b>布丁狗</b><small>戴貝雷帽的暖心隊長</small><svg class="icon hero-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button>
-     <button type="button" id="heroCardPolar" class="hero-card" data-hero="polar" aria-pressed="false"><img src="assets/polar-portrait.png" alt="" width="256" height="256"><b>北極熊</b><small>圍著藍圍巾的冷靜夥伴</small><svg class="icon hero-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button>
+     <button type="button" id="heroCardPudding" class="hero-card" data-hero="pudding" aria-pressed="true"><picture><source type="image/webp" srcset="assets/pudding-portrait.webp"><img src="assets/pudding-portrait.png" alt="" width="256" height="256"></picture><b>布丁狗</b><small>戴貝雷帽的暖心隊長</small><svg class="icon hero-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button>
+     <button type="button" id="heroCardPolar" class="hero-card" data-hero="polar" aria-pressed="false"><picture><source type="image/webp" srcset="assets/polar-portrait.webp"><img src="assets/polar-portrait.png" alt="" width="256" height="256"></picture><b>北極熊</b><small>圍著藍圍巾的冷靜夥伴</small><svg class="icon hero-check" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button>
     </div>
     <p class="picker-note">兩位隊員能力相同，挑你喜歡的就好。</p>
     <select id="heroSelect" class="visually-hidden" tabindex="-1" aria-hidden="true"><option value="pudding">布丁狗</option><option value="polar">北極熊</option></select>

@@ -1,9 +1,10 @@
+import {fullLoot} from './full-loot.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
 import {WEAPONS} from '../weapons.js';
 import {groundWeaponParts,LOOT_WEAPON_MOTIFS} from '../loot-weapon-detail.js';
-import {createWeaponVisuals,DROP_GEOMETRY as D} from '../weapon-visuals.js';
+import {DROP_GEOMETRY as D} from '../weapon-visuals.js';
 
 const motifs={
   cannon:['ring','meteor','seam'],pulse:['fabricStar','bottle','arrow'],
@@ -33,7 +34,7 @@ test('ground weapons use eight different cut patterns with actual identifying ge
 });
 
 test('all baked weapons share two draws, fit old click geometry and stay below v12.9 worst/batch budget',()=>{
- const scene=new T.Scene(),v=createWeaponVisuals(T,scene),ids=Object.keys(WEAPONS);
+ const scene=new T.Scene(),v=fullLoot(T,scene),ids=Object.keys(WEAPONS);
  const drops=ids.map((weaponId,i)=>({id:i+1,kind:'weapon',weaponId,x:i*4,z:0,life:35}));
  v.sync({drops,enemies:[],player:{x:0,z:0}});
  const p=new T.Vector3(),q=new T.Vector3(),r=new T.Vector3();

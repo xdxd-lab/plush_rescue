@@ -1,8 +1,6 @@
-import {buildRewardDetail} from './loot-reward-detail.js';
 import {WEAPONS} from './weapons.js';
 import {UPGRADES} from './core.js';
 import {lootGeometry,bakeToy,lootLabels,lootRelief,LABEL_MASTER} from './loot-art.js';
-import {groundWeaponParts} from './loot-weapon-detail.js';
 
 // All new art lives here: the handmade V3 character and its muzzle remain intact.
 // A manager owns bounded pools, shared geometry and immutable material palettes.
@@ -339,6 +337,27 @@ export function createWeaponVisuals(THREE, scene) {
     return {key:`skill:${id}`,name:skill?.name || '技能強化',upgradeId:id,color:skill?.color || '#f9d593',
       headline:skill?`${skill.icon} ${skill.name}`:'✦ 技能強化',subtitle:skill?'技能強化':''};
   }
+  // Keep pooling and label hit testing live before the detailed meshes arrive.
+  // Bake one design per frame. Existing slots upgrade on their next sync.
+  function* prepareDetails({groundWeaponParts,buildRewardDetail}) {
+    const weapons=!!groundWeaponParts;
+    const templates=weapons?catalogToys:rewardTemplates;
+    for(const id of Object.keys(weapons?WEAPONS:SKILLS)){
+      if(templates.has(id))continue;
+      const template=weapons
+        ?bakeToy(THREE,groundWeaponParts(THREE,id),{},g,groundMats,geometry)
+        :buildRewardDetail(THREE,id,geometry);
+      templates.set(id,template);
+      for(const view of dropPool)if(view.itemId===id)view.spec=null;
+      // All designs use the same two ground materials.
+      if(weapons)yield template;
+      else{
+        const pair=new THREE.Group();
+        template.forEach((part,i)=>pair.add(new THREE.Mesh(part,groundMats[i])));
+        yield pair;
+      }
+    }
+  }
   function configureDrop(view, drop) {
     if(view.spec && view.kind===drop.kind && view.itemId===(drop.weaponId ?? drop.upgradeId))return;
     const spec=dropSpec(drop);view.spec=spec;view.kind=drop.kind;view.itemId=drop.weaponId ?? drop.upgradeId;
@@ -349,12 +368,9 @@ export function createWeaponVisuals(THREE, scene) {
     const isWeapon=!!spec.weaponId;
     view.ring.geometry=isWeapon?detail.ring:detail.diamondRing;
     view.ring.material=isWeapon?colors(spec.weaponId).light:(skillMaterials.get(spec.upgradeId)||gold);
-    view.beacon.visible=!isWeapon;view.glyph.visible=!isWeapon;
-    if(isWeapon){
-      if(!catalogToys.has(spec.weaponId)){
-        const toy=groundWeaponParts(THREE,spec.weaponId);
-        catalogToys.set(spec.weaponId,bakeToy(THREE,toy,{},g,groundMats,geometry));
-      }
+    const detailedWeapon=isWeapon&&catalogToys.has(spec.weaponId);
+    view.beacon.visible=!detailedWeapon;view.glyph.visible=!detailedWeapon;
+    if(detailedWeapon){
       const template=catalogToys.get(spec.weaponId);
       if(!view.model){view.model=template.clone();view.float.add(view.model);}
       else template.children.forEach((mesh,i)=>{view.model.children[i].geometry=mesh.geometry;});
@@ -362,8 +378,7 @@ export function createWeaponVisuals(THREE, scene) {
       view.model.scale.setScalar(spec.slot==='offhand'?1.45:1.5);view.model.position.set(0,0,-.10);
     }else{
       if(view.model)view.model.visible=false;
-      if(SKILLS[spec.upgradeId]){
-        if(!rewardTemplates.has(spec.upgradeId))rewardTemplates.set(spec.upgradeId,buildRewardDetail(THREE,spec.upgradeId,geometry));
+      if(rewardTemplates.has(spec.upgradeId)){
         const halves=rewardTemplates.get(spec.upgradeId);
         [view.beacon,view.glyph].forEach((mesh,i)=>{
           mesh.geometry=halves[i];mesh.material=groundMats[i];
@@ -681,7 +696,7 @@ export function createWeaponVisuals(THREE, scene) {
     }
     return out;
   }
-  return {sync,update,styleBullet,clear,drawnDrops,
+  return {sync,update,styleBullet,clear,drawnDrops,prepareDetails,
     get stats(){return {drops:drops.size,bombs:bombs.size,burning:burnFlames.count,effects:effectPool.filter(item=>item.life>0).length,dropPool:dropPool.length,bombPool:bombPool.length,effectPool:effectPool.length,geometries:geometries.size,materials:materials.size+labels.size,textures:2+labels.size};},
   };
 }

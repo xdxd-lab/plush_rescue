@@ -1,10 +1,11 @@
+import {fullLoot} from './full-loot.mjs';
 // V12.1/V12.1.1: tap-to-pick, tap detection, projected hit area and remembered settings.
 // Run: node --test qa/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {Game} from '../core.js';
-import {createWeaponVisuals,dropLabelBox,DROP_GEOMETRY} from '../weapon-visuals.js';
+import {dropLabelBox,DROP_GEOMETRY} from '../weapon-visuals.js';
 import {WEAPONS} from '../weapons.js';
 import {createGameCamera,fitGameCamera,cameraFocus,cameraOffset,CAMERA} from '../camera.js';
 import * as ui from '../ui.js';
@@ -128,7 +129,7 @@ const VIEWS=[[390,844,'portrait phone'],[360,640,'small portrait phone'],[844,39
 const tap=(p,type='touch')=>({x:p.x,y:p.y,type});
 
 test('DROP_GEOMETRY bounds cover every real pickup model, and only just',()=>{
- const scene=new THREE.Scene(),wv=createWeaponVisuals(THREE,scene),ids=Object.keys(WEAPONS),skills=['power','rate','speed','heart'];
+ const scene=new THREE.Scene(),wv=fullLoot(THREE,scene),ids=Object.keys(WEAPONS),skills=['power','rate','speed','heart'];
  const drops=[...ids.map((w,i)=>({id:i+1,kind:'weapon',weaponId:w,x:i*10,z:0,life:30})),...skills.map((u,i)=>({id:50+i,kind:'upgrade',upgradeId:u,x:i*10,z:40,life:30}))];
  wv.sync({drops,bombs:[],player:{x:0,z:0},loadout:{main:'pulse',offhand:'moonfan'},weaponLevels:{},magic:{},enemies:[]},new THREE.Group());
  const groups=[];scene.traverse(o=>{if(o.isGroup&&/pickup$/.test(o.name))groups.push(o);});

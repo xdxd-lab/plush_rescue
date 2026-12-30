@@ -38,11 +38,18 @@ export function buildMap(THREE, scene, index = 0) {
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; textures.push(t); return t;
   };
   const grain = (ctx, s, n, warm = false) => {
+    // Keep the same six random draws per fleck. Vary opacity directly so the
+    // canvas only needs to parse two colors instead of 212,000 CSS strings.
+    const light = warm ? '#f4dbaf' : '#eeeed7';
+    ctx.save();
     for (let j = 0; j < n; j++) {
-      ctx.fillStyle = rand() < .54 ? `rgba(36,39,32,${.025 + rand() * .10})` : `rgba(${warm ? '244,219,175' : '238,238,215'},${.03 + rand() * .1})`;
+      const dark = rand() < .54;
+      ctx.fillStyle = dark ? '#242720' : light;
+      ctx.globalAlpha = (dark ? .025 : .03) + rand() * .10;
       const x = rand() * s, y = rand() * s, r = .3 + rand() * 1.2;
       ctx.fillRect(x, y, r * (1 + rand()), r);
     }
+    ctx.restore();
   };
   const groundTexture = canvasTexture(2048, (c, s) => {
     c.fillStyle = p.grout; c.fillRect(0, 0, s, s); const n = 20, step = s / n;

@@ -1,9 +1,19 @@
 {
-  "version": "12.16.2",
-  "revision": "v12.16.2-ui-polish2-r1",
-  "source_commit": "32fe56cf9294a1c20b9f5ea8b2958262442ccc25",
-  "layout": "Static V12.16.2: compact pickup dialog, in-rail reward notices and accessibility fixes; gameplay, scene layout and collision unchanged",
+  "version": "12.17.0",
+  "revision": "v12.17.0-tiered-loading-r1",
+  "source_commit": "5a790cf07a042f1d09397497fce5c44b9460af32",
+  "layout": "Static V12.17.0: tiered loading, smaller portraits and faster map textures; gameplay, layout and collision unchanged",
   "files": [
+    {
+      "path": "assets/polar-portrait.webp",
+      "bytes": 46808,
+      "sha256": "fb23b1c83ed7130ac5f34b3da6a8b7b54ca47ac4d9a751476987e306f35357cf"
+    },
+    {
+      "path": "assets/pudding-portrait.webp",
+      "bytes": 49972,
+      "sha256": "949a2f531c597df0141d5a3114c571598533745aa54089fdfbb21f65b6fe394d"
+    },
     {
       "path": "assets/polar-portrait.png",
       "bytes": 78897,
@@ -66,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 305,
-      "sha256": "53f12bfb1eaacfeacf1c4b2a410b6482aa52a9df02299fd8c94dd1ad184d6fd2"
+      "bytes": 309,
+      "sha256": "33ca71f0262d3fa2960ad961a00d48be3b069a461d511fdbdd8e2228f1d4322e"
     },
     {
       "path": "camera.js",
@@ -96,8 +106,8 @@
     },
     {
       "path": "dialogs.js",
-      "bytes": 13278,
-      "sha256": "c46a6ed28ab4321e95149d36d8dbbbc682129c1f347c081becdaf86693d77c26"
+      "bytes": 13368,
+      "sha256": "6528be86101e0ab0e30368905ec5cf2e0bf94259dd21b68e8013f0045254e706"
     },
     {
       "path": "effects.js",
@@ -116,18 +126,18 @@
     },
     {
       "path": "garden-props.js",
-      "bytes": 3365,
-      "sha256": "e525c45c93b6084af40fe539ae1b24223b6bf8536a2d5820b4d83f7333a7f1e5"
+      "bytes": 3729,
+      "sha256": "27ce65b59fd054c3620923c0ea8b26de17326cc613ddfab6f71147260e6f9918"
     },
     {
       "path": "hud.js",
-      "bytes": 11413,
-      "sha256": "a5786970bc8beb468a7f573a016db342fd7c12129fd9c97cd943487520dd452e"
+      "bytes": 11495,
+      "sha256": "1537f54e9182ac1d10e3788e8ef3f80db626b7224ad46d614cc8c4633c2f3140"
     },
     {
       "path": "index.html",
-      "bytes": 16778,
-      "sha256": "f903b36e47f44b34262e639c9adc2f864d6f3372bb51d603efba22bd6dc87528"
+      "bytes": 18559,
+      "sha256": "d040dd9bf08f587a1dc245459d35c24c53cd967c216e6e647c033dc4becb49a6"
     },
     {
       "path": "input-controller.js",
@@ -143,6 +153,11 @@
       "path": "lighting.js",
       "bytes": 1150,
       "sha256": "65e3a24751674769fa358a1971a912c5b6d81cdb390183e88a4ec76d4b116f5f"
+    },
+    {
+      "path": "loading.js",
+      "bytes": 1658,
+      "sha256": "c88712de957a4e1dbf3d99b485a51d5abb3d2a0afcc00fd2763bd96e7057b95c"
     },
     {
       "path": "loot-art.js",
@@ -161,13 +176,13 @@
     },
     {
       "path": "main.js",
-      "bytes": 22419,
-      "sha256": "a603e759c96cefdb706d1e897904a54b29af884d652ee9d9e5e93b234d71aa0d"
+      "bytes": 24421,
+      "sha256": "4139c21bd6419c4defdebf4a55a1eb8392c6634ee8fe45de734dd4d32f43c399"
     },
     {
       "path": "maps.js",
-      "bytes": 43848,
-      "sha256": "a762e7e0d4087d3f940e0a097675df066cadd99a137af1880208fe65051f3456"
+      "bytes": 44078,
+      "sha256": "3d93130f66f5d5a04a073f36debb6cea38b3447cf36def5fb514ba668c1312b5"
     },
     {
       "path": "music.js",
@@ -206,8 +221,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 45662,
-      "sha256": "1f7813fe1ec6a6ba6c88c12d8c64c027200bc4cea33393805f039ecfcbbaa36c"
+      "bytes": 45716,
+      "sha256": "a5a28e54621bc80be6c6ab1de3c64486b775095e39b42de2a2b9541394e2b423"
     },
     {
       "path": "touch-visuals.js",
@@ -236,8 +251,8 @@
     },
     {
       "path": "weapon-visuals.js",
-      "bytes": 40726,
-      "sha256": "cd6816e84de22c5163e745ad1ecbb8c284bac017b4e13c79b82f58d488b8f58c"
+      "bytes": 41323,
+      "sha256": "74b6e0c74be3f6e9433bd520291428a5611e56dcf70dcbcfb5effd5e730b6630"
     },
     {
       "path": "weapons.js",
