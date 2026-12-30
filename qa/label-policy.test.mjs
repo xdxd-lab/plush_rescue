@@ -330,3 +330,14 @@ test('a drop straight below the hero loses its label, so the browser checks must
   assert.deepEqual([...t.wv.drawnDrops()],[[1,{labelVisible:false}]],`${w}x${h}`);
  }
 });
+
+test('a tap on a shown name takes the drop it names, even where a nearer drop crosses it',()=>{
+ const camera=view(390,844),drops=[{x:7.2535,z:5.5611},{x:7.2795,z:6.1041}],t=scene(drops,camera),rects=labelRects(t,camera,390,844);
+ assert.deepEqual(rects.map(r=>r.id),[1]);
+ const right=rightAxis(camera),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1).normalize();
+ const project=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(camera);return {x:(v.x+1)/2*390,y:(1-v.y)/2*844,z:v.z};};
+ const shapes=t.game.drops.map(d=>ui.dropHitShape(d,project,{right,up},{left:0,top:0,width:390,height:844},t.wv.drawnDrops().get(d.id)));
+ const p={x:(rects[0].left+rects[0].right)/2,y:(rects[0].top+rects[0].bottom)/2,type:'touch'};
+ assert.equal(ui.pickDropAt(p,[shapes[1]],{margin:0})?.id,2,'the nearer drop does cross the name');
+ for(const list of [shapes,[...shapes].reverse()])assert.equal(ui.pickDropAt(p,list)?.id,1);
+});

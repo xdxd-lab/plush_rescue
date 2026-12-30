@@ -126,8 +126,8 @@
     },
     {
       "path": "garden-props.js",
-      "bytes": 5581,
-      "sha256": "419a5ab9606dd94b35a6793b60c217304a91a2bb7233bb1970754566a70b5f76"
+      "bytes": 5595,
+      "sha256": "960e1ae5109bca7793bd4a82d76c436eefd381926501c535601423dc1b291e1a"
     },
     {
       "path": "hud.js",
@@ -156,8 +156,8 @@
     },
     {
       "path": "loading.js",
-      "bytes": 1839,
-      "sha256": "382f47c04bbdf9b7bd9c730bc6e4a534a7fd8adfa1c2d44351224edd2dbd8574"
+      "bytes": 1939,
+      "sha256": "65f17858ee669c36898e8e9893ff72fe302d4b85f957f0e9b69105467578ec6d"
     },
     {
       "path": "loot-art.js",
@@ -231,8 +231,8 @@
     },
     {
       "path": "ui.js",
-      "bytes": 15675,
-      "sha256": "04b608473841fa404dbd52ee49c34d5df94266265e71cd5cd0121a4f854bcec9"
+      "bytes": 15935,
+      "sha256": "aff3352379fe86a8170b3556376f90537567f4c62c6034edb7407694a4243bbc"
     },
     {
       "path": "vendor/THREE-LICENSE.txt",

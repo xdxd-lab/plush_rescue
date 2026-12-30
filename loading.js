@@ -26,7 +26,8 @@ export function scheduleDetails(install){
    console.warn('Optional artwork unavailable',path,error);
    // Reconnection can precede rejection of an already in-flight request.
    if(connection!==started)queueMicrotask(()=>request(link));
-   else if(attempt<waits.length)setTimeout(()=>request(link,attempt+1),waits[attempt]);
+   // A timer from before a reconnection must not add to the new series.
+   else if(attempt<waits.length)setTimeout(()=>{if(connection===started)request(link,attempt+1);},waits[attempt]);
   }finally{hint.remove();active.delete(link);}
  }
  function start(tier){

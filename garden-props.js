@@ -106,13 +106,12 @@ export function stageGardenParts(parts, compile) {
           mesh.visible = false;
           waiting++;
           const fading = () => {
-            if (!live) return;
-            m.transparent = true; m.depthWrite = false; m.opacity = 0; m.needsUpdate = true;
-            return compile(mesh);
+            if (live) { m.transparent = true; m.depthWrite = false; m.opacity = 0; m.needsUpdate = true; }
+            return live;
           };
           // Compile now, but turn a synchronous throw into a rejection.
-          new Promise(resolve => resolve(compile(mesh))).then(fading)
-            .catch(error => console.warn('Scenery warm-up failed', error)).finally(() => waiting--);
+          new Promise(resolve => resolve(compile(mesh))).then(() => fading() && compile(mesh))
+            .catch(error => { console.warn('Scenery warm-up failed', error); fading(); }).finally(() => waiting--);
           return 'idle';
         }
         if (waiting) return 'idle';

@@ -213,6 +213,8 @@ function polygonDistance(p,poly){
 
 // Choose the drop under a tap. Taps on the drawn shapes are exact hits; a tap
 // just outside still counts within a pointer-sized margin (finger > mouse).
+// A tap on a name takes the drop it names, even where a nearer drop's sweep
+// crosses it: shown labels never overlap each other, so that is never ambiguous.
 // Exact hits are ranked by what is drawn in front (smallest depth), near misses
 // by how close the tap came; ties fall back to the stable drop id, so the same
 // tap always gives the same answer and an overlap never ends with no pick.
@@ -221,19 +223,21 @@ export function pickDropAt(point,shapes,{margin=point.type==='mouse'?TAP_MARGIN.
  let best=null;
  for(const shape of shapes){
   if(!shape)continue;
-  let distance=Infinity,z=Infinity;
+  let distance=Infinity,z=Infinity,named=false;
   for(const part of shape.parts){
    const d=polygonDistance(point,part.poly);
+   if(d===0&&part.kind==='label')named=true;
    if(d<distance-1e-9||(Math.abs(d-distance)<=1e-9&&part.z<z)){distance=d;z=part.z;}
   }
   if(distance>margin)continue;
-  const exact=distance===0,c={drop:shape.drop,exact,z,distance};
+  const exact=distance===0,c={drop:shape.drop,exact,named,z,distance};
   if(!best||better(c,best))best=c;
  }
  return best?best.drop:null;
 }
 function better(a,b){
  if(a.exact!==b.exact)return a.exact;
+ if(a.named!==b.named)return a.named;
  if(a.exact){if(a.z!==b.z)return a.z<b.z;}
  else{if(a.distance!==b.distance)return a.distance<b.distance;if(a.z!==b.z)return a.z<b.z;}
  return a.drop.id<b.drop.id;

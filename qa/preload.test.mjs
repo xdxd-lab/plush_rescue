@@ -94,5 +94,8 @@ test('a failing optional file is retried three times with growing waits, each at
   assert.deepEqual(timers.map(([,ms])=>ms),[1000,4000,15000],'bounded');
   done=settled();online();await done;
   assert.equal(timers.length,4,'coming back online starts the series again');
-  assert.equal(new Set(urls).size,5,'no URL is asked for twice');
+  const stale=timers[3][0];
+  done=settled();online();await done;
+  stale();assert.equal(urls.length,6,'a timer from before the reconnection does nothing');
+  assert.equal(new Set(urls).size,6,'no URL is asked for twice');
 });

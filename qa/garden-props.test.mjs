@@ -63,7 +63,8 @@ test('scenery still appears when compiling throws at once or rejects later',asyn
  for(const compile of [()=>{throw Error('lost context');},()=>Promise.reject(Error('lost context'))]){
   const mesh=part(),stage=stageGardenParts([mesh].values(),compile);
   assert.equal(stage.advance(0),'idle');await flush();
-  assert.equal(stage.advance(16),'drawn');assert.equal(stage.advance(500),'done');
+  assert.equal(stage.advance(16),'drawn');assert.deepEqual([mesh.material.transparent,mesh.material.opacity],[true,0],'still fades in');
+  assert.equal(stage.advance(500),'done');
   assert.ok(mesh.visible);assert.equal(mesh.material.opacity,1);
  }
  assert.equal(warn.mock.callCount(),2);
