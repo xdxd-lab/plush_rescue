@@ -56,7 +56,8 @@ export function createHud({doc,heroNames}){
  function sync(game){
   const p=game.player;
   if(game.rush){
-   showNotice(game.rush.active?'衝鋒中！避開橘色區':'布偶要衝過來了！離開橘色區','rush',Infinity,4);
+   const warning=game.enemies.some(e=>e.boss)?'衝鋒！避開首領，往側邊離開橘色區':'布偶要衝過來了！離開橘色區';
+   showNotice(game.rush.active?'衝鋒中！避開橘色區':warning,'rush',Infinity,4);
   }else if(game.airborne?.length){
    showNotice('傘兵來了！空中攔截，落地快閃','rush',Infinity,4);
   }else if(game.paraUntil&&game.enemies.some(e=>e.para&&e.dash.phase!=='recover')){

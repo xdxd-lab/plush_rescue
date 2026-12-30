@@ -238,6 +238,7 @@ export class Game {
       this.rushReserve = 0;
       this.rushRetry = 0;
       this.rushDeadline = 0;
+      this.rushWaitSince = 0;
     }
     if (paratroopers) {
       // Teach the drop before the first boss. Later waves alternate with rushes.
@@ -862,8 +863,25 @@ export class Game {
       return Math.hypot(a.x + t*x - o.x, a.z + t*z - o.z) >= o.r + r - 1e-9;
     });
   }
+  // Walk after 0.6s at base speed. Bound the boss's reach through the
+  // walk and while standing at the exit, including one tick at either end.
+  meetsBoss(p, q, e, duration) {
+    const x = q.x - p.x, z = q.z - p.z, d = Math.hypot(x, z);
+    const dx = e.x - p.x, dz = e.z - p.z;
+    const touch = e.radius + .42;
+    if (Math.hypot(q.x - e.x, q.z - e.z) < touch + e.speed * duration) return true;
+    if (!d) return false;
+    // Minimise squared separation minus squared reach over the segment.
+    const start = touch + e.speed * .65, growth = e.speed * d / 4.6;
+    const t = Math.max(0, Math.min(1, (dx*x + dz*z + start*growth) / (d*d - growth*growth)));
+    return Math.hypot(dx - t*x, dz - t*z) < start + growth*t;
+  }
   planRush(preferred) {
+    const bosses = this.enemies.filter(e => e.boss);
     const p = this.player;
+    // No heading can help if contact comes before the reaction window.
+    if (bosses.some(e => Math.hypot(e.x - p.x, e.z - p.z) < e.radius + .42 + e.speed * .65))
+      return null;
     // Prefer a centred crossing. At walls shorten the run-out or move
     // the player into a flank lane. Check all five tracks and a real exit.
     for (const [before, after] of [[4.2, 4.2], [3, 2], [3, 0]]) {
@@ -884,7 +902,11 @@ export class Game {
           const near = shift > 0 ? -1 : 1;
           for (const sign of [near, -near]) {
             const exit = point(0, (shift + sign * 2.5) * RUSH.width + sign * .55);
-            if (this.clearSegment(p, exit, .4)) return { dx, dz, spots, exit, length: before + after };
+            if (!this.clearSegment(p, exit, .4)) continue;
+            const length = before + after;
+            const duration = RUSH.warning + length / RUSH.speed + .1;
+            if (!bosses.some(e => this.meetsBoss(p, exit, e, duration)))
+              return { dx, dz, spots, exit, length };
           }
         }
       }
@@ -1045,10 +1067,10 @@ export class Game {
   stepRush() {
     const now = this.time + 1e-9;
     if (!this.rush && now < this.nextRush - RUSH.warning) return;
-    if (this.pendingBoss || this.paraUntil > now || this.enemies.some(e => e.boss || e.para)) {
-      // Keep an unlaunched wave pending. A charge already in progress counts once.
+    if (this.paraUntil > now || this.enemies.some(e => e.para)) {
+      // Never two sets of lanes at once: keep the wave pending until the drop is over.
       if (this.rush) this.retireRush();
-      this.rushReserve = this.rushDeadline = 0;
+      this.rushReserve = this.rushDeadline = this.rushWaitSince = 0;
       this.rushRetry = Math.max(this.rushRetry, this.time + 3);
       return;
     }
@@ -1075,10 +1097,15 @@ export class Game {
       });
       return;
     }
-    // Allow the two-second warning and up to 0.7s of travel before a boss.
-    if (now + RUSH.warning + 1 >= this.nextBossMinute * 60) {
-      this.rushReserve = this.rushDeadline = 0;
+    // A circle may start between failed plans. Pause the existing budget
+    // even during the retry interval, then restore just the time spent waiting.
+    if (this.hazards.some(h => h.kind !== 'spit')) {
+      if (this.rushDeadline && !this.rushWaitSince) this.rushWaitSince = this.time;
       return;
+    }
+    if (this.rushWaitSince) {
+      this.rushDeadline += this.time - this.rushWaitSince;
+      this.rushWaitSince = 0;
     }
     if (now < this.rushRetry) return;
     // Fold overdue slots into one. Only terrain and vacancy retries consume
@@ -1098,7 +1125,8 @@ export class Game {
     }
     // Secure all five slots before showing anything. Staged plush are visible
     // but cannot be targeted or deal contact damage until launch.
-    const needed = this.enemies.length + plan.spots.length - LIMITS.enemies;
+    // Bosses have separate slots, just as in spawnEnemy.
+    const needed = this.enemies.filter(e => !e.boss).length + plan.spots.length - LIMITS.enemies;
     if (needed > 0) {
       const distance = e => Math.hypot(e.x - this.player.x, e.z - this.player.z);
       const farthest = this.enemies.filter(e => !e.role && !e.boss && this.rushOffscreen?.(e))
@@ -1282,6 +1310,14 @@ export class Game {
         skillTimer: 3
       };
     this.placeEnemy(e, a, 12);
+    const wave = this.rush;
+    if (wave && this.meetsBoss(this.player, wave.exit, e, wave.at + wave.length / RUSH.speed + .1 - this.time)) {
+      // A wall can clamp a new arrival onto the advertised escape route.
+      const inward = Math.atan2(-this.player.x, -this.player.z);
+      e.x = this.player.x + Math.sin(inward) * 12;
+      e.z = this.player.z + Math.cos(inward) * 12;
+      this.move(e, 0, 0, radius);
+    }
     this.enemies.push(e);
     this.events.push({ kind: 'boss', boss: kind });
     return true;
@@ -1313,10 +1349,26 @@ export class Game {
     return true;
   }
   stepBossSkills(dt) {
+    // Do not chain another circle while waiting for the current one to clear.
+    const hold = this.rush || (this.time + 1e-9 >= this.rushWarningAt() &&
+      this.hazards.some(h => h.kind !== 'spit'));
+    let released = false;
     for (const e of this.enemies)
       if (e.boss) {
         e.skillTimer -= dt;
-        if (e.skillTimer <= 0 && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
+        if (e.skillTimer <= 0) {
+          // Track readiness even just outside attack range. A second boss
+          // may enter range or become ready on the very tick we resume.
+          if (hold || released) {
+            e.rushDeferred = true;
+            continue;
+          }
+          if (Math.hypot(e.x - this.player.x, e.z - this.player.z) > 12) continue;
+          if (e.rushDeferred) {
+            if (this.hazards.some(h => h.kind !== 'spit')) continue;
+            delete e.rushDeferred;
+            released = true;
+          }
           e.skillTimer = e.boss === 'big' ? 4.5 : 5.5;
           this.addHazard(e, this.player.x, this.player.z);
           if (e.boss === 'big') {

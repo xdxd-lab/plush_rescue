@@ -59,6 +59,22 @@ test('full crowd swaps only ordinary enemies without RNG, rewards or exceeding 9
   assert.equal(calls,before);
 });
 
+test('90 ordinary enemies and two bosses keep their separate crowd capacities',()=>{
+  const g=game();
+  for(let i=0;i<LIMITS.enemies;i++)g.spawnEnemy();
+  g.enemies.push(
+    {id:++g.serial,boss:'mini',x:15,z:15,radius:1,speed:.8,skillTimer:99,hp:100},
+    {id:++g.serial,boss:'big',x:-15,z:-15,radius:1.5,speed:.58,skillTimer:99,hp:100}
+  );
+  g.rushOffscreen=()=>true;
+  ticks(g,40);assert.equal(wave(g).length,0);
+  ticks(g,1);
+  assert.equal(wave(g).length,5);
+  assert.equal(g.enemies.filter(e=>!e.boss).length,LIMITS.enemies);
+  assert.equal(g.enemies.filter(e=>e.boss).length,2);
+  assert.equal(g.enemies.length,LIMITS.enemies+2);
+});
+
 test('walls, corners and a blocked approach leave a straight walkable exit at base speed',()=>{
   for(const x of [-17.6,0,17.6]) for(const z of [-17.6,0,17.6]){
     const g=game();
@@ -112,87 +128,148 @@ test('first frame fixes every origin and heading, all five launch once and retir
   assert.ok(members.every(e=>g.enemies.includes(e)&&!e.rush&&!e.role&&!e.dash));
 });
 
-test('boss or pending boss interrupts a warning and defers beyond the old cutoff',()=>{
-  for(const pending of [false,true]){
+test('a boss entering during warning or dash keeps the rush intact',()=>{
+  const warning=game();ticks(warning,1);const plan=warning.rush;
+  assert.ok(plan);assert.ok(warning.spawnBoss('mini',4));
+  ticks(warning,39);
+  assert.equal(warning.rush,plan);assert.equal(wave(warning).length,0);
+  ticks(warning,1);
+  assert.equal(warning.rush,plan);assert.equal(wave(warning).length,5);
+
+  const charging=game();ticks(charging,41);const members=wave(charging);
+  assert.equal(members.length,5);assert.ok(charging.spawnBoss('big',4));
+  ticks(charging,1);
+  assert.equal(charging.rush.active,true);
+  assert.ok(members.every(e=>e.rush&&charging.enemies.includes(e)));
+});
+
+test('active boss circles delay the warning without being replayed by another boss',()=>{
+  const g=game();g.time=268;
+  const first={id:9,boss:'mini',x:0,z:0,radius:1,speed:.8,skillTimer:99};
+  const second={id:10,boss:'mini',x:2,z:0,radius:1,speed:.8,skillTimer:0};
+  g.enemies.push(first,second);
+  g.hazards.push({kind:'boss',ownerId:first.id,x:0,z:0,radius:1.7,age:1.74,windup:1.2,duration:.55,hit:false});
+  g.stepRush();assert.equal(g.rush,null);
+  g.stepBossSkills(.05);
+  assert.equal(g.hazards.length,0,'a due second boss must not replace the circle that just cleared');
+  g.stepRush();
+  assert.equal(g.rush.at,270,'the rush gets its complete warning after the last circle clears');
+  g.stepBossSkills(.05);
+  assert.equal(g.hazards.length,0,'no new boss attack begins during the warning');
+});
+
+test('boss skills held by the rush resume one full attack at a time',()=>{
+  const g=game();
+  for(const [kind,timer] of [['big',.3],['mini',.8]]){
+    assert.ok(g.spawnBoss(kind,4));
+    Object.assign(g.enemies.at(-1),{x:g.player.x+9,z:g.player.z,skillTimer:timer});
+  }
+  ticks(g,41);
+  assert.ok(g.rush.active);
+  for(let i=0;i<20&&g.rush;i++){
+    assert.equal(g.hazards.length,0);
+    ticks(g,1);
+  }
+  assert.equal(g.rush,null);
+  assert.equal(g.hazards.length,3);
+  assert.ok(g.hazards.every(h=>h.ownerId===g.enemies[0].id&&h.windup===1.4));
+  for(let i=0;i<45&&!g.hazards.some(h=>h.ownerId===g.enemies[1].id);i++) ticks(g,1);
+  assert.equal(g.hazards.length,1);
+  assert.equal(g.hazards[0].ownerId,g.enemies[1].id);
+  assert.equal(g.hazards[0].windup,1.2);
+});
+
+test('a held skill cannot stack with a boss entering range or becoming ready on release',()=>{
+  for(const timer of [.01,.08]){
     const g=game();
     ticks(g,1);
     assert.ok(g.rush);
-    if(pending){
-      g.pendingBoss={kind:'mini',minute:4};
-      g.spawnBoss=()=>false;
-    }else g.spawnBoss('mini',4);
-    ticks(g,320); // 284s, after the former 282s cutoff
-    assert.equal(g.rush,null);
-    assert.equal(g.rushReserve,0);
-    assert.equal(wave(g).length,0);
-    assert.equal(g.nextRush,270);
-    g.pendingBoss=null;
-    g.enemies.length=0;
-    ticks(g,59);
-    assert.equal(g.rush,null);
-    ticks(g,1);
-    assert.ok(Math.abs(g.rush.at-289)<1e-8);
-    ticks(g,39);
-    assert.equal(wave(g).length,0);
-    ticks(g,1);
-    assert.equal(wave(g).length,5);
-    ticks(g,16);
-    g.enemies.length=0;
-    g.time=387.95;
-    g.nextBossMinute=7;
-    ticks(g,380);
-    assert.equal(g.rush,null);
-    ticks(g,41);
-    assert.equal(wave(g).length,5);
+    const first={id:101,boss:'mini',x:g.player.x+8,z:g.player.z,skillTimer:.01};
+    const second={id:102,boss:'big',x:g.player.x+12.01,z:g.player.z,skillTimer:timer};
+    g.enemies.push(first,second);
+    g.stepBossSkills(.05);
+    g.retireRush();
+    second.x=g.player.x+12;
+    g.stepBossSkills(.05);
+    assert.deepEqual(g.hazards.map(h=>h.ownerId),[first.id]);
+    for(let i=0;i<35;i++) g.stepBossSkills(.05);
+    assert.deepEqual(g.hazards.map(h=>h.ownerId),[second.id,second.id,second.id]);
   }
 });
 
-test('missed rushes fold into one, with room for the next drop during cooldown',()=>{
-  const g=game({paratroopers:true});
-  g.pendingBoss={kind:'mini',minute:4};
-  for(const time of [268,390,515]){
-    g.time=time;
-    g.stepRush();
-    g.stepPara();
-    assert.equal(g.rush,null);
-    assert.equal(g.airborne.length,0);
+test('two bosses at both preferred exits trigger a safe alternate exit',()=>{
+  const g=game();const plain=g.planRush(Math.PI/6);assert.ok(plain);
+  const p=g.player, width=RUSH.width;
+  const exits=[-1,1].map(sign=>({x:p.x+(sign*2.5*width+sign*.55)*plain.dz,z:p.z-(sign*2.5*width+sign*.55)*plain.dx}));
+  g.enemies.push(
+    {id:1001,boss:'mini',x:exits[0].x,z:exits[0].z,radius:1,speed:.8,skillTimer:99},
+    {id:1002,boss:'big',x:exits[1].x,z:exits[1].z,radius:1.5,speed:.58,skillTimer:99}
+  );
+  const plan=g.planRush(Math.PI/6);assert.ok(plan);
+  assert.equal(plan.spots.length,5);
+  for(const boss of g.enemies.filter(e=>e.boss)){
+    const distance=Math.hypot(plan.exit.x-boss.x,plan.exit.z-boss.z);
+    assert.ok(distance>boss.radius+.42+boss.speed*.6,`exit is safe from ${boss.boss} after 0.6s reaction: ${distance}`);
   }
-  g.pendingBoss=null;
-  g.nextBossMinute=9;
-  g.time=517.95;
+});
+
+test('rushes ignore pending bosses and remain exclusive with paratroopers',()=>{
+  const g=game({paratroopers:true});g.time=268;
+  g.pendingBoss={kind:'mini',minute:4};g.stepRush();
+  assert.ok(g.rush);assert.equal(g.rush.at,270);
+  g.stepPara();assert.equal(g.airborne.length,0);
+  g.pendingBoss=null;g.time=270;g.stepRush();
+  assert.equal(wave(g).length,5);
+  g.stepPara();assert.equal(g.airborne.length,0);
+  g.time=286;g.stepRush();g.time=287;g.stepRush();
+  g.nextPara=210;g.nextBossMinute=9;g.stepPara();
+  assert.equal(g.airborne.length,2,'a delayed para wave may deploy after the rush retires');
+  assert.equal(g.rush,null);
+});
+
+test('rush warning can begin before a later boss schedule and remains exclusive with a landing',()=>{
+  const g=game({paratroopers:true});g.time=297;g.nextBossMinute=5;
+  g.stepRush();assert.equal(g.rush.at,299);
+  g.nextPara=210;g.deployPara();assert.equal(g.airborne.length,2);
+  g.time=298;g.stepRush();
+  assert.equal(g.rush,null,'para descent takes priority over a not-yet-launched rush warning');
+  assert.equal(g.airborne.length,2);
+  g.nextBossMinute=6; // Isolate the rest of the landing from the 300s boss.
+  ticks(g,40);
+  assert.equal(g.enemies.filter(e=>e.para).length,2);
+  ticks(g,60);
+  assert.equal(g.paraUntil,0);
+  assert.ok(!g.enemies.some(e=>e.para));
+  assert.equal(g.rush,null);
+  ticks(g,58); // Last blocked tick was 302.95, retry at 305.95.
+  assert.equal(g.rush,null);
   ticks(g,1);
-  assert.ok(g.rush);
-  assert.equal(g.airborne.length,0);
+  assert.equal(g.rush.at,g.time+RUSH.warning);
+  ticks(g,39);
+  assert.equal(wave(g).length,0);
+  ticks(g,1);
+  assert.equal(wave(g).length,5);
+  assert.equal(g.nextRush,390);
+});
+
+test('waiting for a boss circle pauses an existing search budget without resetting it',()=>{
+  const g=game({obstacles:[{x:0,z:4,r:40}]});
+  ticks(g,1);
+  assert.equal(g.rushDeadline,282);
+  ticks(g,250);
+  g.addHazard({id:99,boss:'mini'},0,0);
+  ticks(g,30);
+  assert.equal(g.nextRush,270);
+  assert.equal(g.rush,null);
+  ticks(g,5);
+  assert.equal(g.hazards.length,0);
+  ticks(g,1);
+  assert.ok(Math.abs(g.rushDeadline-283.75)<1e-8);
+  g.obstacles.length=0;
+  ticks(g,5);
+  assert.equal(g.rush.at,g.time+RUSH.warning);
   ticks(g,40);
   assert.equal(wave(g).length,5);
-  assert.equal(g.nextRush,630);
-  ticks(g,16);
-  assert.equal(g.rush,null);
-  assert.equal(g.airborne.length,0);
-  ticks(g,60);
-  assert.equal(g.airborne.length,2);
-  assert.equal(g.dashes,5);
-});
-
-test('a late rush waits for space before the next boss and respects a landing',()=>{
-  const g=game({paratroopers:true});
-  g.time=297;
-  g.stepRush();
-  assert.equal(g.rush,null);
-  assert.equal(g.rushReserve,0);
-  g.time=310;
-  g.nextBossMinute=6;
-  g.nextPara=210;
-  g.deployPara();
-  g.stepRush();
-  assert.equal(g.rush,null);
-  assert.equal(g.airborne.length,2);
-  ticks(g,100);
-  assert.ok(g.enemies.some(e=>e.para));
-  assert.equal(g.rush,null);
-  ticks(g,90);
-  assert.ok(g.rush);
-  assert.ok(!g.enemies.some(e=>e.para));
 });
 
 test('terrain retries still expire after a clear window, releasing the next drop',()=>{
@@ -251,17 +328,6 @@ test('blocked formations defer without a partial warning, then allow the full tw
   assert.equal(wave(g).length,5);
   g.end('fallen');
   assert.equal(wave(g).length,0);
-});
-
-test('a boss arriving during a wave leaves only ordinary pursuers',()=>{
-  const g=game();
-  ticks(g,41);
-  const members=wave(g);
-  assert.equal(members.length,5);
-  g.spawnBoss('mini',4);
-  ticks(g,1);
-  assert.ok(members.every(e=>!e.rush&&!e.role&&!e.dash&&g.enemies.includes(e)));
-  assert.equal(g.nextRush,390);
 });
 
 test('rendered footprint matches actual damage just inside and outside every edge',()=>{
