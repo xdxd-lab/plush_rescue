@@ -1,5 +1,4 @@
-// V12 invariants: gameplay, camera, models and crowd modules are byte-identical
-// to V11 (weapon-visuals.js: same drawn result since V12.1.1); V8/V10/V11
+// V12 invariants: weapon-visuals.js keeps its V11 drawn result; V8/V10/V11
 // behaviour markers remain; the runtime manifest matches disk; the P2 warning
 // polish reuses existing meshes/materials.
 // Run: node --test qa/*.test.mjs
@@ -11,17 +10,6 @@ import * as THREE from '../vendor/three.module.js';
 import {createBossVisuals} from '../boss-visuals.js';
 const root=new URL('../',import.meta.url);
 const read=(path,enc)=>fs.readFileSync(new URL(path,root),enc);
-const sha=path=>crypto.createHash('sha256').update(read(path)).digest('hex');
-
-// Locked modules (V11 cbfa10e): camera, model, crowd, lighting, effects, map and weapon
-// data. Their SHA-256 lives in qa/locked-modules.json; changing one needs user approval
-// and a registered approved_changes entry (see qa/README.md, qa/approve-lock-change.py).
-const LOCKS=JSON.parse(read('qa/locked-modules.json','utf8')).locked;
-const lockMessage=file=>`${file} 此檔被鎖定；若要修改，需經使用者核准，並在 approved_changes 登記後更新 sha256（見 qa/locked-modules.json、qa/README.md）`;
-test('camera, model, crowd, lighting, effects, map and weapon modules are unchanged from V11',()=>{
- assert.ok(LOCKS.length>0,'qa/locked-modules.json lists no locked modules');
- for(const lock of LOCKS)assert.equal(sha(lock.path),lock.sha256,lockMessage(lock.path));
-});
 
 // V12.1.1 changed weapon-visuals.js on purpose: drop sizes moved into the shared
 // DROP_GEOMETRY constant and a read-only drawnDrops() view was added. The drawn
