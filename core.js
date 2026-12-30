@@ -238,6 +238,7 @@ export class Game {
       this.rushReserve = 0;
       this.rushRetry = 0;
       this.rushDeadline = 0;
+      this.rushWaitSince = 0;
     }
     if (paratroopers) {
       // Teach the drop before the first boss. Later waves alternate with rushes.
@@ -1069,7 +1070,7 @@ export class Game {
     if (this.paraUntil > now || this.enemies.some(e => e.para)) {
       // Never two sets of lanes at once: keep the wave pending until the drop is over.
       if (this.rush) this.retireRush();
-      this.rushReserve = this.rushDeadline = 0;
+      this.rushReserve = this.rushDeadline = this.rushWaitSince = 0;
       this.rushRetry = Math.max(this.rushRetry, this.time + 3);
       return;
     }
@@ -1096,10 +1097,17 @@ export class Game {
       });
       return;
     }
+    // A circle may start between failed plans. Pause the existing budget
+    // even during the retry interval, then restore just the time spent waiting.
+    if (this.hazards.some(h => h.kind !== 'spit')) {
+      if (this.rushDeadline && !this.rushWaitSince) this.rushWaitSince = this.time;
+      return;
+    }
+    if (this.rushWaitSince) {
+      this.rushDeadline += this.time - this.rushWaitSince;
+      this.rushWaitSince = 0;
+    }
     if (now < this.rushRetry) return;
-    // A boss does not hold the rush back, but its ground attack finishes first
-    // (stepBossSkills starts no new one until the wave is over).
-    if (this.hazards.some(h => h.kind !== 'spit')) return;
     // Fold overdue slots into one. Only terrain and vacancy retries consume
     // the original 14s search window (from warning to 12s after launch time).
     while (now >= this.nextRush + RUSH.interval - RUSH.warning) this.nextRush += RUSH.interval;
@@ -1347,8 +1355,17 @@ export class Game {
     for (const e of this.enemies)
       if (e.boss) {
         e.skillTimer -= dt;
-        // While the orange lanes are out, stepping aside must not be answered by a new circle.
-        if (e.skillTimer <= 0 && !hold && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
+        if (e.skillTimer <= 0 && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
+          // Only queue attacks that became due during a hold. Let one boss
+          // finish its entire pattern before releasing another queued attack.
+          if (hold) {
+            e.rushDeferred = true;
+            continue;
+          }
+          if (e.rushDeferred) {
+            if (this.hazards.some(h => h.kind !== 'spit')) continue;
+            delete e.rushDeferred;
+          }
           e.skillTimer = e.boss === 'big' ? 4.5 : 5.5;
           this.addHazard(e, this.player.x, this.player.z);
           if (e.boss === 'big') {

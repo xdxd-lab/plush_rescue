@@ -158,6 +158,27 @@ test('active boss circles delay the warning without being replayed by another bo
   assert.equal(g.hazards.length,0,'no new boss attack begins during the warning');
 });
 
+test('boss skills held by the rush resume one full attack at a time',()=>{
+  const g=game();
+  for(const [kind,timer] of [['big',.3],['mini',.8]]){
+    assert.ok(g.spawnBoss(kind,4));
+    Object.assign(g.enemies.at(-1),{x:g.player.x+9,z:g.player.z,skillTimer:timer});
+  }
+  ticks(g,41);
+  assert.ok(g.rush.active);
+  for(let i=0;i<20&&g.rush;i++){
+    assert.equal(g.hazards.length,0);
+    ticks(g,1);
+  }
+  assert.equal(g.rush,null);
+  assert.equal(g.hazards.length,3);
+  assert.ok(g.hazards.every(h=>h.ownerId===g.enemies[0].id&&h.windup===1.4));
+  for(let i=0;i<45&&!g.hazards.some(h=>h.ownerId===g.enemies[1].id);i++) ticks(g,1);
+  assert.equal(g.hazards.length,1);
+  assert.equal(g.hazards[0].ownerId,g.enemies[1].id);
+  assert.equal(g.hazards[0].windup,1.2);
+});
+
 test('two bosses at both preferred exits trigger a safe alternate exit',()=>{
   const g=game();const plain=g.planRush(Math.PI/6);assert.ok(plain);
   const p=g.player, width=RUSH.width;
@@ -195,6 +216,42 @@ test('rush warning can begin before a later boss schedule and remains exclusive 
   g.time=298;g.stepRush();
   assert.equal(g.rush,null,'para descent takes priority over a not-yet-launched rush warning');
   assert.equal(g.airborne.length,2);
+  g.nextBossMinute=6; // Isolate the rest of the landing from the 300s boss.
+  ticks(g,40);
+  assert.equal(g.enemies.filter(e=>e.para).length,2);
+  ticks(g,60);
+  assert.equal(g.paraUntil,0);
+  assert.ok(!g.enemies.some(e=>e.para));
+  assert.equal(g.rush,null);
+  ticks(g,58); // Last blocked tick was 302.95, retry at 305.95.
+  assert.equal(g.rush,null);
+  ticks(g,1);
+  assert.equal(g.rush.at,g.time+RUSH.warning);
+  ticks(g,39);
+  assert.equal(wave(g).length,0);
+  ticks(g,1);
+  assert.equal(wave(g).length,5);
+  assert.equal(g.nextRush,390);
+});
+
+test('waiting for a boss circle pauses an existing search budget without resetting it',()=>{
+  const g=game({obstacles:[{x:0,z:4,r:40}]});
+  ticks(g,1);
+  assert.equal(g.rushDeadline,282);
+  ticks(g,250);
+  g.addHazard({id:99,boss:'mini'},0,0);
+  ticks(g,30);
+  assert.equal(g.nextRush,270);
+  assert.equal(g.rush,null);
+  ticks(g,5);
+  assert.equal(g.hazards.length,0);
+  ticks(g,1);
+  assert.ok(Math.abs(g.rushDeadline-283.75)<1e-8);
+  g.obstacles.length=0;
+  ticks(g,5);
+  assert.equal(g.rush.at,g.time+RUSH.warning);
+  ticks(g,40);
+  assert.equal(wave(g).length,5);
 });
 
 test('terrain retries still expire after a clear window, releasing the next drop',()=>{
