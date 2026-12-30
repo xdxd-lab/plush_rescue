@@ -112,7 +112,7 @@ test('first frame fixes every origin and heading, all five launch once and retir
   assert.ok(members.every(e=>g.enemies.includes(e)&&!e.rush&&!e.role&&!e.dash));
 });
 
-test('boss or pending boss suppresses the wave, including during warning and next cycle',()=>{
+test('boss or pending boss interrupts a warning and defers beyond the old cutoff',()=>{
   for(const pending of [false,true]){
     const g=game();
     ticks(g,1);
@@ -121,17 +121,91 @@ test('boss or pending boss suppresses the wave, including during warning and nex
       g.pendingBoss={kind:'mini',minute:4};
       g.spawnBoss=()=>false;
     }else g.spawnBoss('mini',4);
-    ticks(g,41);
+    ticks(g,320); // 284s, after the former 282s cutoff
     assert.equal(g.rush,null);
+    assert.equal(g.rushReserve,0);
     assert.equal(wave(g).length,0);
-    assert.equal(g.nextRush,390);
+    assert.equal(g.nextRush,270);
     g.pendingBoss=null;
+    g.enemies.length=0;
+    ticks(g,59);
+    assert.equal(g.rush,null);
+    ticks(g,1);
+    assert.ok(Math.abs(g.rush.at-289)<1e-8);
+    ticks(g,39);
+    assert.equal(wave(g).length,0);
+    ticks(g,1);
+    assert.equal(wave(g).length,5);
+    ticks(g,16);
     g.enemies.length=0;
     g.time=387.95;
     g.nextBossMinute=7;
+    ticks(g,380);
+    assert.equal(g.rush,null);
     ticks(g,41);
     assert.equal(wave(g).length,5);
   }
+});
+
+test('missed rushes fold into one, with room for the next drop during cooldown',()=>{
+  const g=game({paratroopers:true});
+  g.pendingBoss={kind:'mini',minute:4};
+  for(const time of [268,390,515]){
+    g.time=time;
+    g.stepRush();
+    g.stepPara();
+    assert.equal(g.rush,null);
+    assert.equal(g.airborne.length,0);
+  }
+  g.pendingBoss=null;
+  g.nextBossMinute=9;
+  g.time=517.95;
+  ticks(g,1);
+  assert.ok(g.rush);
+  assert.equal(g.airborne.length,0);
+  ticks(g,40);
+  assert.equal(wave(g).length,5);
+  assert.equal(g.nextRush,630);
+  ticks(g,16);
+  assert.equal(g.rush,null);
+  assert.equal(g.airborne.length,0);
+  ticks(g,60);
+  assert.equal(g.airborne.length,2);
+  assert.equal(g.dashes,5);
+});
+
+test('a late rush waits for space before the next boss and respects a landing',()=>{
+  const g=game({paratroopers:true});
+  g.time=297;
+  g.stepRush();
+  assert.equal(g.rush,null);
+  assert.equal(g.rushReserve,0);
+  g.time=310;
+  g.nextBossMinute=6;
+  g.nextPara=210;
+  g.deployPara();
+  g.stepRush();
+  assert.equal(g.rush,null);
+  assert.equal(g.airborne.length,2);
+  ticks(g,100);
+  assert.ok(g.enemies.some(e=>e.para));
+  assert.equal(g.rush,null);
+  ticks(g,90);
+  assert.ok(g.rush);
+  assert.ok(!g.enemies.some(e=>e.para));
+});
+
+test('terrain retries still expire after a clear window, releasing the next drop',()=>{
+  const g=game({paratroopers:true,obstacles:[{x:0,z:4,r:40}]});
+  g.time=268;
+  g.stepRush();
+  g.time=282;
+  g.stepRush();
+  assert.equal(g.nextRush,390);
+  assert.equal(g.rushReserve,0);
+  g.obstacles.length=0;
+  g.stepPara();
+  assert.equal(g.airborne.length,2);
 });
 
 test('pause and upgrade freeze warnings, end and new game clear them',()=>{
@@ -261,4 +335,28 @@ test('full viewport holds vacancies and never retires a visible or partially vis
   assert.equal(wave(g).length,5);
   assert.ok(g.enemies.includes(edge)&&g.enemies.includes(role));
   assert.ok(outside.every(e=>!g.enemies.includes(e)));
+});
+
+test('an outward spawn cannot be clamped onto the player at a corner',()=>{
+  for(const x of [-17.6,17.6]) for(const z of [-17.6,17.6]){
+    const roll=(Math.atan2(x,z)/(2*Math.PI)+1)%1;
+    for(const boss of [null,'mini','big']){
+      const results=[];
+      for(const enabled of [false,true]){
+        let draws=0;
+        const g=game({dasherRush:enabled,paratroopers:enabled,random:()=>{draws++;return roll;}});
+        Object.assign(g.player,{x,z});
+        if(boss)g.spawnBoss(boss,4);
+        else g.spawnEnemy();
+        assert.equal(g.enemies.length,1);
+        const e=g.enemies[0];
+        const d=Math.hypot(e.x-x,e.z-z);
+        if(enabled)assert.ok(d>=(e.radius??.38)+.42+4.6*.6);
+        else assert.ok(d<(e.radius??.38)+.42);
+        const {x:px,z:pz,...properties}=e;
+        results.push({draws,properties});
+      }
+      assert.deepEqual(results[0],results[1]);
+    }
+  }
 });
