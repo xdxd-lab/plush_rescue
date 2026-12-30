@@ -1352,19 +1352,22 @@ export class Game {
     // Do not chain another circle while waiting for the current one to clear.
     const hold = this.rush || (this.time + 1e-9 >= this.rushWarningAt() &&
       this.hazards.some(h => h.kind !== 'spit'));
+    let released = false;
     for (const e of this.enemies)
       if (e.boss) {
         e.skillTimer -= dt;
-        if (e.skillTimer <= 0 && Math.hypot(e.x - this.player.x, e.z - this.player.z) <= 12) {
-          // Only queue attacks that became due during a hold. Let one boss
-          // finish its entire pattern before releasing another queued attack.
-          if (hold) {
+        if (e.skillTimer <= 0) {
+          // Track readiness even just outside attack range. A second boss
+          // may enter range or become ready on the very tick we resume.
+          if (hold || released) {
             e.rushDeferred = true;
             continue;
           }
+          if (Math.hypot(e.x - this.player.x, e.z - this.player.z) > 12) continue;
           if (e.rushDeferred) {
             if (this.hazards.some(h => h.kind !== 'spit')) continue;
             delete e.rushDeferred;
+            released = true;
           }
           e.skillTimer = e.boss === 'big' ? 4.5 : 5.5;
           this.addHazard(e, this.player.x, this.player.z);

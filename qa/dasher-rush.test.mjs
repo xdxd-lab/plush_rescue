@@ -179,6 +179,24 @@ test('boss skills held by the rush resume one full attack at a time',()=>{
   assert.equal(g.hazards[0].windup,1.2);
 });
 
+test('a held skill cannot stack with a boss entering range or becoming ready on release',()=>{
+  for(const timer of [.01,.08]){
+    const g=game();
+    ticks(g,1);
+    assert.ok(g.rush);
+    const first={id:101,boss:'mini',x:g.player.x+8,z:g.player.z,skillTimer:.01};
+    const second={id:102,boss:'big',x:g.player.x+12.01,z:g.player.z,skillTimer:timer};
+    g.enemies.push(first,second);
+    g.stepBossSkills(.05);
+    g.retireRush();
+    second.x=g.player.x+12;
+    g.stepBossSkills(.05);
+    assert.deepEqual(g.hazards.map(h=>h.ownerId),[first.id]);
+    for(let i=0;i<35;i++) g.stepBossSkills(.05);
+    assert.deepEqual(g.hazards.map(h=>h.ownerId),[second.id,second.id,second.id]);
+  }
+});
+
 test('two bosses at both preferred exits trigger a safe alternate exit',()=>{
   const g=game();const plain=g.planRush(Math.PI/6);assert.ok(plain);
   const p=g.player, width=RUSH.width;
