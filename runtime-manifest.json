@@ -66,8 +66,8 @@
     },
     {
       "path": "audio.js",
-      "bytes": 9384,
-      "sha256": "4270aa14384fef0b50a594547bf00db084392dcea8dff422487b27384f0cc4da"
+      "bytes": 9465,
+      "sha256": "6b5084ac0a7124b7da04c0773bcb1cc075ea953d330d1cc534bf98697308348d"
     },
     {
       "path": "boss-visuals.js",
@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 54922,
-      "sha256": "b44799a3bac6d5d517aab4db3de220d2035e37c25cdeb36051fbc4dd59f0868c"
+      "bytes": 54975,
+      "sha256": "bfd1516a5dacf57311b9d6482acb4a1d71db21c79383407ae0af5a87c9eff790"
     },
     {
       "path": "crowd.js",
@@ -126,8 +126,8 @@
     },
     {
       "path": "garden-props.js",
-      "bytes": 3729,
-      "sha256": "27ce65b59fd054c3620923c0ea8b26de17326cc613ddfab6f71147260e6f9918"
+      "bytes": 5581,
+      "sha256": "419a5ab9606dd94b35a6793b60c217304a91a2bb7233bb1970754566a70b5f76"
     },
     {
       "path": "hud.js",
@@ -156,13 +156,13 @@
     },
     {
       "path": "loading.js",
-      "bytes": 1658,
-      "sha256": "c88712de957a4e1dbf3d99b485a51d5abb3d2a0afcc00fd2763bd96e7057b95c"
+      "bytes": 1839,
+      "sha256": "382f47c04bbdf9b7bd9c730bc6e4a534a7fd8adfa1c2d44351224edd2dbd8574"
     },
     {
       "path": "loot-art.js",
-      "bytes": 13571,
-      "sha256": "92e552260ceea80ad4d99a34383523be2a719876b9a89398f76d7334d0e37870"
+      "bytes": 11037,
+      "sha256": "af8c28d97fd34bd30ab9e0bbf45b8f681f2ce1b2e093da0b951db56b723a0df9"
     },
     {
       "path": "loot-reward-detail.js",
@@ -176,13 +176,13 @@
     },
     {
       "path": "main.js",
-      "bytes": 24412,
-      "sha256": "d69d81a102126069909a90c02d804ca0d1025c533d54602afe0983844f884079"
+      "bytes": 23578,
+      "sha256": "102e150a30c3773b96f2e22539baa0056c48f5e3a462a3b2ffb65924adfd59d1"
     },
     {
       "path": "maps.js",
-      "bytes": 44078,
-      "sha256": "3d93130f66f5d5a04a073f36debb6cea38b3447cf36def5fb514ba668c1312b5"
+      "bytes": 42955,
+      "sha256": "f5340b3dc730dccb709926a1a559450a6f023261b9ce117f7d41ef46a615e4ca"
     },
     {
       "path": "music.js",
@@ -216,8 +216,8 @@
     },
     {
       "path": "shot-visuals.js",
-      "bytes": 10672,
-      "sha256": "9ea2e7fec04c87f9324f99108b50606333541dd7782e12c6f1c3388f13d61a52"
+      "bytes": 10666,
+      "sha256": "9eabe102585b6a8dee0863f660690aacea52135ca447eca7e656f2543a1c466a"
     },
     {
       "path": "style.css",
@@ -251,8 +251,8 @@
     },
     {
       "path": "weapon-visuals.js",
-      "bytes": 41323,
-      "sha256": "74b6e0c74be3f6e9433bd520291428a5611e56dcf70dcbcfb5effd5e730b6630"
+      "bytes": 40796,
+      "sha256": "dbcb29726b7cb1d41f1374623548137b747331dd14ba1177e1be65412aa70dbf"
     },
     {
       "path": "weapons.js",

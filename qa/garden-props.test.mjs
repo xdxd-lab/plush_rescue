@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
-import { gardenParts } from '../garden-props.js';
+import { gardenParts, stageGardenParts } from '../garden-props.js';
 import { gardenPropData } from '../garden-prop-data.js';
 import { buildMap } from '../maps.js';
 
@@ -37,4 +37,41 @@ test('every prop places only on their authored maps, share draws, and dispose', 
     assert.equal(scene.children.length,0);
     assert.equal(disposals,2*draws);
   }
+});
+
+// ---- staged arrival: hide, compile both shader variants, fade in ------------------
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function part(){return {visible:true,material:{transparent:false,depthWrite:true,opacity:1}};}
+
+test('scenery stays hidden until every part is compiled opaque and fading, then fades in over 0.4 s',async()=>{
+ const meshes=[part(),part()],seen=[],release=[];
+ const stage=stageGardenParts(meshes.values(),mesh=>{seen.push([meshes.indexOf(mesh),mesh.material.transparent]);return new Promise(r=>release.push(r));});
+ assert.equal(stage.advance(0),'idle');assert.equal(stage.advance(16),'idle');
+ assert.deepEqual(seen,[[0,false],[1,false]],'one part per call');
+ release.splice(0).forEach(r=>r());await flush();
+ assert.deepEqual(seen.slice(2),[[0,true],[1,true]],'the fading variant is compiled as well');
+ assert.equal(stage.advance(32),'idle','still compiling');assert.ok(meshes.every(m=>!m.visible));
+ release.splice(0).forEach(r=>r());await flush();
+ assert.equal(stage.advance(1000),'drawn');assert.ok(meshes.every(m=>m.visible&&m.material.opacity===0));
+ assert.equal(stage.advance(1200),'drawn');assert.equal(meshes[0].material.opacity,.5);
+ assert.equal(stage.advance(1400),'done');
+ for(const {material:m} of meshes)assert.deepEqual([m.opacity,m.transparent,m.depthWrite],[1,false,true]);
+});
+
+test('scenery still appears when compiling throws at once or rejects later',async t=>{
+ const warn=t.mock.method(console,'warn',()=>{});
+ for(const compile of [()=>{throw Error('lost context');},()=>Promise.reject(Error('lost context'))]){
+  const mesh=part(),stage=stageGardenParts([mesh].values(),compile);
+  assert.equal(stage.advance(0),'idle');await flush();
+  assert.equal(stage.advance(16),'drawn');assert.equal(stage.advance(500),'done');
+  assert.ok(mesh.visible);assert.equal(mesh.material.opacity,1);
+ }
+ assert.equal(warn.mock.callCount(),2);
+});
+
+test('a map change while compiling never touches the old scenery again',async()=>{
+ const mesh=part();let calls=0,release;
+ const stage=stageGardenParts([mesh].values(),()=>{calls++;return new Promise(r=>{release=r;});});
+ stage.advance(0);stage.cancel();release();await flush();
+ assert.equal(calls,1);assert.equal(mesh.material.transparent,false);assert.equal(mesh.visible,false);
 });

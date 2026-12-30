@@ -77,3 +77,22 @@ test('only early art starts at once, retries use new URLs, online recovery never
   assert.equal(requests.length,4);
   assert.equal(removed.length,4);
 });
+
+test('a failing optional file is retried three times with growing waits, each at a new URL, then again once online',async t=>{
+  const {scheduleDetails}=await import('../loading.js');
+  const link={dataset:{tier:'early'},getAttribute:()=>'never-there.js'};
+  const urls=[],timers=[];let online,notify;
+  const settled=()=>new Promise(resolve=>{notify=resolve;});
+  globalThis.document={querySelectorAll:()=>[link],
+    createElement:()=>({remove(){notify();}}),head:{append(hint){urls.push(hint.href);}}};
+  globalThis.window={requestIdleCallback(){},addEventListener(name,fn){if(name==='online')online=fn;}};
+  t.after(()=>{delete globalThis.window;delete globalThis.document;});
+  t.mock.method(console,'warn',()=>{});
+  t.mock.method(globalThis,'setTimeout',(fn,ms)=>{timers.push([fn,ms]);});
+  let done=settled();scheduleDetails(()=>assert.fail('nothing to install'));await done;
+  for(let i=0;i<3;i++){done=settled();timers[i][0]();await done;}
+  assert.deepEqual(timers.map(([,ms])=>ms),[1000,4000,15000],'bounded');
+  done=settled();online();await done;
+  assert.equal(timers.length,4,'coming back online starts the series again');
+  assert.equal(new Set(urls).size,5,'no URL is asked for twice');
+});

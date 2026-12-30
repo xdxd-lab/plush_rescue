@@ -6,12 +6,12 @@ import {lootGeometry,bakeToy,lootLabels,lootRelief,LABEL_MASTER} from './loot-ar
 // A manager owns bounded pools, shared geometry and immutable material palettes.
 const MAX_DROPS = 16, MAX_BOMBS = 12, MAX_EFFECTS = 24, MAX_BURNING = 12;
 // Names/icons come from the same catalog that selects a real drop; presentation
-// adds only its palette and the embossed silhouette.
+// adds only its palette.
 const skillLook={
-  power:['#ffc967','star'],rate:['#fff19a','bolt'],speed:['#a9f0c2','arrow'],heart:['#ff9abd','heart'],
-  magnet:['#ff9aac','magnet'],crit:['#ffdb73','crit'],reach:['#c1b0ff','reach'],guard:['#96dcea','guard']
+  power:'#ffc967',rate:'#fff19a',speed:'#a9f0c2',heart:'#ff9abd',
+  magnet:'#ff9aac',crit:'#ffdb73',reach:'#c1b0ff',guard:'#96dcea'
 };
-const SKILLS=Object.fromEntries(UPGRADES.map(skill=>[skill.id,{...skill,color:skillLook[skill.id][0],glyph:skillLook[skill.id][1]}]));
+const SKILLS=Object.fromEntries(UPGRADES.map(skill=>[skill.id,{...skill,color:skillLook[skill.id]}]));
 const FALLBACK = {name:'救援光束', icon:'✦', color:'#73e4f5', slot:'main'};
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 // V12.1.1: the one source of truth for a drop's on-screen stack. Rendering below
@@ -21,11 +21,13 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const DROP_GEOMETRY = Object.freeze({
   ringY: .09, ringScale: .54, ringRadius: .58,
   floatY: .70, floatBob: .09, floatBottom: -.37, floatTop: .75, floatRadius: .66,
-  labelY: 1.48, labelWidth: 2.5, labelHeight: .73, labelDistance: 8.5,
+  labelY: 1.48, labelWidth: 2.5, labelHeight: .73,
 });
-// Which drop labels are shown. Labels stay within labelDistance as before, but
-// a crowded frame shows only the nearest few (fewer on a narrow portrait
-// screen), none right on top of the hero (those drops are about to be walked
+// Which drop labels are shown. Any drop on screen may have one, however far from
+// the hero (until v12.17.1 only those within 8.5 units did, which looked like a
+// fault on a wide view). A crowded frame shows only the nearest few (fewer on a
+// narrow portrait screen; loot-art.js caches a little more than the largest
+// budget so a steady view never redraws text), none right on top of the hero (those drops are about to be walked
 // over), and none overlapping a label already shown. A drop without a label
 // keeps its ring and item, which stay tappable; drawnDrops() reports the
 // choice so tap and hover hit areas follow what is drawn. A label that was
@@ -40,7 +42,7 @@ export const DROP_GEOMETRY = Object.freeze({
 // facing) slides sideways, away from the hero, by at most half its width so it stays over
 // its drop; one that cannot clear the hero that way is hidden. slideKeep and
 // slideRelease stop a label flickering at those two limits while the hero moves.
-export const LABEL_POLICY = Object.freeze({portrait: 3, landscape: 5, short: 3, shortHeight: 480, heroClear: 1.3, keep: .6, gap: .02, minHeight: 30,
+export const LABEL_POLICY = Object.freeze({portrait: 6, landscape: 10, short: 5, shortHeight: 480, heroClear: 1.3, keep: .6, gap: .02, minHeight: 30,
   heroHalfWidth: 1.12, heroHeight: 1.6, slideKeep: .15, slideRelease: .06});
 // Keep the physical title height and hit area, quadruple the actual raster.
 export const LABEL_FONT=Object.freeze({canvasHeight:LABEL_MASTER.height,title:LABEL_MASTER.title,subtitle:LABEL_MASTER.subtitle});
@@ -71,8 +73,6 @@ export function createWeaponVisuals(THREE, scene) {
     tube: geometry(new THREE.CylinderGeometry(1, 1, 1, 12)),
     cone: geometry(new THREE.ConeGeometry(1, 1, 12)),
     ring: geometry(new THREE.TorusGeometry(1, .045, 5, 40)),
-    diamondRing: geometry(new THREE.TorusGeometry(1, .06, 5, 4)),
-    disc: geometry(new THREE.CircleGeometry(1, 40)),
     plane: geometry(new THREE.PlaneGeometry(2, 2)),
   };
   const projectileCone = geometry(g.cone.clone());
@@ -90,12 +90,6 @@ export function createWeaponVisuals(THREE, scene) {
     starPoints.push([Math.cos(angle)*r, Math.sin(angle)*r]);
   }
   g.star = shapeGeometry(starPoints);
-  g.bolt = shapeGeometry([[-.05,1],[-.65,-.12],[-.1,-.12],[-.35,-1],[.7,.27],[.1,.27]]);
-  g.arrow = shapeGeometry([[-1,-.2],[.25,-.2],[.25,-.65],[1,0],[.25,.65],[.25,.2],[-1,.2]]);
-  const heart = new THREE.Shape();
-  heart.moveTo(0,-.9); heart.bezierCurveTo(-1.5,.1,-.8,1.25,0,.55);
-  heart.bezierCurveTo(.8,1.25,1.5,.1,0,-.9);
-  g.heart = geometry(new THREE.ShapeGeometry(heart));
   const fanPoints = [[0,-.05]];
   for (let i=0; i<=16; i++) {
     const a = -1.1+i/16*2.2;
@@ -325,7 +319,7 @@ export function createWeaponVisuals(THREE, scene) {
     const label=new THREE.Sprite(labels.fallback);
     label.name='Pickup label'; label.position.y=D.labelY; label.scale.set(D.labelWidth,D.labelHeight,1); label.visible=false; group.add(label);
     group.visible=false;
-    return {group,float,ring,beacon,glyph,label,labelScale:1,labelShift:0,model:null,kind:'',key:'',id:null,phase:dropPool.length*.77};
+    return {group,float,ring,beacon,glyph,label,labelScale:1,labelShift:0,model:null,kind:'',id:null,phase:dropPool.length*.77};
   }
   function dropSpec(drop) {
     if (drop.kind==='weapon' && WEAPONS[drop.weaponId]) {
@@ -345,7 +339,7 @@ export function createWeaponVisuals(THREE, scene) {
     for(const id of Object.keys(weapons?WEAPONS:SKILLS)){
       if(templates.has(id))continue;
       const template=weapons
-        ?bakeToy(THREE,groundWeaponParts(THREE,id),{},g,groundMats,geometry)
+        ?bakeToy(THREE,groundWeaponParts(THREE,id),groundMats,geometry)
         :buildRewardDetail(THREE,id,geometry);
       templates.set(id,template);
       for(const view of dropPool)if(view.itemId===id)view.spec=null;
@@ -361,7 +355,7 @@ export function createWeaponVisuals(THREE, scene) {
   function configureDrop(view, drop) {
     if(view.spec && view.kind===drop.kind && view.itemId===(drop.weaponId ?? drop.upgradeId))return;
     const spec=dropSpec(drop);view.spec=spec;view.kind=drop.kind;view.itemId=drop.weaponId ?? drop.upgradeId;
-    view.key=spec.key; view.group.name=`${spec.name} · ${drop.kind==='weapon'?'weapon':'skill'} pickup`;
+    view.group.name=`${spec.name} · ${drop.kind==='weapon'?'weapon':'skill'} pickup`;
     view.group.userData={kind:drop.kind,weaponId:drop.weaponId,upgradeId:drop.upgradeId,label:spec.name};
     // Build a detailed rigid template once per weapon, not per drop. Each live
     // slot only repoints its two mesh handles at the shared catalog buffers.
@@ -457,10 +451,10 @@ export function createWeaponVisuals(THREE, scene) {
     for(const drop of entities) {
       const view=drops.get(drop.id),d=Math.hypot(drop.x-p.x,drop.z-p.z),was=view.label.visible;
       view.label.visible=false;view.label.material=labels.fallback;
-      if(!view.group.visible||d>=DROP_GEOMETRY.labelDistance||(camera&&d<LABEL_POLICY.heroClear)) continue;
+      if(!view.group.visible||(camera&&d<LABEL_POLICY.heroClear)) continue;
       candidates.push({drop,view,was,rank:d-(was?LABEL_POLICY.keep:0)});
     }
-    // Without a camera (first frame, Node tests) the V11 distance rule applies alone.
+    // Without a camera (first frame, Node tests) every drawn drop is labelled.
     if(!camera) {for(const c of candidates) {c.view.label.visible=true;placeLabel(c.view);}return;}
     candidates.sort((a,b)=>a.rank-b.rank||a.drop.id-b.drop.id);
     const aspect=camera.isPerspectiveCamera?camera.aspect:(camera.right-camera.left)/(camera.top-camera.bottom||1);

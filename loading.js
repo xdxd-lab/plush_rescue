@@ -3,17 +3,20 @@
 export function scheduleDetails(install){
  const pending=new Set(document.querySelectorAll('link[data-tier="early"],link[data-tier="later"]'));
  const active=new Set();
- let connection=0;
+ // Waits before each timed retry; coming back online starts the series again.
+ const waits=[1000,4000,15000],tried=new Set();
+ let connection=0,serial=0;
  async function request(link,attempt=0){
   if(!pending.has(link)||active.has(link))return;
   active.add(link);
   const started=connection;
   const path=link.getAttribute('href');
   if(!/^[a-z-]+\.js$/.test(path)){active.delete(link);return;}
-  const url='./'+path+(attempt?'?retry='+attempt:'');
+  // Reuse the browser's module map first. A fresh URL on every retry bypasses cached failures.
+  const url='./'+path+(tried.has(link)?'?retry='+ ++serial:'');
+  tried.add(link);
   const hint=document.createElement('link');
   try{
-   // Reuse the browser's module map. A fresh URL on retry bypasses cached failures.
    hint.rel='modulepreload';hint.fetchPriority='low';hint.href=url;
    document.head.append(hint);
    const module=await import(url);
@@ -22,8 +25,8 @@ export function scheduleDetails(install){
   }catch(error){
    console.warn('Optional artwork unavailable',path,error);
    // Reconnection can precede rejection of an already in-flight request.
-   if(connection!==started)queueMicrotask(()=>request(link,Date.now()));
-   else if(attempt===0)setTimeout(()=>request(link,1),1000);
+   if(connection!==started)queueMicrotask(()=>request(link));
+   else if(attempt<waits.length)setTimeout(()=>request(link,attempt+1),waits[attempt]);
   }finally{hint.remove();active.delete(link);}
  }
  function start(tier){
@@ -35,6 +38,6 @@ export function scheduleDetails(install){
  else setTimeout(later,500);
  window.addEventListener('online',()=>{
   connection++;
-  for(const link of pending)request(link,Date.now());
+  for(const link of pending)request(link);
  });
 }

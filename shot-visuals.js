@@ -77,7 +77,7 @@ export function createShotVisuals(THREE,scene,{onAtlasReady=()=>{},loadAtlas}={}
   const tint=new Map(),color=new THREE.Color(),dummy=new THREE.Object3D(),starts=new Map(),seen=new Set();
   const weaponColor=id=>{if(!tint.has(id))tint.set(id,new THREE.Color(WEAPONS[id]?.color||'#63e3ff'));return tint.get(id);};
   const flashPool=[],puffPool=[];let flashCursor=0,puffCursor=0;
-  const take=(pool,cap,cursor)=>pool.length<cap?(pool.push({}),pool.at(-1)):pool[cursor%cap];
+  const take=(pool,cap,cursor)=>pool.length<cap?pool[pool.push({})-1]:pool[cursor%cap];
 
   // Slots [0,count) are rewritten contiguously each sync. The unused tail
   // keeps its reserved capacity but neither draws nor crosses the GPU bus.

@@ -342,12 +342,12 @@ export class Game {
   }
   applyUpgrade(id) {
     if (id === 'power') this.power *= 1.35;
-    else if (id === 'rate') this.fireInterval = Math.max(0.075, this.fireInterval * 0.8);
+    else if (id === 'rate') this.fireInterval = Math.max(UPGRADE_CAPS.fireInterval, this.fireInterval * 0.8);
     else if (id === 'speed') {
-      this.player.speed = Math.min(8, this.player.speed * 1.15);
+      this.player.speed = Math.min(UPGRADE_CAPS.speed, this.player.speed * 1.15);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 1);
     } else if (id === 'heart') {
-      this.player.maxHp = Math.min(12, this.player.maxHp + 1);
+      this.player.maxHp = Math.min(UPGRADE_CAPS.maxHp, this.player.maxHp + 1);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 2);
     } else if (!this.upgradeVariety) return false;
     else if (id === 'magnet')
