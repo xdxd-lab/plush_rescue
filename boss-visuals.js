@@ -58,6 +58,39 @@ export function createBossVisuals(THREE,scene){
     const value=new THREE.Mesh(geometry,material);value.name=name;
     value.position.set(x,y,z);value.scale.set(sx,sy,sz);parent.add(value);return value;
   }
+  // Keep the normal opaque pass (including depth writes) and the full shadow.
+  // All layers use the same screen-fixed mask, so a cape, body and second boss
+  // cannot stack opacity. The feather is spatial: no timer, blink or slot history.
+  const focus={value:new THREE.Vector3()};
+  const bossCloth=new Map();
+  function cutaway(shader){
+    shader.uniforms.heroFocus=focus;
+    shader.fragmentShader='uniform vec3 heroFocus;\n'+shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',`
+      #include <clipping_planes_fragment>
+      // Project this surface onto the plane through the hero's lower torso.
+      vec3 center = (viewMatrix * vec4(heroFocus, 1.0)).xyz;
+      vec2 delta = -vViewPosition.xy * (isOrthographic ? 1.0 : -center.z / vViewPosition.z) - center.xy;
+      float depth = -vViewPosition.z - center.z;
+      float reveal = smoothstep(-0.85, -0.35, depth) * (1.0 - smoothstep(0.96, 1.44, length(delta)));
+      if (reveal > 0.0) {
+        const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
+        if (reveal * 16.0 > bayer[cell.x + 4 * cell.y] + 0.5) discard;
+      }`);
+  }
+  function dressBoss(node){
+    if(!node.isMesh)return;
+    const source=node.material;
+    let material=bossCloth.get(source);
+    if(!material){
+      // Only clone materials borrowed from the regular plush/crowd cache.
+      material=materials.has(source)?source:ownMaterial(source.clone());
+      material.onBeforeCompile=cutaway;
+      bossCloth.set(source,material);
+    }
+    node.material=material;
+  }
   function plushBoss(kind){
     const big=kind==='big',index=big?1:0,type=big?3:1;
     const model=makePlush(THREE,{type});model.name=big?'Royal patchwork puppy boss':'Little-crown patchwork bunny boss';
@@ -91,6 +124,7 @@ export function createBossVisuals(THREE,scene){
     }else{
       mesh(outfit,'Little-crown friendship medal',g.star,gold,-.203,.509,.230,.059,.059,.03).rotation.z=-.15;
     }
+    model.traverse(dressBoss);
     return model;
   }
   for(let i=0;i<BOSS_VISUAL_LIMITS.bosses;i++){
@@ -115,6 +149,7 @@ export function createBossVisuals(THREE,scene){
   function sync(game){
     if(disposed)throw new Error('Cannot sync disposed boss visuals.');
     const enemies=game.enemies||EMPTY,time=Number.isFinite(game.time)?game.time:0;
+    if(game.player)focus.value.set(game.player.x,.55,game.player.z);
     bossCount=0;
     for(let i=0;i<bossPool.length;i++)bossPool[i].seen=false;
     for(let i=0;i<enemies.length&&bossCount<BOSS_VISUAL_LIMITS.bosses;i++){
@@ -184,7 +219,12 @@ export function createBossVisuals(THREE,scene){
     for(const material of materials)material.dispose();
     disposed=true;
   }
-  return {sync,clear,dispose,get stats(){return {
+  // Both slots share materials. Compile one detached pair against the live
+  // lights after a lighting/shadow change, without staging a game mid-run.
+  function warm(renderer,camera){
+    renderer.compile?.(bossPool[0].group,camera,scene);
+  }
+  return {sync,clear,dispose,warm,get stats(){return {
     bosses:bossCount,hazards:hazardCount,bossPool:bossPool.length,hazardPool:hazardPool.length,
     modelVariants:bossPool.length*2,geometries:geometries.size,materials:materials.size,
   };}};

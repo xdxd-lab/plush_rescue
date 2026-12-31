@@ -59,6 +59,19 @@ test('full crowd swaps only ordinary enemies without RNG, rewards or exceeding 9
   assert.equal(calls,before);
 });
 
+test('a boss appearing during a charge does not remove the rush path',()=>{
+  const g=game();
+  ticks(g,41);
+  const members=wave(g);
+  assert.equal(members.length,5);
+  const rush=g.rush;
+  assert.ok(g.spawnBoss('big',4));
+  ticks(g,1);
+  assert.equal(g.rush,rush);
+  assert.equal(g.rush.active,true);
+  assert.ok(members.every(e=>e.rush&&g.enemies.includes(e)), 'all charging members keep their lanes');
+});
+
 test('90 ordinary enemies and two bosses keep their separate crowd capacities',()=>{
   const g=game();
   for(let i=0;i<LIMITS.enemies;i++)g.spawnEnemy();

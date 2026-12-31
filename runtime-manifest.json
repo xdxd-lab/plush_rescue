@@ -71,8 +71,8 @@
     },
     {
       "path": "boss-visuals.js",
-      "bytes": 11568,
-      "sha256": "aa250182f37c216eccbed85293f97c46afc7faa010cbd8267d0558dd3c6cad46"
+      "bytes": 13536,
+      "sha256": "664c0013267312d4fc8e2e2034d349447d2f0c65a0f2b4890106dd8b0f2f91c0"
     },
     {
       "path": "build-info.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 23587,
-      "sha256": "8cdf296b990c0bcb0584714036285ec63008bca8d23cdb8fe0b3ae596e349201"
+      "bytes": 23852,
+      "sha256": "891f4e99a5cb203847660f45c5d97909bd6c64d91c9c7d80f98049561aa777bb"
     },
     {
       "path": "maps.js",
@@ -211,8 +211,8 @@
     },
     {
       "path": "shader-warmup.js",
-      "bytes": 5312,
-      "sha256": "6337919d982055043da77a4f927df71d5921949ce7025d8d37dbf658106cbf28"
+      "bytes": 5558,
+      "sha256": "35b7738fb24986a29af29c1b59b447fed6f97a4d7ad64d547c766cb9df1f1b3e"
     },
     {
       "path": "shot-visuals.js",

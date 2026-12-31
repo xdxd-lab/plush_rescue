@@ -88,3 +88,37 @@ test('P2 warning polish: last 20% of a windup shows the strike colour, using poo
  hazard.age=1.3;visuals.sync(game);assert.equal(warning.userData.active,true);assert.equal(warning.userData.imminent,false);
  for(const key of ['bossPool','hazardPool','geometries','materials'])assert.equal(visuals.stats[key],baseline[key],key);
 });
+
+test('boss cutaway follows the player across pool reuse without modifying crowd or warning materials',async()=>{
+ const {makePlush}=await import('../characters.js');
+ const scene=new THREE.Scene(),visuals=createBossVisuals(THREE,scene);
+ const ordinary=new Set();
+ for(const type of [1,3])makePlush(THREE,{type}).traverse(o=>{if(o.isMesh)ordinary.add(o.material);});
+ const game={player:{x:2,z:-4},enemies:['mini','big'].map((boss,id)=>({id,boss,x:3,z:-3,hp:5})),
+   hazards:[{id:5,x:2,z:-4,age:.3,radius:2,windup:1,duration:.5}]};
+ const before=JSON.stringify(game);
+ visuals.sync(game);
+ assert.equal(JSON.stringify(game),before);
+ const slots=scene.getObjectsByProperty('name','Reusable plush boss slot');
+ assert.equal(slots.length,2);
+ const uniforms=new Set();
+ for(const slot of slots)slot.traverseVisible(o=>{
+   if(!o.isMesh)return;
+   assert.ok(!ordinary.has(o.material),o.name);
+   assert.ok(!o.material.transparent&&o.material.depthWrite);
+   const shader={uniforms:{},fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+   o.material.onBeforeCompile(shader);
+   assert.match(shader.fragmentShader,/discard;/);
+   uniforms.add(shader.uniforms.heroFocus);
+ });
+ assert.equal(uniforms.size,1);
+ const [focus]=uniforms;
+ assert.equal(focus.value.x,2);assert.equal(focus.value.z,-4);
+ const standard=THREE.Material.prototype.onBeforeCompile;
+ for(const material of ordinary)assert.equal(material.onBeforeCompile,standard);
+ scene.getObjectByName('Grounded boss attack warning').traverse(o=>{if(o.isMesh)assert.equal(o.material.onBeforeCompile,standard);});
+ visuals.clear();
+ visuals.sync({...game,player:{x:-7,z:8}});
+ assert.equal(focus.value.x,-7);assert.equal(focus.value.z,8);
+ visuals.dispose();
+});

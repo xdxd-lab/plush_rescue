@@ -66,7 +66,7 @@ const weaponVisuals=createWeaponVisuals(THREE,scene);
 // since v12.11.0: a lost context (GPU reset, driver update, too many tabs) pauses the run
 // instead of letting it continue behind a frozen picture; three.js restores the context.
 canvas.addEventListener('webglcontextlost',()=>{if(game?.status==='running')pause();});
-canvas.addEventListener('webglcontextrestored',()=>{shotVisuals.reloadAtlas();renderDirty=true;});
+canvas.addEventListener('webglcontextrestored',()=>{shotVisuals.reloadAtlas();bossVisuals.warm(renderer,camera);renderDirty=true;});
 const bossVisuals=createBossVisuals(THREE,scene),enemyVisuals=createEnemyVisuals(THREE,scene);
 const ordinaryEnemies=[];
 const stick=new Stick(),keys=new Set(),enemies=new Map(),rescued=new Map(),bullets=new Map(),enemyPool=[[],[],[],[]],freePool=[[],[],[],[]],bulletPool=[];
@@ -119,7 +119,13 @@ function advanceDetails(now){
  if(state!=='idle')renderDirty=true;
  if(state==='done')garden=null;
 }
-function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});lastStatus='';resetPresentation();hudView.sync(game);if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();}
+function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';
+ const hadFill=fill.visible;
+ applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});
+ lastStatus='';resetPresentation();hudView.sync(game);
+ if(shouldWarmup(shaderWarmup,renderer.shadowMap.enabled))warmShaders();
+ else if(hadFill!==fill.visible)bossVisuals.warm(renderer,camera);
+}
 function resetPresentation(){
  hudView.resetFeedback();
  runTrack.bosses=0;runTrack.evolved.clear();runTrack.aliveBosses.clear();runTrack.nextAlive.clear();
@@ -145,7 +151,11 @@ function setShadowQuality(v){
  if(map&&map.width!==size){map.depthTexture?.dispose();map.depthTexture=null;map.dispose();sun.shadow.map=null;}
  if(size)sun.shadow.mapSize.set(size,size);
 }
-function setQuality(v){prefs.quality=v;setShadowQuality(v);renderer.shadowMap.enabled=v!=='low';renderer.shadowMap.needsUpdate=true;resize();}
+function setQuality(v){
+ const shadows=renderer.shadowMap.enabled;
+ prefs.quality=v;setShadowQuality(v);renderer.shadowMap.enabled=v!=='low';renderer.shadowMap.needsUpdate=true;resize();
+ if(game&&shadows!==renderer.shadowMap.enabled)bossVisuals.warm(renderer,camera);
+}
 function clearInput(){inputController.clearInput();}
 function pause(){game.pause();clearInput();syncOverlay();}
 // The HUD (hud.js): permanent nodes, change-only writes, notices and hit/rescue feedback.

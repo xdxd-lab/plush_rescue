@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import { createEnemyVisuals } from '../enemy-visuals.js';
-import { Game, LIMITS, PARA_WINDUP } from '../core.js';
+import { Game, LIMITS, PARA_WINDUP, ENEMY_ROLES } from '../core.js';
 
 function game(options = {}) {
   const g = new Game({map: 0, random: () => .5, paratroopers: true, ...options});
@@ -193,6 +193,27 @@ test('a pending or imminent boss does not cancel a drop or its locked lanes', ()
     ticks(g,10);
     assert.equal(g.dashes,2);
   }
+});
+
+test('a new boss is moved off the locked paratrooper escape route', () => {
+  const g = game({dasherRush: true, random: () => .25});
+  Object.assign(g.player, {x: 11.5, z: 0});
+  g.paraExit = {x: 13.8, z: 0};
+  assert.ok(g.spawnBoss('big', 1));
+  const boss = g.enemies.find(e => e.boss);
+  assert.ok(Math.hypot(boss.x - g.paraExit.x, boss.z - g.paraExit.z) > boss.radius + .42 + boss.speed * (PARA_WINDUP + ENEMY_ROLES.dasher.dash + .1),
+    'spawn position cannot threaten the promised escape during its windup and dash');
+});
+
+test('a new boss is moved off a paratrooper landing site during descent', () => {
+  const g = game({dasherRush: true, random: () => .25});
+  Object.assign(g.player, {x: 11.5, z: 0});
+  g.airborne = [{id: 99, x: 15.7, z: 0, y: 1, landAt: g.time + 3, type: 0, angle: 0}];
+  assert.ok(g.spawnBoss('big', 1));
+  const boss = g.enemies.find(e => e.boss);
+  const chute = g.airborne[0];
+  assert.ok(Math.hypot(boss.x - chute.x, boss.z - chute.z) > boss.radius + .38 + boss.speed * (chute.landAt - g.time),
+    'spawn position remains clear of the marked landing site for the descent');
 });
 
 test('two bosses use separate seats and do not occupy marked landing sites', () => {
