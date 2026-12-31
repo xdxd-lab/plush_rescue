@@ -1,8 +1,8 @@
 {
-  "version": "12.19.1",
-  "revision": "v12.19.1-boss-cutaway-r1",
-  "source_commit": "f166c0bf52933bc226b16f18899fa218134492ab",
-  "layout": "Static V12.19.1: bosses no longer hide the hero",
+  "version": "12.20.0",
+  "revision": "v12.20.0-two-boss-rules-r1",
+  "source_commit": "0f0f3c1314ad209ba3acac2fc7da2b1193dd1e99",
+  "layout": "Static V12.20.0: two bosses take turns",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 306,
-      "sha256": "e40bb155735726c50b26aee7eaebdd761c85d66a5f6f637b3e62c3bf7fe66184"
+      "bytes": 308,
+      "sha256": "088388b9e620173877c128f1d2d00ae147d518dc558a9e205c5dc6906b284a32"
     },
     {
       "path": "camera.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18999,
-      "sha256": "4c0ff86921e638380e639696f2876f0202a29a011a1b82c45118e0245c397c0b"
+      "bytes": 19001,
+      "sha256": "925be20da9cb78bb241704922da966129badb1c1ee7ff8b4742119a662184815"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24163,
-      "sha256": "aba26c54e13c7b363ff4be6ae99923faaea945e40292be9e8779f3c4b59b2757"
+      "bytes": 24165,
+      "sha256": "70ffebb1bf16fc75821a9562d1da2505c276394b60cf9285a465dc0ae5c9b02c"
     },
     {
       "path": "maps.js",
