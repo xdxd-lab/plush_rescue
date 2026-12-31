@@ -16,6 +16,6 @@ python3 tools/atlas/rebuild.py --output-dir /tmp/plush-atlas-rebuilt
 
 圖集使用 256px 內容格、2px inset、260px pitch、7 欄（2048 // 260），18 格依選材清單排序。UV 以圖片左上角為原點；Three.js 使用 `flipY=true` 時換算為 `v_gl=1-v`。`shape_a` 是實心光斑，不能當成 `circle_05` 的柔暈；也不能將圖集裁格冒充原始輸入來源。
 
-來源為 Kenney Particle Pack、Light Masks 與 Smoke Particles，依本目錄保存的包內 CC0 授權文字記錄。Particle Pack 包內標示 1.1，先前官網更新標籤記錄為 1.0；此次無法重新開啟官方素材頁，不宣稱已重新線上核實，來源依既有 S1 與相符的包內授權交叉核對。專案與角色的商用權利另由 S2 處理。
+來源為 Kenney Particle Pack、Light Masks 與 Smoke Particles，依本目錄保存的包內 CC0 授權文字記錄。Particle Pack 包內標示 1.1，先前官網更新標籤記錄為 1.0；此次無法重新開啟官方素材頁，不宣稱已重新線上核實，來源依既有 S1 與相符的包內授權交叉核對。本紀錄不涵蓋專案與角色的商用權利。
 
 生成 metadata 的 `source_selection_sha256` 記錄該次實際讀取的選材 JSON。後續稽核文字更新可能改變此檔案的 SHA，而不改變圖片或 UV；應保留 metadata 的生成快照，不回填改寫舊 SHA。
