@@ -119,7 +119,7 @@ function advanceDetails(now){
  if(state!=='idle')renderDirty=true;
  if(state==='done')garden=null;
 }
-function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,coordinatedBosses:true,bossChallenge:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';
+function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,coordinatedBosses:true,sameKindPacing:true,bossChallenge:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';
  const hadFill=fill.visible;
  applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});
  lastStatus='';resetPresentation();hudView.sync(game);

@@ -84,7 +84,7 @@ test('pacing keeps the rush warning clear and waits through descent and landing'
   g.nextRush = 270;
   g.time = 261.95;
   assert.ok(tick(g));
-  while (g.time < 267.99) assert.equal(tick(g), undefined);
+  for (let i = 0; i < 119; i++) assert.equal(tick(g), undefined);
   assert.equal(g.hazards.length, 0);
   g.rush = {};
   assert.equal(tick(g), undefined);
@@ -102,7 +102,7 @@ test('pacing keeps the rush warning clear and waits through descent and landing'
 test('a blocked mini turn does not stack a full personal cooldown on the shared wait', () => {
   const g = setup(['mini', 'mini']);
   assert.equal(tick(g), g.enemies[0].id);
-  g.bounds = 1.9;
+  g.bounds = 1.4;
   let idle = 0;
   while (idle < 187 && !tick(g)) idle++;
   assert.ok(idle <= 186, 'next cast within 9.30 idle seconds');
