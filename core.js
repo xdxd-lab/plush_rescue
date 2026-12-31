@@ -1388,11 +1388,11 @@ export class Game {
   }
   // At base speed, after .6 s reaction plus a .05 s tick, a player can
   // walk 3.45 / 2.53 units before a big / mini warning becomes live.
-  // Stop outside every circle and stay clear of both bodies through expiry.
+  // Only crossing the other boss blocks an exit. A player already touching
+  // it can still walk away. Predicting pursuit here makes kiting suppress casts.
   bossPattern(owner) {
     const big = owner.boss === 'big', p = this.player;
-    const bosses = this.enemies.filter(e => e.boss);
-    const horizon = big ? 2.05 : 1.85;
+    const other = this.enemies.find(e => e.boss && e !== owner);
     const patterns = big ? [[3, 2.3, 3.1], [1, 2.3, 3.1], [1, 1, 1.6]]
                          : [[1, 1.7, 2.3], [1, 1, 1.6]];
     for (const [count, radius, distance] of patterns) {
@@ -1401,12 +1401,14 @@ export class Game {
         const x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
         if (count === 3 && Math.hypot(3.8 - Math.abs(x), z) <= radius + .35) continue;
         const exit = { x: p.x + x, z: p.z + z };
-        if (this.clearSegment(p, exit, .4) &&
-            !bosses.some(e => this.meetsBoss(p, exit, e, horizon)))
-          return { count, radius, exit };
+        if (!this.clearSegment(p, exit, .4)) continue;
+        if (other && (other.x - p.x) * x + (other.z - p.z) * z > 0 &&
+            segmentCircleHit(p.x, p.z, exit.x, exit.z, other.x, other.z, other.radius + .42) !== null) continue;
+        return { count, radius, exit };
       }
     }
-    return null;
+    // A second blocked turn gets only a small central warning.
+    return owner.skippedCast ? { count: 1, radius: .5 } : null;
   }
   stepCoordinatedBosses(dt, hold) {
     // The most overdue in-range boss goes first. No separate queue can
@@ -1426,7 +1428,12 @@ export class Game {
     const plan = this.bossPattern(next);
     // A blocked attempt consumes the turn, never the other boss's turn.
     next.skillTimer = next.boss === 'big' ? 4.5 : 5.5;
-    if (!plan || this.hazards.length + plan.count > LIMITS.hazards) return;
+    delete next.rushDeferred;
+    if (!plan || this.hazards.length + plan.count > LIMITS.hazards) {
+      next.skippedCast = true;
+      return;
+    }
+    delete next.skippedCast;
     const { x, z } = this.player;
     this.addHazard(next, x, z, plan.radius);
     if (plan.count === 3) {
@@ -1439,7 +1446,8 @@ export class Game {
     // Release as soon as all chutes are intercepted or the dash clears.
     const hold = this.paraExit || this.airborne?.length || this.rush ||
       (this.time + 1e-9 >= this.rushWarningAt() && this.hazards.some(h => h.kind !== 'spit'));
-    if (this.coordinatedBosses) this.stepCoordinatedBosses(dt, hold);
+    if (this.coordinatedBosses && this.enemies.filter(e => e.boss).length === 2)
+      this.stepCoordinatedBosses(dt, hold);
     else this.stepIndependentBosses(dt, hold);
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];

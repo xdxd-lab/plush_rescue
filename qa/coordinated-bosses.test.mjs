@@ -57,7 +57,7 @@ test('a distant or rescued boss never blocks a ready peer after either wave',()=
 
 test('five spit circles leave a full pattern, impossible capacity never clips a group',()=>{
   for(const n of [5,6]){
-    const g=setup(['big']);
+    const g=setup(['big','mini']);
     for(let i=0;i<n;i++)g.hazards.push({kind:'spit',age:0,windup:.9,duration:.3});
     g.stepBossSkills(.05);
     assert.equal(g.hazards.length,n===5?LIMITS.hazards:n);
@@ -74,22 +74,62 @@ test('shrink only as needed, use actual radius and spend a trapped turn',()=>{
   g.bounds=2.1;
   g.stepBossSkills(.05);assert.deepEqual(g.hazards.map(h=>h.radius),[1]);
   g.hazards.length=0;first.skillTimer=0;second.skillTimer=0;
-  first.x=1.9;g.stepBossSkills(.05);
+  g.bounds=1.9;
+  g.stepBossSkills(.05);
   assert.equal(g.hazards.length,0);assert.equal(first.skillTimer,4.5);
-  first.x=-9;g.stepBossSkills(.05);
+  g.bounds=18;g.stepBossSkills(.05);
   assert.deepEqual([...owners(g)],[second.id]);
+  g.bounds=1.9;g.hazards.length=0;first.skillTimer=0;
+  g.stepBossSkills(.05);
+  assert.deepEqual(g.hazards.map(h=>h.radius),[.5]);
+  assert.equal(g.hazards[0].ownerId,first.id);
 });
 
-test('corner escape accounts for both bodies, arena bounds and the full active interval',()=>{
+test('corner exits avoid crossing the other boss and clear every circle',()=>{
   const g=setup(['big','big']),[a,b]=g.enemies;
   Object.assign(g.player,{x:17.6,z:17.6});
-  Object.assign(a,{x:13.6,z:17.6});Object.assign(b,{x:17.6,z:13.6});
+  Object.assign(a,{x:15.5,z:17.6});Object.assign(b,{x:17.6,z:15.5});
   const plan=g.bossPattern(a);
-  if(plan)assert.equal(plan.radius,1);
-  a.x=8;b.z=8;
-  const safe=g.bossPattern(a);
-  assert.ok(safe&&g.clearSegment(g.player,safe.exit,.4));
-  for(const e of [a,b])assert.ok(!g.meetsBoss(g.player,safe.exit,e,2.05));
+  assert.ok(plan&&g.clearSegment(g.player,plan.exit,.4));
+  assert.equal(plan.count,1);
   g.stepBossSkills(.05);
-  for(const h of g.hazards)assert.ok(Math.hypot(safe.exit.x-h.x,safe.exit.z-h.z)>h.radius+.35);
+  for(const h of g.hazards)assert.ok(Math.hypot(plan.exit.x-h.x,plan.exit.z-h.z)>h.radius+.35);
+});
+
+for(const kind of ['big','mini'])test(kind+' solo matches independent casts tick for tick including holds',()=>{
+  const a=setup([kind]),b=setup([kind],false);
+  for(let i=0;i<3600;i++){
+    for(const g of [a,b]){
+      g.enemies[0].x=i%500<80?13:1.6;
+      g.rush=i%700<110?{}:null;
+      g.stepBossSkills(.05);
+    }
+    assert.deepEqual(a.hazards,b.hazards);
+    assert.deepEqual(a.enemies,b.enemies);
+  }
+});
+
+for(const kind of ['big','mini'])test(kind+' retreat just beyond contact cannot suppress paired casts',()=>{
+  function run(enabled){
+    const g=setup([kind,kind],enabled);
+    let casts=0,last=0;
+    for(let i=0;i<3600;i++){
+      const t=i*.05,angle=t*.12,d=kind==='big'?2.1:1.7;
+      g.player.x=6*Math.sin(angle);g.player.z=6*Math.cos(angle);
+      for(const e of g.enemies){
+        e.x=g.player.x-d*Math.cos(angle);e.z=g.player.z+d*Math.sin(angle);
+      }
+      g.stepBossSkills(.05);
+      casts+=new Set(g.hazards.filter(h=>h.age===.05).map(h=>h.ownerId)).size;
+      if(enabled){
+        assert.ok(owners(g).size<=1);
+        if(g.hazards.some(h=>h.age===.05))last=t;
+        assert.ok(t-last<=10);
+      }
+    }
+    return casts;
+  }
+  const off=run(false);
+  assert.ok(off>=64);
+  assert.ok(run(true)>=off*.75);
 });
