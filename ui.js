@@ -18,12 +18,15 @@ export function formatClock(seconds){
 
 // Read-only view of the existing boss schedule (nextBossMinute / pendingBoss).
 export function nextBossCountdown(game,bossKind,duration){
+ if(game.challenge===null&&game.nextBossMinute===9&&game.time>=530)
+  return {state:'soon',kind:'challenge',seconds:Math.max(0,Math.ceil(540-game.time))};
  if(game.pendingBoss)return {state:'waiting',kind:game.pendingBoss.kind,seconds:0};
  const at=game.nextBossMinute*60;
  if(!Number.isFinite(at)||at>=duration)return {state:'none',kind:null,seconds:0};
  return {state:'soon',kind:bossKind(game.nextBossMinute),seconds:Math.max(0,Math.ceil(at-game.time))};
 }
 export function bossClockLabel(info){
+ if(info.kind==='challenge')return '雙首領挑戰 '+info.seconds+'秒';
  if(info.state==='waiting')return (info.kind==='big'?'大首領':'首領')+'待命中';
  if(info.state==='none')return '撐到天亮';
  return (info.kind==='big'?'大首領 ':'首領 ')+formatClock(info.seconds).replace(/^0/,'');

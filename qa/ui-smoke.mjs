@@ -210,6 +210,19 @@ check('critical health shows the warning vignette only while running',()=>{qa.ga
 check('boss arrival shows a banner; boss HUD prioritizes big boss and hides on rescue',()=>{qa.hud.expireNotice();qa.game.events.length=0;qa.game.spawnBoss('big',3);run('effects(.016);trackRun()');qa.renderOnce();assert.match(qa.presentation.notice,/大首領/);assert.equal(el('notice').className,'show big');qa.renderOnce();assert.equal(el('bossPanel').hidden,false);assert.match(el('bossName').textContent,/大首領/);qa.game.rescueEnemy(qa.game.enemies.find(e=>e.boss));run('trackRun()');qa.renderOnce();assert.equal(el('bossPanel').hidden,true);assert.equal(qa.presentation.bossesRescued,1)});
 check('a lower-priority banner cannot replace a showing boss warning; it expires on time',()=>{assert.match(qa.presentation.notice,/大首領/,'boss warning still visible over the rescue message');qa.hud.tick(5);assert.equal(el('notice').className,'');qa.hud.showNotice('x','good',1,1);assert.equal(qa.presentation.notice,'x')});
 check('offhand evolution is announced once per offhand',()=>{qa.hud.expireNotice();qa.game.magic.evolved=true;run('trackRun()');assert.match(qa.presentation.notice,/進化了/);qa.hud.expireNotice();qa.hud.text(qa.hud.els.notice,'');run('trackRun()');assert.equal(qa.presentation.notice,'')});
+check('challenge enrolls a full pair without announcing arrivals and resets on map change or restart',()=>{
+ const t=setup();t.el('start').onclick();
+ for(const reset of [()=>t.qa.setMap(1),()=>t.qa.restart()]){
+  const g=t.qa.game;
+  g.spawnBoss('mini',7);g.spawnBoss('mini',8);
+  g.time=540;g.nextBossMinute=9;g.scheduleBosses();t.qa.renderOnce();
+  assert.equal(t.qa.presentation.notice,'雙首領挑戰');
+  assert.match(t.el('bossName').textContent,/挑戰/);
+  assert.match(t.el('bossName2').textContent,/挑戰/);
+  reset();assert.equal(t.qa.game.challenge,null);assert.equal(t.qa.presentation.notice,'');
+  assert.equal(t.el('noticeLive').textContent,'');assert.equal(t.el('bossPanel').hidden,true);
+ }
+});
 check('boss clock follows the schedule read-only',()=>{const g=qa.game,save={time:g.time,next:g.nextBossMinute,pending:g.pendingBoss};g.pendingBoss=null;g.time=170;g.nextBossMinute=3;qa.renderOnce();assert.equal(el('bossClockText').textContent,'大首領 0:10');assert.ok(el('bossClock').classes.has('imminent'));assert.ok(el('bossClock').classes.has('big'));g.pendingBoss={kind:'mini',minute:4};qa.renderOnce();assert.equal(el('bossClockText').textContent,'首領待命中');g.pendingBoss=null;g.time=1150;g.nextBossMinute=20;qa.renderOnce();assert.equal(el('bossClockText').textContent,'撐到天亮');assert.ok(el('bossClock').classes.has('calm'));Object.assign(g,{time:save.time,nextBossMinute:save.next,pendingBoss:save.pending});qa.renderOnce()});
 
 // V8 fullscreen drag: any non-interactive target inside #game, never buttons or modals.

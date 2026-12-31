@@ -1,8 +1,8 @@
 {
-  "version": "12.20.0",
-  "revision": "v12.20.0-two-boss-rules-r1",
-  "source_commit": "0f0f3c1314ad209ba3acac2fc7da2b1193dd1e99",
-  "layout": "Static V12.20.0: two bosses take turns",
+  "version": "12.21.0",
+  "revision": "v12.21.0-boss-challenge-r1",
+  "source_commit": "5dd45a2d0f099c6cb7f294b1e6d6bc578b9ba871",
+  "layout": "Static V12.21.0: ninth-minute boss challenge",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -77,7 +77,7 @@
     {
       "path": "build-info.json",
       "bytes": 308,
-      "sha256": "088388b9e620173877c128f1d2d00ae147d518dc558a9e205c5dc6906b284a32"
+      "sha256": "b404049464c10000a008f296e29750730111dd11d9961d1c12d380a16e48baeb"
     },
     {
       "path": "camera.js",
@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 64741,
-      "sha256": "e9deeaac756b88bdbd94b2e630e4c14200eacfba59784f5fd7b600dd2732b602"
+      "bytes": 67871,
+      "sha256": "f032bc7cddd7134fa544e47d7e6606b70832e4e9e2c2198fc9d7626cd4cd930e"
     },
     {
       "path": "crowd.js",
@@ -131,13 +131,13 @@
     },
     {
       "path": "hud.js",
-      "bytes": 15368,
-      "sha256": "ce5c227e42c2877d8404e74d137dcefea43c8dc48396c377f1cd69e4b4ac0214"
+      "bytes": 16972,
+      "sha256": "fa09c1bab7fbf88729ae39fcecdde0f2610e89bf55989ff341bb0dbd6a08e626"
     },
     {
       "path": "index.html",
-      "bytes": 19001,
-      "sha256": "925be20da9cb78bb241704922da966129badb1c1ee7ff8b4742119a662184815"
+      "bytes": 19071,
+      "sha256": "f62de724f86115311eaec6449df99147339e178c928cc7fbd0bf72a7a76f95ac"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24165,
-      "sha256": "70ffebb1bf16fc75821a9562d1da2505c276394b60cf9285a465dc0ae5c9b02c"
+      "bytes": 24184,
+      "sha256": "7af21235033742028bcb1e6567cec0c0bb6b66c9e4429f35aaf246b66b8367c4"
     },
     {
       "path": "maps.js",
@@ -221,8 +221,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 46976,
-      "sha256": "49c0210743cca7f700ab92ad8b859c7b527d0d2d1ef4b724c453a14c2519c3d7"
+      "bytes": 47369,
+      "sha256": "86667a72e5dcfac4e0b755d0fc229b590f3c6c8fb0218f5e8f70d5f38f001b22"
     },
     {
       "path": "touch-visuals.js",
@@ -231,8 +231,8 @@
     },
     {
       "path": "ui.js",
-      "bytes": 15935,
-      "sha256": "aff3352379fe86a8170b3556376f90537567f4c62c6034edb7407694a4243bbc"
+      "bytes": 16164,
+      "sha256": "7fddb7e707f83c9b265e84ac91465952ecdec28f483cb4efdb2535a5a9edde58"
     },
     {
       "path": "vendor/THREE-LICENSE.txt",

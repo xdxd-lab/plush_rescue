@@ -25,7 +25,7 @@ export function bossKind(minute) {
 // A rescued boss shrinks into a small helper for ALLY.duration seconds of game
 // time (frozen while paused or choosing), then leaves happily over ALLY.leave.
 // Damage is a small share of the current enemy health: symbolic, not a weapon.
-// No capacity cap: at most one boss per minute exists, so at most a few helpers
+// No capacity cap: only one minute admits two arrivals, so few helpers
 // overlap and every helper serves its full time. Allies never call this.random().
 export const ALLY = Object.freeze({
   duration: 30,
@@ -225,6 +225,7 @@ export class Game {
     enemyVariety = true,
     dasherRush = false,
     coordinatedBosses = false,
+    bossChallenge = false,
     paratroopers = false
   } = {}) {
     this.spits = 0;
@@ -234,6 +235,10 @@ export class Game {
     this.enemyVariety = Boolean(enemyVariety);
     // Opt in at the game entry point. Legacy simulations keep their exact state.
     if (coordinatedBosses) this.coordinatedBosses = true;
+    if (coordinatedBosses && bossChallenge) {
+      this.challenge = null;
+      this.challengeDeadline = this.challengeRetry = 0;
+    }
     if (dasherRush) {
       this.nextRush = RUSH.first;
       this.rush = null;
@@ -523,6 +528,14 @@ export class Game {
     if (enemy.boss || enemy.role) {
       for (let i = this.hazards.length - 1; i >= 0; i--)
         if (this.hazards[i].ownerId === enemy.id) this.hazards.splice(i, 1);
+    }
+    if (enemy.boss && this.challenge) {
+      const { remaining } = this.challenge;
+      const slot = remaining.indexOf(enemy.id);
+      if (slot >= 0) {
+        remaining.splice(slot, 1);
+        if (!remaining.length) this.events.push({ kind: 'challengeComplete' });
+      }
     }
     this.rewardRescue(enemy);
   }
@@ -1029,7 +1042,10 @@ export class Game {
     if (now >= this.paraUntil) this.paraUntil = 0;
     if (this.paraExit && !this.enemies.some(e => e.para && e.dash.phase !== 'recover'))
       this.paraExit = null;
-    if (!this.paraUntil && now < this.nextPara - 3) return;
+    // The first drop after the challenge needs two natural vacancies even
+    // when a rescue breaks up the pair. Never evict an enemy to make room.
+    const afterChallenge = this.challenge && this.nextPara === 570;
+    if (!this.paraUntil && now < this.nextPara - (afterChallenge ? 6 : 3)) return;
 
     // Keep one pending wave through any number of conflicts. The ten-second
     // vacancy/terrain budget only runs in a clear deployment window.
@@ -1041,9 +1057,7 @@ export class Game {
     }
     if (!this.paraUntil) {
       if (now < this.nextPara) {
-        // During the existing three-second lead-in let two ordinary slots
-        // empty naturally. A rescue ends the paired reservation immediately.
-        if (this.coordinatedBosses) this.paraReserve = this.hasBossPair() ? 2 : 0;
+        if (this.coordinatedBosses) this.paraReserve = afterChallenge || this.hasBossPair() ? 2 : 0;
         return;
       }
       // Allow the descent, windup, dash and recovery to finish before
@@ -1329,49 +1343,109 @@ export class Game {
     }
     return still;
   }
-  spawnBoss(kind, minute) {
-    let count = 0;
-    for (const e of this.enemies) if (e.boss) count++;
-    if (count >= LIMITS.bosses) return false;
-    const a = this.random() * Math.PI * 2,
-      radius = kind === 'big' ? 1.5 : 1;
+  bossCandidate(kind, minute, a, distance) {
+    const radius = kind === 'big' ? 1.5 : 1;
     const hp = bossHealth(kind, minute * 60),
       e = {
-        id: ++this.serial,
+        id: this.serial + 1,
         boss: kind,
         minute,
         radius,
         maxHp: hp,
         hp,
         type: kind === 'big' ? 3 : 1,
-        x: this.player.x + Math.sin(a) * 12,
-        z: this.player.z + Math.cos(a) * 12,
+        x: this.player.x + Math.sin(a) * distance,
+        z: this.player.z + Math.cos(a) * distance,
         speed: kind === 'big' ? 0.58 : 0.8,
         angle: 0,
         skillTimer: 3
       };
-    this.placeEnemy(e, a, 12);
+    return e;
+  }
+  blocksWaveExit(e) {
     const wave = this.rush;
-    if ((wave && this.meetsBoss(this.player, wave.exit, e, wave.at + wave.length / RUSH.speed + .1 - this.time)) ||
+    return (wave && this.meetsBoss(this.player, wave.exit, e, wave.at + wave.length / RUSH.speed + .1 - this.time)) ||
         (this.paraExit && this.meetsBoss(this.player, this.paraExit, e, PARA_WINDUP + ENEMY_ROLES.dasher.dash + .1)) ||
-        this.airborne?.some(s => Math.hypot(e.x-s.x, e.z-s.z) < radius + .38 + e.speed*(s.landAt-this.time))) {
+        this.airborne?.some(s => Math.hypot(e.x-s.x, e.z-s.z) < e.radius + .38 + e.speed*(s.landAt-this.time));
+  }
+  admitBoss(e) {
+    e.id = ++this.serial;
+    this.enemies.push(e);
+    this.events.push({ kind: 'boss', boss: e.boss });
+  }
+  spawnBoss(kind, minute) {
+    if (this.hasBossPair()) return false;
+    const a = this.random() * Math.PI * 2;
+    const e = this.bossCandidate(kind, minute, a, 12);
+    this.placeEnemy(e, a, 12);
+    if (this.blocksWaveExit(e)) {
       // A wall can clamp a new arrival onto the advertised escape route.
       const inward = Math.atan2(-this.player.x, -this.player.z);
       e.x = this.player.x + Math.sin(inward) * 12;
       e.z = this.player.z + Math.cos(inward) * 12;
-      this.move(e, 0, 0, radius);
+      this.move(e, 0, 0, e.radius);
     }
-    this.enemies.push(e);
-    this.events.push({ kind: 'boss', boss: kind });
+    this.admitBoss(e);
     return true;
+  }
+  challengePositions(anchor) {
+    const p = this.player;
+    const bearing = anchor ? Math.atan2(anchor.x-p.x, anchor.z-p.z) : Math.atan2(-p.x, -p.z);
+    const valid = e => Math.max(Math.abs(e.x), Math.abs(e.z)) <= this.bounds - e.radius &&
+      !this.obstacles.some(o => Math.hypot(o.x-e.x, o.z-e.z) < o.r + e.radius) &&
+      !this.blocksWaveExit(e);
+    const separate = (a,b) => Math.hypot(a.x-b.x, a.z-b.z) >= a.radius+b.radius+.5;
+    // Search outward from the existing bearing. Never clamp onto the player.
+    // Even the inner ring leaves more than 0.6 s at base walking speed.
+    let fallback;
+    for (const distance of [12, 9, 6]) {
+      for (let i = 0; i < (anchor ? 11 : 24); i++) {
+        const a = bearing + (i%2 ? i+1 : -i)*Math.PI/24;
+        if (anchor) {
+          const other = this.bossCandidate(anchor.boss === 'big' ? 'mini' : 'big', 9, a, distance);
+          if (valid(other) && separate(anchor,other)) return [other];
+          continue;
+        }
+        const big = this.bossCandidate('big', 9, a, distance);
+        const fits = valid(big);
+        if (fits) fallback ??= big;
+        for (const offset of [-1,1]) {
+          const mini = this.bossCandidate('mini', 9, a+offset*Math.PI/6, distance);
+          if (!valid(mini)) continue;
+          if (fits && separate(big,mini)) return [big,mini];
+          fallback ??= mini;
+        }
+      }
+    }
+    return fallback ? [fallback] : [];
+  }
+  tryChallenge() {
+    const bosses = this.enemies.filter(e => e.boss);
+    const additions = bosses.length === 2 ? [] : this.challengePositions(bosses[0]);
+    if (bosses.length + additions.length < 2 && this.time + 1e-9 < this.challengeDeadline) {
+      this.challengeRetry = Math.min(this.challengeDeadline, this.time + .25);
+      return;
+    }
+    this.challengeRetry = this.challengeDeadline = 0;
+    for (const e of additions) this.admitBoss(e);
+    const ids = bosses.concat(additions).map(e => e.id);
+    if (ids.length !== 2) return;
+    this.challenge = { ids, remaining: [...ids], added: additions.length };
+    this.events.push({ kind: 'challengeStart', added: additions.length });
   }
   scheduleBosses() {
     while (this.time + 1e-9 >= this.nextBossMinute * 60) {
       const minute = this.nextBossMinute++,
         kind = bossKind(minute);
+      if (minute === 9 && this.challenge === null) {
+        this.pendingBoss = null;
+        this.challengeDeadline = minute * 60 + 3;
+        continue;
+      }
       if (!this.pendingBoss || kind === 'big' || this.pendingBoss.kind !== 'big')
         this.pendingBoss = { kind, minute };
     }
+    if (this.challengeDeadline && this.time + 1e-9 >= this.challengeRetry) this.tryChallenge();
     if (this.pendingBoss && this.spawnBoss(this.pendingBoss.kind, this.pendingBoss.minute))
       this.pendingBoss = null;
   }
