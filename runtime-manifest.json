@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 61181,
-      "sha256": "1a3286d9b7f942422e45c3436e14f51f1941df02201039220101478250134fae"
+      "bytes": 63603,
+      "sha256": "ff786bc2933697fb1208a191088c5b5ba1f45319f1a350ec7c51aff98dee5a94"
     },
     {
       "path": "crowd.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24366,
-      "sha256": "10351f275c91b975775171910f640aa59a3e1ac7645ef29aedd4ad649b025916"
+      "bytes": 24389,
+      "sha256": "9d7eb666180b8e8f0b7d4a73848f0bd4e51cf35f4335a59e8b09b13695e1123b"
     },
     {
       "path": "maps.js",
