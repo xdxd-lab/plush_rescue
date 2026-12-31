@@ -59,17 +59,22 @@ test('full crowd swaps only ordinary enemies without RNG, rewards or exceeding 9
   assert.equal(calls,before);
 });
 
-test('a boss appearing during a charge does not remove the rush path',()=>{
+test('a boss arriving mid-charge leaves all five original paths and their progress intact',()=>{
   const g=game();
-  ticks(g,41);
-  const members=wave(g);
-  assert.equal(members.length,5);
-  const rush=g.rush;
+  ticks(g,44); // Three ticks past launch, unlike the launch-frame case below.
+  const {spots,dx,dz,travel,length}=g.rush;
+  assert.ok(travel>0 && travel+.05*RUSH.speed<length);
+  const starts=spots.map(({id,x,z})=>({id,x,z}));
+  assert.equal(starts.length,5);
   assert.ok(g.spawnBoss('big',4));
   ticks(g,1);
-  assert.equal(g.rush,rush);
-  assert.equal(g.rush.active,true);
-  assert.ok(members.every(e=>e.rush&&g.enemies.includes(e)), 'all charging members keep their lanes');
+  assert.ok(g.rush?.active);
+  const distance=travel+.05*RUSH.speed;
+  for(const {id,x,z} of starts){
+    const member=g.enemies.find(e=>e.id===id);
+    assert.ok(member?.rush);
+    assert.ok(Math.hypot(member.x-x-dx*distance,member.z-z-dz*distance)<1e-8);
+  }
 });
 
 test('90 ordinary enemies and two bosses keep their separate crowd capacities',()=>{
