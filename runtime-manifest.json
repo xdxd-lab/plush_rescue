@@ -71,8 +71,8 @@
     },
     {
       "path": "boss-visuals.js",
-      "bytes": 14658,
-      "sha256": "75e172622bda5d43b010cd9b99400e9aa546b62f8f8b1fb4e9dafe879fe321be"
+      "bytes": 14900,
+      "sha256": "b1f6545973cf532f1290e96083fe874595fe41b787ca9a2fe6101589fc24674e"
     },
     {
       "path": "build-info.json",

@@ -122,3 +122,24 @@ test('boss cutaway follows the player across pool reuse without modifying crowd 
  assert.equal(focus.value.x,-7);assert.equal(focus.value.z,8);
  visuals.dispose();
 });
+
+test('MSAA boss shadows keep a stable opaque depth material across draws',()=>{
+ const scene=new THREE.Scene(),visuals=createBossVisuals(THREE,scene,true);
+ visuals.sync({enemies:[{boss:'big',id:1,hp:1,x:0,z:0},{boss:'mini',id:2,hp:1,x:1,z:0}]});
+ const depths=new Set();
+ for(const slot of scene.getObjectsByProperty('name','Reusable plush boss slot'))slot.traverseVisible(mesh=>{
+  if(!mesh.isMesh||!mesh.castShadow)return;
+  const depth=mesh.customDepthMaterial;
+  assert.ok(depth?.isMeshDepthMaterial);
+  depths.add(depth);
+  const before=depth.version;
+  depth.alphaTest=mesh.material.alphaToCoverage ? .5 : 0;
+  mesh.onBeforeShadow(null,mesh,null,null,mesh.geometry,depth);
+  assert.equal(depth.alphaTest,0);
+  assert.equal(depth.version,before);
+ });
+ assert.equal(depths.size,1);
+ let disposed=0;
+ for(const depth of depths)depth.addEventListener('dispose',()=>disposed++);
+ visuals.dispose();assert.equal(disposed,1);
+});
