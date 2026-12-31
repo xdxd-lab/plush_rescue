@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 64741,
-      "sha256": "e9deeaac756b88bdbd94b2e630e4c14200eacfba59784f5fd7b600dd2732b602"
+      "bytes": 67762,
+      "sha256": "786a68f8c9624b5cfb9e323d015f929b8218944adab56bd08b38e45c29946c5c"
     },
     {
       "path": "crowd.js",
