@@ -110,3 +110,7 @@ CHANGELOG 對照表的「發布提交」欄同步改為上述提交，取代先�
 ## v12.19.0（2026-12-31，UTC）
 
 經 PR #58 合併，發布當時即建立 tag 與 [Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.19.0)，發布提交為 `4e31599`，`source_commit` 為其父提交 `d3b5c74`，與 CHANGELOG 對照表一致。
+
+## v12.19.1（2026-12-31，UTC）
+
+經 PR #59 合併，發布當時即建立 tag 與 [Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.19.1)，發布提交為 `e264cd4`，`source_commit` 為其父提交 `f166c0b`，與 CHANGELOG 對照表一致。

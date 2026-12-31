@@ -87,13 +87,17 @@ export function createBossVisuals(THREE,scene,multisample=false){
       }
       #endif`);
   }
-  // Three normally adds an alpha test to the shadow pass for alpha-to-coverage.
-  // These fabrics are opaque. Reuse the ordinary solid depth programs instead.
+  // Coverage reveals the hero only in the colour pass. Three copies a .5
+  // cutoff onto every caster per draw. A solid depth pass never uses it:
+  // crossing zero would otherwise invalidate its program on every shadow.
+  class SolidDepth extends THREE.MeshDepthMaterial {
+    get alphaTest(){return 0;}
+    set alphaTest(value){ /* Always opaque, including untextured capes. */ }
+  }
+  const solidDepth=multisample?ownMaterial(new SolidDepth()):null;
   let fabricMap=null;
   function solidShadow(renderer,object,camera,shadowCamera,geometry,depth){
-    depth.alphaTest=0;
-    // Match the already rendered plush depth variant even for the plain
-    // cape. With alpha testing off, the map cannot affect the shadow.
+    // Keep using the already warmed cloth depth variant.
     depth.map=fabricMap;
   }
   function dressBoss(node){
@@ -111,7 +115,10 @@ export function createBossVisuals(THREE,scene,multisample=false){
       bossCloth.set(source,material);
     }
     node.material=material;
-    if(multisample&&node.castShadow)node.onBeforeShadow=solidShadow;
+    if(multisample&&node.castShadow){
+      node.customDepthMaterial=solidDepth;
+      node.onBeforeShadow=solidShadow;
+    }
   }
   function plushBoss(kind){
     const big=kind==='big',index=big?1:0,type=big?3:1;

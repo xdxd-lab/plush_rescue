@@ -119,7 +119,7 @@ function advanceDetails(now){
  if(state!=='idle')renderDirty=true;
  if(state==='done')garden=null;
 }
-function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';
+function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,coordinatedBosses:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';
  const hadFill=fill.visible;
  applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});
  lastStatus='';resetPresentation();hudView.sync(game);
@@ -135,7 +135,10 @@ function trackRun(){
  const magic=game.magic;
  if(magic.evolved&&!runTrack.evolved.has(magic)){runTrack.evolved.add(magic);showNotice(WEAPONS[game.loadout.offhand].name+' 進化了！','magic',2.6,2);}
  const next=runTrack.nextAlive;next.clear();
- for(const e of game.enemies)if(e.boss)next.set(e.id,e.boss);
+ for(const e of game.enemies)if(e.boss){
+  next.set(e.id,e.boss);
+  if(!runTrack.aliveBosses.has(e.id)&&game.events.some(event=>event.kind==='boss'&&event.boss===e.boss))hudView.bossArrival(e);
+ }
  for(const [id,kind] of runTrack.aliveBosses)if(!next.has(id)){runTrack.bosses++;showNotice(game.bossAllies?(kind==='big'?'大首領':'首領')+`變成小夥伴，陪你戰鬥 ${ALLY.duration} 秒！`:(kind==='big'?'大首領被溫柔救回了！':'首領被溫柔救回了！'),'good',2.4,2);}
  runTrack.nextAlive=runTrack.aliveBosses;runTrack.aliveBosses=next;
 }
@@ -205,6 +208,7 @@ function warmShaders(){
 function syncModels(){renderSync.syncModels();}
 const pickupController=createPickup({document,canvas,camera,getGame:()=>game,getSize:()=>({width:innerWidth,height:innerHeight}),weaponVisuals,hudOccluders,pendingTaps,hover,pickupState,overlay,setRenderDirty:()=>{renderDirty=true;},getDropShapes:(...args)=>dropShapes(...args)});
 function projectToScreen(...args){return pickupController.projectToScreen(...args);}
+function projectBoss(x,y,z){return projectToScreen(x,y,z,{left:0,top:0,width:innerWidth,height:innerHeight});}
 function viewRect(){return pickupController.viewRect();}
 function dropShapes(...args){return pickupController.dropShapes(...args);}
 const tapAxes=pickupController.tapAxes;
@@ -216,7 +220,6 @@ function effects(dt){
   // Sound selection never removes or reorders visual events.
   if(event.kind==='rescue'){fx.burst(event.x,event.z);hudView.bump();}
   else if(event.kind==='hurt')hudView.hurt();
-  else if(event.kind==='boss')showNotice(event.boss==='big'?'大首領「星冠守護者」來襲！':'小首領「補丁隊長」出現了！',event.boss==='big'?'big':'boss',2.8,3);
   else if(event.kind==='allyShot')allyVisuals.shot(event);
   else if(event.kind==='hit')shotVisuals.hit(event,{reduceMotion:reduceMotion(),quality:prefs.quality});
   else if(event.kind==='allyLeave')fx.burst(event.x,event.z);
@@ -265,6 +268,7 @@ function loop(now){
  else crowd.sync(null,{dirty:false});
  syncOverlay();choiceTimer.advance(realDt);
  camera.updateMatrixWorld();
+ if(active||redrawRequested)hudView.placeMarkers(projectBoss,innerWidth,innerHeight);
  // Running and all other non-paused states always draw. Only a paused frame
  // needs to check for independent camera/viewport changes.
  const renderKey=game.status==='paused'?pausedViewKey(innerWidth,innerHeight,devicePixelRatio,prefs.quality,document.visibilityState,camera.matrixWorld.elements,camera.projectionMatrix.elements):null;
@@ -274,4 +278,4 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 requestAnimationFrame(()=>setTimeout(()=>scheduleDetails(installDetail),0));
-window.__PLUSH_QA__={get shadowMap(){const map=sun.shadow.map;return {enabled:renderer.shadowMap.enabled,size:sun.shadow.mapSize.x,allocated:map?map.width:0,textures:renderer.info.memory?.textures??null};},revision:'v12.19.1-boss-cutaway-r1',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};
+window.__PLUSH_QA__={get shadowMap(){const map=sun.shadow.map;return {enabled:renderer.shadowMap.enabled,size:sun.shadow.mapSize.x,allocated:map?map.width:0,textures:renderer.info.memory?.textures??null};},revision:'v12.20.0-two-boss-rules-r1',get records(){return readRecords(storage());},get settings(){return readSettings(storage());},get autoChoice(){return choiceTimer.state;},get choiceTimer(){return choiceTimer;},get audio(){return sfx;},get hud(){return hudView;},get shaderWarmup(){return {...shaderWarmup,programs:renderer.info.programs?.length??0};},get presentation(){return {notice:hud.notice.textContent,noticeTimer:hudView.noticeTimer,bossesRescued:runTrack.bosses,bossClock:hud.bossClockText.textContent};},get game(){return game;},get renderer(){return renderer;},get scene(){return scene;},get camera(){return camera;},setMap(index){debugMap=String(index);reset();startGame();syncOverlay();},pause,resume,restart,get weaponVisuals(){return weaponVisuals;},get bossVisuals(){return bossVisuals;},get enemyVisuals(){return enemyVisuals.stats;},get shotVisuals(){return shotVisuals;},get allyVisuals(){return allyVisuals.stats;},quality:setQuality,limits:LIMITS,cameraSpec:CAMERA,screenToWorldInput,screenToWorldAt,get effects(){return {halos:fx.haloCount,particles:fx.particleCount};},previewRescue(){pausedRender.invalidate();fx.burst(game.player.x+1.6,game.player.z);},get crowd(){return crowd.stats;},get settingsStore(){return settings;},get input(){return {stick:{id:stick.id,x:stick.x,z:stick.z},hover:{id:hover.id,point:pickupState.hoverPoint,moved:pickupState.hoverMoved,label:pickupState.hoverLabel},taps:taps.size,keys:keys.size};},renderOnce(){pausedRender.invalidate();syncModels();updateCamera();fx.update(0,camera);weaponVisuals.update(0,[],game,camera,innerHeight);hudView.sync(game);camera.updateMatrixWorld();hudView.placeMarkers(projectBoss,innerWidth,innerHeight);syncOverlay();renderDirty=false;renderer.render(scene,camera);}};

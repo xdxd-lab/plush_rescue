@@ -224,6 +224,7 @@ export class Game {
     upgradeVariety = true,
     enemyVariety = true,
     dasherRush = false,
+    coordinatedBosses = false,
     paratroopers = false
   } = {}) {
     this.spits = 0;
@@ -232,6 +233,7 @@ export class Game {
     this.upgradeVariety = Boolean(upgradeVariety);
     this.enemyVariety = Boolean(enemyVariety);
     // Opt in at the game entry point. Legacy simulations keep their exact state.
+    if (coordinatedBosses) this.coordinatedBosses = true;
     if (dasherRush) {
       this.nextRush = RUSH.first;
       this.rush = null;
@@ -1038,7 +1040,12 @@ export class Game {
       return;
     }
     if (!this.paraUntil) {
-      if (now < this.nextPara) return;
+      if (now < this.nextPara) {
+        // During the existing three-second lead-in let two ordinary slots
+        // empty naturally. A rescue ends the paired reservation immediately.
+        if (this.coordinatedBosses) this.paraReserve = this.hasBossPair() ? 2 : 0;
+        return;
+      }
       // Allow the descent, windup, dash and recovery to finish before
       // the start of a rush warning (even if planning fails).
       if (now + 6 >= this.rushWarningAt()) {
@@ -1368,14 +1375,14 @@ export class Game {
     if (this.pendingBoss && this.spawnBoss(this.pendingBoss.kind, this.pendingBoss.minute))
       this.pendingBoss = null;
   }
-  addHazard(owner, x, z) {
+  addHazard(owner, x, z, radius = owner.boss === 'big' ? 2.3 : 1.7) {
     if (this.hazards.length >= LIMITS.hazards) return false;
     this.hazards.push({
       id: ++this.serial,
       ownerId: owner.id,
       x,
       z,
-      radius: owner.boss === 'big' ? 2.3 : 1.7,
+      radius,
       age: 0,
       windup: owner.boss === 'big' ? 1.4 : 1.2,
       duration: 0.55,
@@ -1384,11 +1391,86 @@ export class Game {
     });
     return true;
   }
+  // At base speed, after .6 s reaction plus a .05 s tick, a player can
+  // walk 3.45 / 2.53 units before a big / mini warning becomes live.
+  // Only crossing the other boss blocks an exit. A player already touching
+  // it can still walk away. Predicting pursuit here makes kiting suppress casts.
+  bossPattern(owner) {
+    const big = owner.boss === 'big', p = this.player;
+    const other = this.enemies.find(e => e.boss && e !== owner);
+    const patterns = big ? [[3, 2.3, 3.1], [1, 2.3, 3.1], [1, 1, 1.6]]
+                         : [[1, 1.7, 2.3], [1, 1, 1.6]];
+    for (const [count, radius, distance] of patterns) {
+      for (let i = 0; i < 32; i++) {
+        const angle = i * Math.PI / 16;
+        const x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
+        if (count === 3 && Math.hypot(3.8 - Math.abs(x), z) <= radius + .35) continue;
+        const exit = { x: p.x + x, z: p.z + z };
+        if (!this.clearSegment(p, exit, .4)) continue;
+        if (other && (other.x - p.x) * x + (other.z - p.z) * z > 0 &&
+            segmentCircleHit(p.x, p.z, exit.x, exit.z, other.x, other.z, other.radius + .42) !== null) continue;
+        return { count, radius, exit };
+      }
+    }
+    // A second blocked turn gets only a small central warning.
+    return owner.skippedCast ? { count: 1, radius: .5 } : null;
+  }
+  hasBossPair() {
+    let count = 0;
+    for (const e of this.enemies) if (e.boss && ++count === 2) return true;
+    return false;
+  }
+  stepCoordinatedBosses(dt, hold) {
+    // The most overdue in-range boss goes first. No separate queue can
+    // retain a rescued boss or let a distant one block the next cast.
+    let next = null;
+    for (const e of this.enemies) if (e.boss) {
+      e.skillTimer -= dt;
+      if (e.skillTimer > 0) continue;
+      if (Math.hypot(e.x - this.player.x, e.z - this.player.z) > 12) {
+        e.skillTimer = 0;
+        continue;
+      }
+      if (!next || e.skillTimer < next.skillTimer ||
+          (e.skillTimer === next.skillTimer && e.id < next.id)) next = e;
+    }
+    if (!next || hold || this.hazards.some(h => h.kind !== 'spit')) return;
+    // Avoid delaying the initial warning. Failed terrain retries must not
+    // suppress casts for the entire rush planning budget.
+    const warning = this.rushWarningAt();
+    const expires = this.time + (next.boss === 'big' ? 1.4 : 1.2) + .55;
+    if (!this.rushDeadline && this.time < warning && expires >= warning) return;
+    const plan = this.bossPattern(next);
+    // A blocked attempt consumes the turn, never the other boss's turn.
+    next.skillTimer = next.boss === 'big' ? 4.5 : 5.5;
+    delete next.rushDeferred;
+    if (!plan || this.hazards.length + plan.count > LIMITS.hazards) {
+      next.skippedCast = true;
+      return;
+    }
+    delete next.skippedCast;
+    const { x, z } = this.player;
+    this.addHazard(next, x, z, plan.radius);
+    if (plan.count === 3) {
+      this.addHazard(next, x + 3.8, z, plan.radius);
+      this.addHazard(next, x - 3.8, z, plan.radius);
+    }
+  }
   stepBossSkills(dt) {
     // A new circle during descent can hit before the player sees the lanes.
     // Release as soon as all chutes are intercepted or the dash clears.
     const hold = this.paraExit || this.airborne?.length || this.rush ||
       (this.time + 1e-9 >= this.rushWarningAt() && this.hazards.some(h => h.kind !== 'spit'));
+    if (this.coordinatedBosses && this.hasBossPair())
+      this.stepCoordinatedBosses(dt, hold);
+    else this.stepIndependentBosses(dt, hold);
+    for (let i = this.hazards.length - 1; i >= 0; i--) {
+      const h = this.hazards[i];
+      h.age += dt;
+      if (h.age >= h.windup + h.duration) this.hazards.splice(i, 1);
+    }
+  }
+  stepIndependentBosses(dt, hold) {
     let released = false;
     for (const e of this.enemies)
       if (e.boss) {
@@ -1414,11 +1496,6 @@ export class Game {
           }
         }
       }
-    for (let i = this.hazards.length - 1; i >= 0; i--) {
-      const h = this.hazards[i];
-      h.age += dt;
-      if (h.age >= h.windup + h.duration) this.hazards.splice(i, 1);
-    }
   }
   hurtPlayer(damage) {
     if (this.invuln > 0 || this.status !== 'running') return false;

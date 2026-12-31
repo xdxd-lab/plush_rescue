@@ -1,8 +1,8 @@
 {
-  "version": "12.19.1",
-  "revision": "v12.19.1-boss-cutaway-r1",
-  "source_commit": "f166c0bf52933bc226b16f18899fa218134492ab",
-  "layout": "Static V12.19.1: bosses no longer hide the hero",
+  "version": "12.20.0",
+  "revision": "v12.20.0-two-boss-rules-r1",
+  "source_commit": "0f0f3c1314ad209ba3acac2fc7da2b1193dd1e99",
+  "layout": "Static V12.20.0: two bosses take turns",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -71,13 +71,13 @@
     },
     {
       "path": "boss-visuals.js",
-      "bytes": 14658,
-      "sha256": "75e172622bda5d43b010cd9b99400e9aa546b62f8f8b1fb4e9dafe879fe321be"
+      "bytes": 14900,
+      "sha256": "b1f6545973cf532f1290e96083fe874595fe41b787ca9a2fe6101589fc24674e"
     },
     {
       "path": "build-info.json",
-      "bytes": 306,
-      "sha256": "e40bb155735726c50b26aee7eaebdd761c85d66a5f6f637b3e62c3bf7fe66184"
+      "bytes": 308,
+      "sha256": "088388b9e620173877c128f1d2d00ae147d518dc558a9e205c5dc6906b284a32"
     },
     {
       "path": "camera.js",
@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 61181,
-      "sha256": "1a3286d9b7f942422e45c3436e14f51f1941df02201039220101478250134fae"
+      "bytes": 64741,
+      "sha256": "e9deeaac756b88bdbd94b2e630e4c14200eacfba59784f5fd7b600dd2732b602"
     },
     {
       "path": "crowd.js",
@@ -131,13 +131,13 @@
     },
     {
       "path": "hud.js",
-      "bytes": 11746,
-      "sha256": "5679f3267d03030741d95b057dcf056f47edee65325404b5dbb3e40f94e51182"
+      "bytes": 15368,
+      "sha256": "ce5c227e42c2877d8404e74d137dcefea43c8dc48396c377f1cd69e4b4ac0214"
     },
     {
       "path": "index.html",
-      "bytes": 18557,
-      "sha256": "134df1bd7fe0363071e648dc850f06f8a58dd0fb8c075055ffde32fa0e6c790d"
+      "bytes": 19001,
+      "sha256": "925be20da9cb78bb241704922da966129badb1c1ee7ff8b4742119a662184815"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 23908,
-      "sha256": "3536acab3bb3bd434c08ea0ecaf03c81fe4cd114ba8f7fc2662ee98e41bfeb9e"
+      "bytes": 24165,
+      "sha256": "70ffebb1bf16fc75821a9562d1da2505c276394b60cf9285a465dc0ae5c9b02c"
     },
     {
       "path": "maps.js",
@@ -221,8 +221,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 45716,
-      "sha256": "a5a28e54621bc80be6c6ab1de3c64486b775095e39b42de2a2b9541394e2b423"
+      "bytes": 46976,
+      "sha256": "49c0210743cca7f700ab92ad8b859c7b527d0d2d1ef4b724c453a14c2519c3d7"
     },
     {
       "path": "touch-visuals.js",
