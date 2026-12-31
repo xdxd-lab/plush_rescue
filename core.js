@@ -1040,7 +1040,12 @@ export class Game {
       return;
     }
     if (!this.paraUntil) {
-      if (now < this.nextPara) return;
+      if (now < this.nextPara) {
+        // During the existing three-second lead-in let two ordinary slots
+        // empty naturally. A rescue ends the paired reservation immediately.
+        if (this.coordinatedBosses) this.paraReserve = this.hasBossPair() ? 2 : 0;
+        return;
+      }
       // Allow the descent, windup, dash and recovery to finish before
       // the start of a rush warning (even if planning fails).
       if (now + 6 >= this.rushWarningAt()) {
@@ -1410,6 +1415,11 @@ export class Game {
     // A second blocked turn gets only a small central warning.
     return owner.skippedCast ? { count: 1, radius: .5 } : null;
   }
+  hasBossPair() {
+    let count = 0;
+    for (const e of this.enemies) if (e.boss && ++count === 2) return true;
+    return false;
+  }
   stepCoordinatedBosses(dt, hold) {
     // The most overdue in-range boss goes first. No separate queue can
     // retain a rescued boss or let a distant one block the next cast.
@@ -1425,6 +1435,11 @@ export class Game {
           (e.skillTimer === next.skillTimer && e.id < next.id)) next = e;
     }
     if (!next || hold || this.hazards.some(h => h.kind !== 'spit')) return;
+    // Avoid delaying the initial warning. Failed terrain retries must not
+    // suppress casts for the entire rush planning budget.
+    const warning = this.rushWarningAt();
+    const expires = this.time + (next.boss === 'big' ? 1.4 : 1.2) + .55;
+    if (!this.rushDeadline && this.time < warning && expires >= warning) return;
     const plan = this.bossPattern(next);
     // A blocked attempt consumes the turn, never the other boss's turn.
     next.skillTimer = next.boss === 'big' ? 4.5 : 5.5;
@@ -1446,7 +1461,7 @@ export class Game {
     // Release as soon as all chutes are intercepted or the dash clears.
     const hold = this.paraExit || this.airborne?.length || this.rush ||
       (this.time + 1e-9 >= this.rushWarningAt() && this.hazards.some(h => h.kind !== 'spit'));
-    if (this.coordinatedBosses && this.enemies.filter(e => e.boss).length === 2)
+    if (this.coordinatedBosses && this.hasBossPair())
       this.stepCoordinatedBosses(dt, hold);
     else this.stepIndependentBosses(dt, hold);
     for (let i = this.hazards.length - 1; i >= 0; i--) {

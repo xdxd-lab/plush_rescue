@@ -134,3 +134,31 @@ for(const kind of ['big','mini'])test(kind+' retreat just beyond contact cannot 
   assert.ok(off>=64);
   assert.ok(run(true)>=off*.75);
 });
+
+test('only a pair yields to the first rush warning, never to a chain of terrain retries',()=>{
+  for(const enabled of [false,true])for(const count of [1,2]){
+    const g=setup(Array(count).fill('big'),enabled);
+    g.nextRush=270;g.time=267;
+    g.stepBossSkills(.05);
+    if(enabled&&count===2){
+      assert.equal(g.hazards.length,0);
+      g.time=268;g.rushDeadline=282;g.rushRetry=268.25;
+      g.stepBossSkills(.05);
+    }
+    assert.ok(g.hazards.length);
+  }
+});
+
+test('a pair reserves only the two drop slots in the three-second lead-in',()=>{
+  for(const enabled of [false,true]){
+    const g=new Game({coordinatedBosses:enabled,paratroopers:true,random:()=>.5});
+    g.start();g.spawnBoss('big',3);g.spawnBoss('mini',4);
+    g.nextPara=210;g.time=206.95;g.stepPara();
+    assert.equal(g.paraReserve,0);
+    g.time=207;g.stepPara();
+    assert.equal(g.paraReserve,enabled?2:0);
+    assert.equal(g.airborne.length,0);
+    g.rescueEnemy(g.enemies[0]);g.time=207.05;g.stepPara();
+    assert.equal(g.paraReserve,0);
+  }
+});
