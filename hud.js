@@ -133,7 +133,7 @@ export function createHud({doc,heroNames}){
   }
   const n=challengeNotice;
   if(!n.pending||noticePriority===4)return;
-  if(!complete&&!challenge.remaining.some(id=>id===first?.id||id===second?.id))return;
+  if(!complete&&!challenge.ids.every(id=>id===first?.id||id===second?.id))return;
   const text=complete?'雙首領挑戰完成！':challenge.added?'雙首領挑戰 · 來襲！':'雙首領挑戰';
   showNotice(text,complete?'good challenge':'big challenge',2.8,3,!n.shown);
   n.replayed=n.shown;

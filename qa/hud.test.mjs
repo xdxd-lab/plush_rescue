@@ -167,3 +167,18 @@ test('challenge notices yield to waves, replay once visually and follow only the
  h.tick(4);h.sync(g);assert.equal(h.noticeTimer,0);
  assert.equal(spoken().length,2);
 });
+
+test('a wave-delayed challenge start requires both original bosses even after replacement',async()=>{
+ const {Game}=await import('../core.js');
+ const p=page(),h=createHud({doc:p.doc,heroNames:{}});
+ const g=new Game({coordinatedBosses:true,bossChallenge:true});
+ g.start();g.time=540;g.nextBossMinute=9;g.scheduleBosses();
+ const [a,b]=g.enemies;
+ g.rush={};h.sync(g);
+ g.rescueEnemy(a);g.rush=null;
+ assert.equal(g.spawnBoss('big',10),true);h.sync(g);
+ assert.doesNotMatch(h.els.notice.textContent,/雙首領挑戰/);
+ assert.doesNotMatch(h.els.noticeLive.textContent,/雙首領挑戰/);
+ g.rescueEnemy(b);h.sync(g);
+ assert.match(h.els.notice.textContent,/挑戰完成/);
+});

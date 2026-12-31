@@ -275,3 +275,59 @@ test('only the first post-challenge drop keeps two natural vacancies after a res
   g.stepPara();
   assert.equal(g.paraReserve, 0);
 });
+
+test('a big-only fallback keeps the first safe position until expiry', () => {
+  const g = game();
+  g.player.z = -2;
+  g.blocksWaveExit = e => e.boss === 'mini' || Math.abs(e.x) < .1;
+  g.nextBossMinute = 9;
+  g.time = 540;
+  g.scheduleBosses();
+  assert.equal(g.enemies.length, 0);
+  g.time = 543;
+  g.scheduleBosses();
+  assert.equal(g.challenge, null);
+  assert.equal(g.enemies.length, 1);
+  const [boss] = g.enemies;
+  assert.equal(boss.boss, 'big');
+  assert.ok(Math.abs(boss.x - 12*Math.sin(Math.PI/12)) < 1e-6);
+  assert.ok(Math.abs(boss.z + 2 - 12*Math.cos(Math.PI/12)) < 1e-6);
+});
+
+test('a solo partner follows the existing bearing and skips overlapping positions', () => {
+  for (const distance of [6, 12]) {
+    const g = game();
+    Object.assign(g.player, { x: -2, z: 3 });
+    const anchor = g.bossCandidate('mini', 8, Math.PI/2, distance);
+    g.admitBoss(anchor);
+    g.nextBossMinute = 9;
+    g.time = 540;
+    g.scheduleBosses();
+    const [, partner] = challengeBosses(g);
+    const dx = partner.x-g.player.x, dz = partner.z-g.player.z;
+    assert.ok(Math.hypot(partner.x-anchor.x, partner.z-anchor.z) >= partner.radius+anchor.radius+.5);
+    assert.ok(Math.hypot(dx,dz) >= partner.radius+.42+4.6*.6);
+    const deviation = Math.abs(Math.atan2(dz, dx));
+    assert.ok(Math.abs(deviation - (distance === 6 ? 0 : Math.PI/12)) < 1e-6);
+  }
+});
+
+test('a solo boss stays alone when no partner fits by the deadline', () => {
+  const g = game();
+  g.spawnBoss('big', 8);
+  const original = g.enemies[0];
+  g.blocksWaveExit = () => true;
+  g.nextBossMinute = 9;
+  for (const time of [540, 542.75, 543]) {
+    g.time = time;
+    g.scheduleBosses();
+    assert.equal(g.challengeDeadline, time < 543 ? 543 : 0);
+    assert.equal(g.challenge, null);
+    assert.deepEqual(g.enemies, [original]);
+  }
+  g.blocksWaveExit = () => false;
+  g.time = 544;
+  g.scheduleBosses();
+  assert.equal(g.enemies.length, 1);
+  assert.equal(g.events.some(e => e.kind === 'challengeStart'), false);
+});

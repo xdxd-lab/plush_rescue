@@ -1408,7 +1408,7 @@ export class Game {
         }
         const big = this.bossCandidate('big', 9, a, distance);
         const fits = valid(big);
-        if (fits) fallback = big;
+        if (fits) fallback ??= big;
         for (const offset of [-1,1]) {
           const mini = this.bossCandidate('mini', 9, a+offset*Math.PI/6, distance);
           if (!valid(mini)) continue;

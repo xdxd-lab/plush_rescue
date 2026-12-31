@@ -128,7 +128,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(max-width:420px){
  /* Keep room for the enlarged countdown and avoid orphaned characters. */
  .timer-main small{display:none}
- #bossPanel.paired .boss-row{gap:4px}
+ #bossPanel.paired .boss-row{gap:4px;grid-template-columns:max-content minmax(16px,1fr) max-content}
+ #bossPanel.paired b{white-space:nowrap}
+ #bossPanel.paired span{word-spacing:-.2em}
 }
 /* Paired crown labels follow the same letter and accent as the two rows. */
 .boss-marker{position:absolute;z-index:1;pointer-events:none;left:-13px;top:-13px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid currentColor;background:#312238;color:#ffdc94;font:bold 15px/1 system-ui;box-shadow:0 2px 4px #1c1229aa}
