@@ -124,7 +124,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #bossPanel.paired span{white-space:nowrap}
 @media(max-height:700px){#bossPanel.paired small{display:none}}
 /* The wave gives the immediate instruction. Keep the playfield clear at large text sizes. */
-#game:has(#notice.rush) #bossPanel small{display:none}
+#game:has(#notice.rush,#notice.challenge) #bossPanel small{display:none}
+@media(max-width:420px){
+ /* Keep room for the enlarged countdown and avoid orphaned characters. */
+ .timer-main small{display:none}
+ #bossPanel.paired .boss-row{gap:4px}
+}
 /* Paired crown labels follow the same letter and accent as the two rows. */
 .boss-marker{position:absolute;z-index:1;pointer-events:none;left:-13px;top:-13px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid currentColor;background:#312238;color:#ffdc94;font:bold 15px/1 system-ui;box-shadow:0 2px 4px #1c1229aa}
 #bossMark2{border-radius:7px}
@@ -476,7 +481,6 @@ h2{font-size:27px}
  #mapBadge{display:none}
  .weapon-copy b{font-size:12px}
  .weapon-card{padding-right:7px}
- .timer-main small{display:none}
 }
 
 /* ---------- Short screens (landscape phones, small windows) ---------- */
