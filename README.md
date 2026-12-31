@@ -2,7 +2,7 @@
 
 **立即遊玩：**[GitHub Pages](https://xdxd-lab.github.io/plush_rescue/)
 
-# 布偶救援隊 · Plush Rescue V12.19.0
+# 布偶救援隊 · Plush Rescue V12.19.1
 
 這是一款可直接在瀏覽器遊玩的單人生存救援遊戲，不需要下載或安裝。GitHub Pages 版本是免建置的靜態網站；`index.html`、遊戲模組與素材都放在本儲存庫根目錄。執行遊戲不需要 CDN、`npm install` 或後端服務。
 
@@ -95,9 +95,11 @@ node qa/ui-smoke.mjs
 
 ## 版本紀錄
 
-**本版 12.19.0（`v12.19.0-para-with-boss-r1`）：**首領在場時傘兵也會空降；空降到衝刺結束期間，首領不放新的地面攻擊。移除根目錄 LICENSE 及相關聲明。見 [12.19.0 變更紀錄](CHANGELOG.md#v12190傘兵與首領同場)；正式交付以對應的 GitHub Release 與部署紀錄為準，實體手機與 Firefox 未驗證。
+**本版 12.19.1（`v12.19.1-boss-cutaway-r1`）：**首領站到主角前面時，靠近主角的部位會局部淡出，不再把主角整個遮住；玩法不變。見 [12.19.1 變更紀錄](CHANGELOG.md#v12191首領不再遮住主角)；正式交付以對應的 GitHub Release 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
-**上一版 12.18.0（`v12.18.0-rush-with-boss-r1`）：**衝鋒群現在會與首領同時出現，不再等首領離場；衝鋒期間首領不放新的地面攻擊，並保留可以走出去的方向。見 [12.18.0 變更紀錄](CHANGELOG.md#v12180衝鋒群與首領同場)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.18.0) 與部署紀錄為準，實體手機與 Firefox 未驗證。
+**上一版 12.19.0（`v12.19.0-para-with-boss-r1`）：**首領在場時傘兵也會空降；空降到衝刺結束期間，首領不放新的地面攻擊。移除根目錄 LICENSE 及相關聲明。見 [12.19.0 變更紀錄](CHANGELOG.md#v12190傘兵與首領同場)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.19.0) 與部署紀錄為準，實體手機與 Firefox 未驗證。
+
+**更早的 12.18.0（`v12.18.0-rush-with-boss-r1`）：**衝鋒群現在會與首領同時出現，不再等首領離場；衝鋒期間首領不放新的地面攻擊，並保留可以走出去的方向。見 [12.18.0 變更紀錄](CHANGELOG.md#v12180衝鋒群與首領同場)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.18.0) 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
 **更早的 12.17.2（`v12.17.2-names-corners-r1`）：**遠處的寶物也會顯示名牌；躲在角落時，敵人不再直接出現在身上；衝鋒群遇到首領改為延後，不再整波取消；音樂調大。見 [12.17.2 變更紀錄](CHANGELOG.md#v12172寶物名牌角落與波次修正)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.17.2) 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
