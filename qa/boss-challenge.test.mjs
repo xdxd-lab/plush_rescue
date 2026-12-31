@@ -226,3 +226,28 @@ test('challenge placement rejects locations that block a locked rush or paratroo
     assert.ok(challengeBosses(g).every(e => !g.blocksWaveExit(e)), `${route} exit remains clear of every admitted challenge boss`);
   }
 });
+
+test('corner arrivals respect the boundary, props, reaction time and existing bearing', () => {
+  for (const x of [-17, 17]) for (const z of [-17, 17]) {
+    for (const occupied of [false, true]) {
+      const g = game();
+      Object.assign(g.player, { x, z });
+      g.obstacles = [{ x: x / 2, z: z / 2, r: 2 }];
+      if (occupied) {
+        g.spawnBoss('mini', 8);
+        Object.assign(g.enemies[0], { x: x * .4, z });
+      }
+      g.nextBossMinute = 9;
+      g.time = 540;
+      g.scheduleBosses();
+      const [a, b] = challengeBosses(g);
+      assert.ok((a.x-x)*(b.x-x) + (a.z-z)*(b.z-z) > 0);
+      assert.ok(Math.hypot(a.x-b.x, a.z-b.z) >= a.radius+b.radius+.5);
+      for (const e of [a,b]) {
+        assert.ok(Math.max(Math.abs(e.x), Math.abs(e.z)) <= g.bounds-e.radius);
+        assert.ok(Math.hypot(e.x-x, e.z-z) >= e.radius+.42+4.6*.6);
+        assert.ok(Math.hypot(e.x-x/2, e.z-z/2) >= e.radius+2);
+      }
+    }
+  }
+});

@@ -139,3 +139,31 @@ test('wave warnings leave the hero visible between two displaced markers',async(
  h.placeMarkers((x,y)=>({x:195,y:y===1?230:10}),390,844);
  assert.deepEqual(view.writes.filter(w=>w[2]==='transform').map(w=>w[3]),['translate(153px,229px)','translate(237px,229px)']);
 });
+
+test('challenge notices yield to waves, replay once visually and follow only the enrolled IDs',async()=>{
+ const {Game}=await import('../core.js');
+ const p=page(),h=createHud({doc:p.doc,heroNames:{}});
+ const g=new Game({coordinatedBosses:true,bossChallenge:true});
+ g.start();g.time=529.99;g.nextBossMinute=9;g.pendingBoss={kind:'big',minute:6};
+ h.sync(g);assert.equal(h.els.bossClockText.textContent,'大首領待命中');
+ g.time=530;h.sync(g);assert.equal(h.els.bossClockText.textContent,'雙首領挑戰 10秒');
+ assert.equal(h.els.noticeLive.textContent,'');
+ g.time=540;g.scheduleBosses();
+ const [a,b]=g.enemies;
+ h.bossArrival(a);h.bossArrival(b);
+ g.rush={};h.sync(g);assert.match(h.els.notice.textContent,/衝鋒/);
+ g.rush=null;h.sync(g);assert.match(h.els.notice.textContent,/來襲/);
+ for(let i=0;i<2;i++){
+  g.airborne=[{}];h.sync(g);assert.match(h.els.notice.textContent,/傘兵/);
+  g.airborne=[];h.sync(g);assert.equal(h.els.notice.textContent.includes('來襲'),i===0);
+ }
+ const spoken=()=>p.writes.filter(([id,key,text])=>id==='#noticeLive'&&key==='text'&&text.includes('雙首領'));
+ assert.equal(spoken().length,1);
+ g.rescueEnemy(a);g.spawnBoss('mini',10);h.sync(g);
+ assert.doesNotMatch(h.els.bossName.textContent,/挑戰/);
+ assert.match(h.els.bossName2.textContent,/挑戰/);
+ g.rush={};g.rescueEnemy(b);h.sync(g);assert.match(h.els.notice.textContent,/衝鋒/);
+ g.rush=null;h.sync(g);assert.match(h.els.notice.textContent,/挑戰完成/);
+ h.tick(4);h.sync(g);assert.equal(h.noticeTimer,0);
+ assert.equal(spoken().length,2);
+});
