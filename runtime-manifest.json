@@ -1,8 +1,8 @@
 {
-  "version": "12.19.0",
-  "revision": "v12.19.0-para-with-boss-r1",
-  "source_commit": "d3b5c7416cb3b9fbc4a84314ba0750b4731753c0",
-  "layout": "Static V12.19.0: paratroopers drop alongside bosses",
+  "version": "12.19.1",
+  "revision": "v12.19.1-boss-cutaway-r1",
+  "source_commit": "f166c0bf52933bc226b16f18899fa218134492ab",
+  "layout": "Static V12.19.1: bosses no longer hide the hero",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 308,
-      "sha256": "533fdd5cbbe0b815a8a2c1f0a72a801254c7001291bde1bdcc3a9f06b86c92ba"
+      "bytes": 306,
+      "sha256": "e40bb155735726c50b26aee7eaebdd761c85d66a5f6f637b3e62c3bf7fe66184"
     },
     {
       "path": "camera.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 18559,
-      "sha256": "3c7b6463afc0eda63f6a17e81ab4a103b87a000353694030c10c69662ec16467"
+      "bytes": 18557,
+      "sha256": "134df1bd7fe0363071e648dc850f06f8a58dd0fb8c075055ffde32fa0e6c790d"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 23910,
-      "sha256": "9c0eb955dc02e262e29334e533384c028238459935184274b3df42fd22d00283"
+      "bytes": 23908,
+      "sha256": "3536acab3bb3bd434c08ea0ecaf03c81fe4cd114ba8f7fc2662ee98e41bfeb9e"
     },
     {
       "path": "maps.js",
