@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 59008,
-      "sha256": "752bc332c5f91fe35d1466d8d387db2e378b481f4ac8ca36c8c6c538c9dd621d"
+      "bytes": 61181,
+      "sha256": "1a3286d9b7f942422e45c3436e14f51f1941df02201039220101478250134fae"
     },
     {
       "path": "crowd.js",
@@ -131,8 +131,8 @@
     },
     {
       "path": "hud.js",
-      "bytes": 11601,
-      "sha256": "ee69b6a25f7225dd05e0045595f28bb80b81ab2bf0ee2dd1d8907bea6d72ee2d"
+      "bytes": 11746,
+      "sha256": "5679f3267d03030741d95b057dcf056f47edee65325404b5dbb3e40f94e51182"
     },
     {
       "path": "index.html",
