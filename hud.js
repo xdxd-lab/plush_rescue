@@ -41,6 +41,8 @@ export function createHud({doc,heroNames}){
  const arrivals=new Set();
  let announcing=null;
  const rows=['','2'].map(key=>({mark:hud['bossMark'+key],name:hud['bossName'+key],hp:hud['bossHp'+key],fill:hud['bossFill'+key],track:hud['bossTrack'+key]}));
+ // Markers stay hidden until the first projection of both world positions.
+ for(const row of rows)hudProp(row.mark,'hidden',true);
  const topbar=$('#topbar');
  if(typeof ResizeObserver!=='undefined'){
   new ResizeObserver(()=>{

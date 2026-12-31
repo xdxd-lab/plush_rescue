@@ -220,10 +220,6 @@ function effects(dt){
   // Sound selection never removes or reorders visual events.
   if(event.kind==='rescue'){fx.burst(event.x,event.z);hudView.bump();}
   else if(event.kind==='hurt')hudView.hurt();
-  else if(event.kind==='boss'){
-   // Only new, surviving arrivals. The scheduler spawns at most one per step.
-   for(const e of game.enemies)if(e.boss===event.boss&&!runTrack.nextAlive.has(e.id))hudView.bossArrival(e);
-  }
   else if(event.kind==='allyShot')allyVisuals.shot(event);
   else if(event.kind==='hit')shotVisuals.hit(event,{reduceMotion:reduceMotion(),quality:prefs.quality});
   else if(event.kind==='allyLeave')fx.burst(event.x,event.z);

@@ -131,8 +131,8 @@
     },
     {
       "path": "hud.js",
-      "bytes": 14101,
-      "sha256": "eea9ff3acd48b1926efa780d1340d6956e5e151131fa0e2b4af6be270ec335c3"
+      "bytes": 14233,
+      "sha256": "bc27972fee9a80951a0ca4f9e51244f96230344b821659a3a451e74d17380d70"
     },
     {
       "path": "index.html",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24389,
-      "sha256": "9d7eb666180b8e8f0b7d4a73848f0bd4e51cf35f4335a59e8b09b13695e1123b"
+      "bytes": 24165,
+      "sha256": "77f80c3095ec4c43db365f72ab09bfebb9f6f7fa097a1880a16dc1bf47cb3350"
     },
     {
       "path": "maps.js",
