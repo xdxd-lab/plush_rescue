@@ -2,7 +2,7 @@
 
 **立即遊玩：**[GitHub Pages](https://xdxd-lab.github.io/plush_rescue/)
 
-# 布偶救援隊 · Plush Rescue V12.12.0
+# 布偶救援隊 · Plush Rescue V12.19.0
 
 這是一款可直接在瀏覽器遊玩的單人生存救援遊戲，不需要下載或安裝。GitHub Pages 版本是免建置的靜態網站；`index.html`、遊戲模組與素材都放在本儲存庫根目錄。執行遊戲不需要 CDN、`npm install` 或後端服務。
 
@@ -85,9 +85,9 @@ node qa/ui-smoke.mjs
 
 ## 傘兵
 
-第 36 秒會有 2 隻布偶空降，從第 90 秒起每 2 分鐘一波。遇到首領或衝鋒群會延後。看到地上的降落傘圖案時，星光脈衝槍、三連星光弩和暖焰噴射器可以自動攔截空中的布偶，附近有威脅時會優先保護你。
+第 36 秒會有 2 隻布偶空降，從第 90 秒起每 2 分鐘一波。首領在場時也會空降；遇到衝鋒群，或暫時沒有空位、落點時會延後。看到地上的降落傘圖案時，星光脈衝槍、三連星光弩和暖焰噴射器可以自動攔截空中的布偶，附近有威脅時會優先保護你。
 
-沒攔截到的布偶會在落地時鎖定方向。趁接下來的 1.5 秒往側邊走，離開兩條橘色路徑。每隻傘兵只衝一次，休息後就會像一般布偶一樣追過來。
+沒攔截到的布偶會在落地時鎖定方向。趁接下來的 1.5 秒往側邊走，離開兩條橘色路徑。每隻傘兵只衝一次，休息後就會像一般布偶一樣追過來。首領在場時，從傘兵離機到衝刺結束，首領不會放新的地面攻擊，但已出現的攻擊圈和碰到首領仍會受傷；落地時若找不到安全退路，傘兵這次不衝刺。
 
 ## 衝鋒群危機
 
@@ -95,9 +95,11 @@ node qa/ui-smoke.mjs
 
 ## 版本紀錄
 
-**本版 12.18.0（`v12.18.0-rush-with-boss-r1`）：**衝鋒群現在會與首領同時出現，不再等首領離場；衝鋒期間首領不放新的地面攻擊，並保留可以走出去的方向。見 [12.18.0 變更紀錄](CHANGELOG.md#v12180衝鋒群與首領同場)；正式交付以對應的 GitHub Release 與部署紀錄為準，實體手機與 Firefox 未驗證。
+**本版 12.19.0（`v12.19.0-para-with-boss-r1`）：**首領在場時傘兵也會空降；空降到衝刺結束期間，首領不放新的地面攻擊。移除根目錄 LICENSE 及相關聲明。見 [12.19.0 變更紀錄](CHANGELOG.md#v12190傘兵與首領同場)；正式交付以對應的 GitHub Release 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
-**上一版 12.17.2（`v12.17.2-names-corners-r1`）：**遠處的寶物也會顯示名牌；躲在角落時，敵人不再直接出現在身上；衝鋒群遇到首領改為延後，不再整波取消；音樂調大。見 [12.17.2 變更紀錄](CHANGELOG.md#v12172寶物名牌角落與波次修正)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.17.2) 與部署紀錄為準，實體手機與 Firefox 未驗證。
+**上一版 12.18.0（`v12.18.0-rush-with-boss-r1`）：**衝鋒群現在會與首領同時出現，不再等首領離場；衝鋒期間首領不放新的地面攻擊，並保留可以走出去的方向。見 [12.18.0 變更紀錄](CHANGELOG.md#v12180衝鋒群與首領同場)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.18.0) 與部署紀錄為準，實體手機與 Firefox 未驗證。
+
+**更早的 12.17.2（`v12.17.2-names-corners-r1`）：**遠處的寶物也會顯示名牌；躲在角落時，敵人不再直接出現在身上；衝鋒群遇到首領改為延後，不再整波取消；音樂調大。見 [12.17.2 變更紀錄](CHANGELOG.md#v12172寶物名牌角落與波次修正)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.17.2) 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
 **更早的 12.17.1（`v12.17.1-crowd-r1`）：**敵人很多時，每幀計算時間減少約 14%（桌機 4 倍 CPU 降速量測）；玩法、外觀與動作不變。見 [12.17.1 變更紀錄](CHANGELOG.md#v12171布偶群每幀計算)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.17.1) 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
@@ -133,6 +135,6 @@ node qa/ui-smoke.mjs
 
 ## 素材與後續修改
 
-`runtime-manifest.json` 記錄目前每個遊戲執行檔的大小與 SHA-256 雜湊。本儲存庫及遊戲保留所有權利（見根目錄 [`LICENSE`](LICENSE)），未授權他人使用、複製、修改或散布。第三方元件各依原授權，不在此限：Three.js 依 [`vendor/THREE-LICENSE.txt`](vendor/THREE-LICENSE.txt)（MIT）；Kenney 粒子素材依 CC0，見 [素材來源](docs/materials-selection.md)；3DGarden 模型依 3DGarden Licence，見 [場景擺設](docs/garden-props.md)。角色設計、角色頭像與品牌圖片的權利狀態待釐清（[#13](https://github.com/xdxd-lab/plush_rescue/issues/13)），不代表已取得授權。
+`runtime-manifest.json` 記錄目前每個遊戲執行檔的大小與 SHA-256 雜湊。第三方元件各依原授權：Three.js 依 [`vendor/THREE-LICENSE.txt`](vendor/THREE-LICENSE.txt)（MIT）；Kenney 粒子素材依 CC0，見 [授權文字](docs/licenses/)與[素材來源](docs/materials-selection.md)；3DGarden 模型依 3DGarden Licence，見 [場景擺設](docs/garden-props.md)。
 
 修改遊戲時請直接編輯本儲存庫，確認變更後依「版本識別與標注慣例」的發布步驟重新產生 manifest 並驗證。早期歷史與測試可用性請按完整遠端及指定提交核對，不以本機 shallow clone 的缺失判定遠端不存在（見「維護方式與開發來源」）。

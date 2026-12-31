@@ -133,12 +133,10 @@ test('wall and corner drops avoid the first obstructed spot and stay on the map'
   }
 });
 
-test('boss, pending boss, rush warning and rush defer without consuming the vacancy budget', () => {
-  for (const blocker of [{pendingBoss: {kind: 'mini'}}, {rush: {}}, {rush: {active: true}}, {rushReserve: 5}, {boss: true}]) {
+test('rush warning, active rush and reserved lanes defer without consuming the vacancy budget', () => {
+  for (const blocker of [{rush: {}}, {rush: {active: true}}, {rushReserve: 5}]) {
     const g = game();
-    if (blocker.boss) g.spawnBoss('mini', 1);
-    else Object.assign(g, blocker);
-    // Isolate the scheduler so pending bosses and warnings stay pending.
+    Object.assign(g, blocker);
     for (const time of [36, 47, 49]) {
       g.time = time;
       g.stepPara();
@@ -166,17 +164,127 @@ test('boss, pending boss, rush warning and rush defer without consuming the vaca
   }
 });
 
-test('delayed wave needs a full landing window before a boss or rush warning', () => {
-  for (const time of [54, 262]) {
-    const g = game({dasherRush: true});
-    g.nextBossMinute = time === 54 ? 1 : 5;
-    g.nextPara = time === 54 ? 36 : 210;
+test('a delayed drop leaves six seconds clear before a rush warning', () => {
+  const g = game({dasherRush:true});
+  Object.assign(g,{time:262,nextBossMinute:5,nextPara:210});
+  g.stepPara();
+  assert.equal(g.airborne.length,0);
+  assert.equal(g.paraReserve,0);
+  assert.equal(g.nextPara,210);
+  ticks(g,120);
+  assert.ok(Math.abs(g.rush.at-270)<1e-8);
+});
+
+test('a pending or imminent boss does not cancel a drop or its locked lanes', () => {
+  for (const time of [56,58]) {
+    const g = game({dasherRush:true});
     g.time = time;
+    g.pendingBoss = {kind:'mini',minute:1};
     g.stepPara();
-    assert.equal(g.airborne.length, 0);
-    assert.equal(g.paraReserve, 0);
-    assert.ok(g.nextPara < time);
+    assert.equal(g.airborne.length,2);
+    g.pendingBoss = null;
+    ticks(g,60);
+    const exit = g.paraExit;
+    assert.ok(exit);
+    ticks(g,20);
+    assert.equal(g.paraExit,exit);
+    assert.equal(g.enemies.filter(e=>e.boss).length,1);
+    assert.equal(g.enemies.filter(e=>e.para).length,2);
+    ticks(g,10);
+    assert.equal(g.dashes,2);
   }
+});
+
+test('two bosses use separate seats and do not occupy marked landing sites', () => {
+  const g = game();
+  const p = g.player;
+  for (const kind of ['mini','big']) g.spawnBoss(kind,1);
+  const [mini,big] = g.enemies;
+  Object.assign(mini,{x:p.x+2.1,z:p.z-4.2*Math.sin(Math.PI/3)});
+  g.addHazard(big,p.x-2.1,p.z+4.2*Math.sin(Math.PI/3));
+  for (let i=0;i<88;i++) ground(g,10,10);
+  ticks(g,1);
+  assert.equal(g.airborne.length,2);
+  g.spawnEnemy();
+  assert.equal(g.enemies.length,90);
+  for (const a of g.airborne) {
+    assert.ok(Math.hypot(a.x-p.x,a.z-p.z)>4);
+    assert.ok(Math.hypot(a.x-mini.x,a.z-mini.z)>mini.radius+.38);
+    assert.ok(g.hazards.every(h=>Math.hypot(a.x-h.x,a.z-h.z)>h.radius+.38));
+  }
+  ticks(g,60);
+  assert.equal(g.enemies.length,92);
+  assert.equal(g.enemies.filter(e=>e.para).length,2);
+});
+
+test('both bosses wait for the locked escape and resume in separate groups', () => {
+  const g = game({dasherRush:true});
+  for (const kind of ['mini','big']) {
+    g.spawnBoss(kind,1);
+    Object.assign(g.enemies.at(-1),{x:g.player.x+8,z:g.player.z,skillTimer:1.6});
+  }
+  ticks(g,61);
+  const exit = g.paraExit;
+  assert.ok(exit && g.clearSegment(g.player,exit,.4));
+  ticks(g,12);
+  for (let i=0;i<27;i++) {
+    const x=exit.x-g.player.x,z=exit.z-g.player.z;
+    const step=Math.max(.23,Math.hypot(x,z));
+    g.step(.05,{x:x/step,z:z/step});
+    assert.equal(g.hazards.length,0);
+  }
+  assert.ok(Math.hypot(g.player.x-exit.x,g.player.z-exit.z)<1e-6);
+  assert.equal(g.player.hp,5);
+  assert.equal(g.dashes,2);
+  ticks(g,2);
+  assert.equal(g.hazards.length,1);
+  assert.equal(g.hazards[0].windup,1.2);
+  ticks(g,35);
+  assert.equal(g.hazards.length,3);
+  assert.ok(g.hazards.every(h=>h.windup===1.4));
+});
+
+test('no exit at touchdown never advertises or launches an unavoidable dash', () => {
+  const g = game();
+  ticks(g,60);
+  g.spawnBoss('mini',1);
+  Object.assign(g.enemies[0],{x:g.player.x,z:g.player.z+1.6});
+  ticks(g,1);
+  assert.equal(g.paraExit,null);
+  const landed=g.enemies.filter(e=>e.para);
+  assert.equal(landed.length,2);
+  assert.ok(landed.every(e=>e.dash.phase==='recover'));
+  g.invuln=10;
+  ticks(g,60);
+  assert.equal(g.dashes,0);
+  assert.ok(landed.every(e=>!e.para && !e.dash));
+});
+
+test('intercepting both chutes immediately frees a deferred boss skill', () => {
+  const g=game();
+  g.spawnBoss('mini',1);
+  const boss=g.enemies[0];
+  boss.skillTimer=.55;
+  ticks(g,35);
+  assert.equal(g.hazards.length,0);
+  assert.equal(g.interceptPara(),true);
+  assert.equal(g.interceptPara(),true);
+  ticks(g,1);
+  assert.equal(g.hazards[0].ownerId,boss.id);
+});
+
+test('blocked landing sites retry briefly and release both seats on expiry', () => {
+  const g = game();
+  g.spawnBoss('big',1);
+  g.obstacles.push({x:0,z:4,r:100});
+  g.time=36;
+  g.stepPara();
+  assert.equal(g.paraReserve,2);
+  assert.equal(g.paraRetry,36.25);
+  g.time=46;
+  g.stepPara();
+  assert.equal(g.paraReserve,0);
+  assert.equal(g.nextPara,90);
 });
 
 test('repeated conflicts reset the respite and fold overdue slots into a single pair', () => {
@@ -187,9 +295,9 @@ test('repeated conflicts reset the respite and fold overdue slots into a single 
   g.stepPara();
   g.rush = null;
   g.time = 210;
-  g.spawnBoss('mini', 3);
+  g.rushReserve = 5;
   g.stepPara();
-  g.enemies.length = 0;
+  g.rushReserve = 0;
   ticks(g, 59);
   assert.equal(g.airborne.length, 0);
   ticks(g, 1);

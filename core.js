@@ -247,6 +247,7 @@ export class Game {
       this.paraDeadline = 0;
       this.paraReserve = 0;
       this.paraUntil = 0;
+      this.paraExit = null;
       this.airborne = [];
       this.airShot = null;
     }
@@ -913,17 +914,41 @@ export class Game {
     }
     return null;
   }
+  // The player and bosses can move during descent. Lock a common exit only
+  // at touchdown, using the same clipped rectangles as the swept collision.
+  planParaExit(pair) {
+    const p = this.player, bosses = this.enemies.filter(e => e.boss);
+    const duration = PARA_WINDUP + ENEMY_ROLES.dasher.dash + .1;
+    const first = pair[0].angle;
+    // Even the longest route fits after a .6s reaction at base speed.
+    for (const distance of [2.3, 3.6, 1.4]) {
+      for (let i = 0; i < 32; i++) {
+        const a = first + Math.PI / 2 + (i % 2) * Math.PI + Math.floor(i / 2) * Math.PI / 16;
+        const exit = {x:p.x + Math.sin(a)*distance, z:p.z + Math.cos(a)*distance};
+        if (!this.clearSegment(p, exit, .4) ||
+            bosses.some(e => this.meetsBoss(p, exit, e, duration))) continue;
+        if (pair.every(({dash:s}) => {
+          const x = exit.x - s.x, z = exit.z - s.z, along = x*s.dx + z*s.dz;
+          return Math.abs(x*s.dz - z*s.dx) > RUSH.width/2 + .2 ||
+            along < -RUSH.reach - .2 || along > s.length + RUSH.reach + .2;
+        })) return exit;
+      }
+    }
+    return null;
+  }
   // Airborne plush stay outside every ground collision/targeting loop.
   // Reserve two crowd slots until rescue or transfer to the ground.
   deployPara() {
-    if (this.airborne.length || this.enemies.length + 2 > LIMITS.enemies) return;
-    const p = this.player, spots = [];
+    if (this.airborne.length || this.enemies.filter(e => !e.boss).length + 2 > LIMITS.enemies) return;
+    const p = this.player, spots = [], bosses = this.enemies.filter(e => e.boss);
     // Start on opposite sides across the view, then sweep for free ground.
     for (let i = 0; i < 24 && spots.length < 2; i++) {
       const a = -Math.PI / 3 + (i % 2) * Math.PI + Math.floor(i / 2) * Math.PI / 12;
       const x = p.x + 4.2 * Math.cos(a), z = p.z + 4.2 * Math.sin(a);
       if (Math.max(Math.abs(x), Math.abs(z)) > this.bounds - .6 ||
           this.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .6) ||
+          bosses.some(e => Math.hypot(e.x - x, e.z - z) < e.radius + .38 + 3*e.speed) ||
+          this.hazards.some(h => h.kind !== 'spit' && Math.hypot(h.x - x, h.z - z) <= h.radius + .38) ||
           spots.some(s => Math.hypot(s.x - x, s.z - z) < 3)) continue;
       spots.push({ x, z });
     }
@@ -981,6 +1006,7 @@ export class Game {
   }
   retirePara() {
     this.paraUntil = 0;
+    this.paraExit = null;
     this.paraReserve = 0;
     this.airborne.length = 0;
     this.airShot = null;
@@ -999,12 +1025,13 @@ export class Game {
     const now = this.time + 1e-9;
     if (this.airShot && now >= this.airShot.until) this.airShot = null;
     if (now >= this.paraUntil) this.paraUntil = 0;
+    if (this.paraExit && !this.enemies.some(e => e.para && e.dash.phase !== 'recover'))
+      this.paraExit = null;
     if (!this.paraUntil && now < this.nextPara - 3) return;
 
     // Keep one pending wave through any number of conflicts. The ten-second
     // vacancy/terrain budget only runs in a clear deployment window.
-    if (this.pendingBoss || this.rush || this.rushReserve ||
-        this.enemies.some(e => e.boss || e.rush)) {
+    if (this.rush || this.rushReserve || this.enemies.some(e => e.rush)) {
       if (this.paraUntil) this.retirePara();
       this.paraReserve = this.paraDeadline = 0;
       this.paraRetry = Math.max(this.paraRetry, this.time + 3);
@@ -1013,8 +1040,8 @@ export class Game {
     if (!this.paraUntil) {
       if (now < this.nextPara) return;
       // Allow the descent, windup, dash and recovery to finish before
-      // the next boss or the start of a rush warning (even if planning fails).
-      if (now + 6 >= this.nextBossMinute * 60 || now + 6 >= this.rushWarningAt()) {
+      // the start of a rush warning (even if planning fails).
+      if (now + 6 >= this.rushWarningAt()) {
         this.paraReserve = this.paraDeadline = 0;
         return;
       }
@@ -1036,6 +1063,11 @@ export class Game {
       // Never compress waves below the original 36 -> 90 second spacing.
       this.paraRetry = this.time + 54;
     }
+    if (!this.airborne.length) return;
+    if (now >= this.airborne[0].landAt) {
+      for (const e of this.airborne) e.dash = this.planParaDash(e);
+      this.paraExit = this.planParaExit(this.airborne);
+    }
     for (let i = this.airborne.length - 1; i >= 0; i--) {
       const e = this.airborne[i];
       e.y = (e.landAt - this.time) * 1.5;
@@ -1047,7 +1079,9 @@ export class Game {
       e.role = 'dasher';
       e.hp = enemyHealth(this.time);
       e.speed = .78 + Math.min(1.15, this.time / 380);
-      e.dash = this.planParaDash(e);
+      // If a boss has already cornered the player, still land on schedule
+      // but stay harmless through the usual dash and recovery interval.
+      if (!this.paraExit) e.dash.phase = 'recover';
       this.enemies.push(e);
     }
   }
@@ -1311,7 +1345,9 @@ export class Game {
       };
     this.placeEnemy(e, a, 12);
     const wave = this.rush;
-    if (wave && this.meetsBoss(this.player, wave.exit, e, wave.at + wave.length / RUSH.speed + .1 - this.time)) {
+    if ((wave && this.meetsBoss(this.player, wave.exit, e, wave.at + wave.length / RUSH.speed + .1 - this.time)) ||
+        (this.paraExit && this.meetsBoss(this.player, this.paraExit, e, PARA_WINDUP + ENEMY_ROLES.dasher.dash + .1)) ||
+        this.airborne?.some(s => Math.hypot(e.x-s.x, e.z-s.z) < radius + .38 + e.speed*(s.landAt-this.time))) {
       // A wall can clamp a new arrival onto the advertised escape route.
       const inward = Math.atan2(-this.player.x, -this.player.z);
       e.x = this.player.x + Math.sin(inward) * 12;
@@ -1349,9 +1385,10 @@ export class Game {
     return true;
   }
   stepBossSkills(dt) {
-    // Do not chain another circle while waiting for the current one to clear.
-    const hold = this.rush || (this.time + 1e-9 >= this.rushWarningAt() &&
-      this.hazards.some(h => h.kind !== 'spit'));
+    // A new circle during descent can hit before the player sees the lanes.
+    // Release as soon as all chutes are intercepted or the dash clears.
+    const hold = this.paraExit || this.airborne?.length || this.rush ||
+      (this.time + 1e-9 >= this.rushWarningAt() && this.hazards.some(h => h.kind !== 'spit'));
     let released = false;
     for (const e of this.enemies)
       if (e.boss) {

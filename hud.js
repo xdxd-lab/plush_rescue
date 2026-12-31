@@ -59,9 +59,9 @@ export function createHud({doc,heroNames}){
    const warning=game.enemies.some(e=>e.boss)?'衝鋒！避開首領，往側邊離開橘色區':'布偶要衝過來了！離開橘色區';
    showNotice(game.rush.active?'衝鋒中！避開橘色區':warning,'rush',Infinity,4);
   }else if(game.airborne?.length){
-   showNotice('傘兵來了！空中攔截，落地快閃','rush',Infinity,4);
+   showNotice(game.enemies.some(e=>e.boss)?'傘兵空降！避開首領和落點':'傘兵來了！空中攔截，落地快閃','rush',Infinity,4);
   }else if(game.paraUntil&&game.enemies.some(e=>e.para&&e.dash.phase!=='recover')){
-   showNotice('傘兵衝刺！往側邊離開橘色區','rush',Infinity,4);
+   showNotice(game.enemies.some(e=>e.boss)?'傘兵衝刺！避開首領，離開橘色區':'傘兵衝刺！往側邊離開橘色區','rush',Infinity,4);
   }else if(noticePriority===4){
    noticeTimer=noticePriority=0;hudProp(hud.notice,'className','');hudText(hud.notice,'');
   }

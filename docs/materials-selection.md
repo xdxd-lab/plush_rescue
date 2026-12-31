@@ -11,7 +11,9 @@ S1 選材基準核對日期：2026-11-11。以下選材與來源段落記錄當�
 
 ## 來源與授權
 
-官方素材頁與三份包內授權標示 CC0；保留來源及授權文字供後續核對。[Kenney 官方說明](https://kenney.nl/support)與[CC0 說明](https://creativecommons.org/publicdomain/zero/1.0/)可查使用條件。本紀錄不代替整個專案 LICENSE、角色名稱或其他 IP 決策（S2）。
+官方素材頁與三份包內授權標示 CC0；保留來源及授權文字供後續核對。[Kenney 官方說明](https://kenney.nl/support)與[CC0 說明](https://creativecommons.org/publicdomain/zero/1.0/)可查使用條件。本紀錄不涵蓋角色名稱或其他 IP。
+
+儲存庫內由這三包素材而來、依 CC0 的檔案：`tools/atlas/sources/`、`tools/atlas/reference/particles.png`，以及從該圖集取出的 `assets/hit-star.png`。
 
 | 素材包 | 包內版本 | 官方來源 | 保留的授權檔 |
 |---|---|---|---|

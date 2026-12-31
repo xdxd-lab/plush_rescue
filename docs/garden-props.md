@@ -39,7 +39,7 @@
 
 ## 3DGarden 素材
 
-路燈來自 [3DGarden](https://www.3dgarden.app/)，依 [3DGarden Licence](https://www.3dgarden.app/licence) 轉換供遊戲使用，未更改模型權利歸屬。公開遊戲只含轉換後的配色與網格，不必連上 3DGarden，也不含原始下載包。原始 Draco 檔只在離線整理時解碼，路燈資料從前一版打包結果原樣沿用，並以雜湊值核對。
+路燈來自 [3DGarden](https://www.3dgarden.app/)，依 [3DGarden Licence](https://www.3dgarden.app/licence) 轉換供遊戲使用（轉換後資料在 `garden-prop-data.js`），未更改模型權利歸屬。公開遊戲只含轉換後的配色與網格，不必連上 3DGarden，也不含原始下載包。原始 Draco 檔只在離線整理時解碼，路燈資料從前一版打包結果原樣沿用，並以雜湊值核對。
 
 ## 載入方式
 
