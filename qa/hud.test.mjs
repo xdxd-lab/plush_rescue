@@ -53,7 +53,7 @@ test('sync formats only on input changes, yet the DOM always matches a fresh HUD
   return {nodes,doc:{querySelector:s=>{if(!nodes.has(s))nodes.set(s,node());return nodes.get(s);},querySelectorAll:()=>[]}};
  }
  // A hidden boss panel or two-handed bar keeps its last text by design; compare it only while shown.
- const inside={'#bossPanel':['#bossName','#bossHp','#bossFill'],'#twoHandedBar':['#twoHandedName']};
+ const inside={'#bossPanel':['#bossName','#bossHp','#bossFill','#bossTrack'],'#bossSecond':['#bossName2','#bossHp2','#bossFill2','#bossTrack2'],'#twoHandedBar':['#twoHandedName']};
  const hiddenInside=page=>Object.entries(inside).flatMap(([box,ids])=>page.nodes.get(box).st.hidden?ids:[]);
  const snapshot=page=>{const skip=hiddenInside(page);return Object.fromEntries([...page.nodes].filter(([k])=>!skip.includes(k)).map(([k,el])=>[k,el.st]));};
  const live=statePage(),h=createHud({doc:live.doc,heroNames:{pudding:'布丁狗',polar:'北極熊'}});
@@ -67,4 +67,25 @@ test('sync formats only on input changes, yet the DOM always matches a fresh HUD
   if(frame%400===399){const fresh=statePage();createHud({doc:fresh.doc,heroNames:{pudding:'布丁狗',polar:'北極熊'}}).sync(g);assert.deepEqual(snapshot(live),snapshot(fresh),'frame '+frame);checks++;}
  }
  assert.equal(checks,60);
+});
+
+test('boss rows keep identity and replay only live arrivals after a wave',async()=>{
+ const {Game}=await import('../core.js');
+ const g=new Game(),h=createHud({doc:page().doc,heroNames:{}});
+ g.start();g.spawnBoss('mini',1);g.spawnBoss('big',3);
+ const [mini,big]=g.enemies.filter(e=>e.boss);
+ g.rush={};h.bossArrival(mini);h.bossArrival(big);h.sync(g);
+ assert.match(h.els.notice.textContent,/衝鋒/);
+ assert.match(h.els.bossName.textContent,/甲 星冠/);
+ assert.match(h.els.bossName2.textContent,/乙 補丁/);
+ assert.equal(h.els.bossHp2.textContent,'96 / 96');
+ g.rush=null;g.rescueEnemy(mini);g.spawnBoss('mini',2);g.airborne=[{}];h.sync(g);
+ assert.match(h.els.notice.textContent,/空降/);
+ g.airborne=[];h.sync(g);assert.match(h.els.notice.textContent,/大首領/);
+ h.tick(3);h.sync(g);assert.equal(h.noticeTimer,0);
+ g.rescueEnemy(big);h.sync(g);assert.equal(h.els.bossSecond.hidden,true);
+ assert.match(h.els.bossName.textContent,/^小首領/);
+ g.spawnBoss('mini',4);g.enemies.reverse();h.sync(g);
+ assert.equal(h.els.bossHp.textContent,'144 / 144');
+ h.bossArrival(g.enemies[0]);h.resetFeedback();h.sync(g);assert.equal(h.noticeTimer,0);
 });

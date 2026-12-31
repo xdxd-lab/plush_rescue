@@ -135,7 +135,10 @@ function trackRun(){
  const magic=game.magic;
  if(magic.evolved&&!runTrack.evolved.has(magic)){runTrack.evolved.add(magic);showNotice(WEAPONS[game.loadout.offhand].name+' 進化了！','magic',2.6,2);}
  const next=runTrack.nextAlive;next.clear();
- for(const e of game.enemies)if(e.boss)next.set(e.id,e.boss);
+ for(const e of game.enemies)if(e.boss){
+  next.set(e.id,e.boss);
+  if(!runTrack.aliveBosses.has(e.id)&&game.events.some(event=>event.kind==='boss'&&event.boss===e.boss))hudView.bossArrival(e);
+ }
  for(const [id,kind] of runTrack.aliveBosses)if(!next.has(id)){runTrack.bosses++;showNotice(game.bossAllies?(kind==='big'?'大首領':'首領')+`變成小夥伴，陪你戰鬥 ${ALLY.duration} 秒！`:(kind==='big'?'大首領被溫柔救回了！':'首領被溫柔救回了！'),'good',2.4,2);}
  runTrack.nextAlive=runTrack.aliveBosses;runTrack.aliveBosses=next;
 }
@@ -216,7 +219,10 @@ function effects(dt){
   // Sound selection never removes or reorders visual events.
   if(event.kind==='rescue'){fx.burst(event.x,event.z);hudView.bump();}
   else if(event.kind==='hurt')hudView.hurt();
-  else if(event.kind==='boss')showNotice(event.boss==='big'?'大首領「星冠守護者」來襲！':'小首領「補丁隊長」出現了！',event.boss==='big'?'big':'boss',2.8,3);
+  else if(event.kind==='boss'){
+   // Only new, surviving arrivals. The scheduler spawns at most one per step.
+   for(const e of game.enemies)if(e.boss===event.boss&&!runTrack.nextAlive.has(e.id))hudView.bossArrival(e);
+  }
   else if(event.kind==='allyShot')allyVisuals.shot(event);
   else if(event.kind==='hit')shotVisuals.hit(event,{reduceMotion:reduceMotion(),quality:prefs.quality});
   else if(event.kind==='allyLeave')fx.burst(event.x,event.z);

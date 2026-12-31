@@ -6,7 +6,7 @@ import {HUD_OCCLUDERS,nextBossCountdown,bossClockLabel,formatClock,weaponIcon} f
 // value changes (hudWrite keeps the last value per node and key), plus the short
 // notice banner and the hurt/rescue feedback timers. It reads the game and never
 // changes it. Split out of main.js without behaviour changes.
-export const HUD_IDS=Object.freeze(["heroPortrait", "heroWebp", "bossPanel", "bossName", "bossHp", "bossFill", "hearts", "healthFill", "timer", "saved", "level", "xpFill", "xpLabel", "mainWeapon", "offhandWeapon", "mainWeaponName", "offhandWeaponName", "mainWeaponIcon", "offhandWeaponIcon", "game", "twoHandedBar", "twoHandedName", "twoHandedSlotLabel", "stowTwoHanded", "mainSlotLabel", "offhandSlotLabel", "magicFill", "magicLabel", "magicMeter", "stats", "vignette", "notice", "bossClock", "bossClockText"]);
+export const HUD_IDS=Object.freeze(["heroPortrait", "heroWebp", "bossPanel", "bossName", "bossHp", "bossFill", "bossTrack", "bossSecond", "bossName2", "bossHp2", "bossFill2", "bossTrack2", "hearts", "healthFill", "timer", "saved", "level", "xpFill", "xpLabel", "mainWeapon", "offhandWeapon", "mainWeaponName", "offhandWeaponName", "mainWeaponIcon", "offhandWeaponIcon", "game", "twoHandedBar", "twoHandedName", "twoHandedSlotLabel", "stowTwoHanded", "mainSlotLabel", "offhandSlotLabel", "magicFill", "magicLabel", "magicMeter", "stats", "vignette", "notice", "bossClock", "bossClockText"]);
 
 // doc: the page; heroNames: display names by hero id.
 export function createHud({doc,heroNames}){
@@ -33,14 +33,39 @@ export function createHud({doc,heroNames}){
  // Raw inputs of the last sync, per HUD section. A section formats its strings
  // only when one of its inputs changed; every string is a pure function of the
  // inputs compared, so the DOM receives exactly the writes it did before.
- const last={hero:undefined,bossKind:undefined,bossHp:NaN,bossMax:NaN,bossWidth:NaN,hp:NaN,maxHp:NaN,
+ const last={hero:undefined,hp:NaN,maxHp:NaN,
   pending:undefined,bossMinute:NaN,second:NaN,status:undefined,clock:NaN,saved:NaN,level:NaN,exp:NaN,nextExp:NaN,
   main:undefined,mainLevel:NaN,offhand:undefined,offhandLevel:NaN,twoHanded:undefined,stored:undefined,storedLevel:NaN,
   charge:NaN,goal:NaN,evolved:undefined,magicTwo:undefined};
  let noticeTimer=0,noticePriority=0,hurtTimer=0,bumpTimer=0;
+ const arrivals=new Set();
+ let announcing=null;
+ const rows=['','2'].map(key=>({name:hud['bossName'+key],hp:hud['bossHp'+key],fill:hud['bossFill'+key],track:hud['bossTrack'+key]}));
+ const topbar=$('#topbar');
+ if(typeof ResizeObserver!=='undefined'){
+  new ResizeObserver(()=>{
+   hudStyle(hud.notice,'--below-hud',Math.ceil(topbar.getBoundingClientRect().bottom+6)+'px');
+  }).observe(topbar);
+ }
+ function syncBoss(row,boss,prefix){
+  const hp=Math.ceil(boss.hp),big=boss.boss==='big';
+  if(row.enemy!==boss||row.prefix!==prefix){
+   row.enemy=boss;row.prefix=prefix;
+   hudText(row.name,prefix?prefix+(big?' 星冠守護者':' 補丁隊長'):(big?'大首領 · 星冠守護者':'小首領 · 補丁隊長'));
+   hudAttr(row.track,'aria-valuemax',boss.maxHp);
+  }
+  if(row.health!==boss.hp||row.max!==boss.maxHp){
+   row.health=boss.hp;row.max=boss.maxHp;
+   hudText(row.hp,hp+' / '+boss.maxHp);
+   hudAttr(row.track,'aria-valuenow',hp);
+   hudStyle(row.fill,'width',Math.max(0,boss.hp/boss.maxHp*100)+'%');
+  }
+ }
  function showNotice(text,tone,seconds,priority){
   // A big-boss warning is not replaced by a smaller event while it is still showing.
   if(noticeTimer>0&&priority<noticePriority)return;
+  if(priority===4&&announcing&&noticeTimer>0)arrivals.add(announcing);
+  if(priority!==3)announcing=null;
   noticeTimer=seconds;noticePriority=priority;hudText(hud.notice,text);hudProp(hud.notice,'className','show '+tone);
  }
  function tick(dt){
@@ -48,7 +73,7 @@ export function createHud({doc,heroNames}){
   hurtTimer=Math.max(0,hurtTimer-dt);bumpTimer=Math.max(0,bumpTimer-dt);
   hudClass(hud.vignette,'hurt',hurtTimer>0);hudClass(hud.rescues,'bump',bumpTimer>0);
  }
- function resetFeedback(){noticeTimer=noticePriority=hurtTimer=bumpTimer=0;hudText(hud.notice,'');hudProp(hud.notice,'className','');}
+ function resetFeedback(){arrivals.clear();announcing=null;noticeTimer=noticePriority=hurtTimer=bumpTimer=0;hudText(hud.notice,'');hudProp(hud.notice,'className','');}
  function syncStats({fps,game,calls,quality}){
   // Enemy count includes bosses; ground bombs (mines) have their own count.
   hudText(hud.stats,`${fps} FPS · ${game.enemies.length+(game.airborne?.length||0)} 敵 / ${game.rescued.length} 自由 / ${game.bullets.length} 光束 / ${game.bombs.length} 地雷 · ${calls} calls · ${quality}`);
@@ -66,11 +91,25 @@ export function createHud({doc,heroNames}){
    noticeTimer=noticePriority=0;hudProp(hud.notice,'className','');hudText(hud.notice,'');
   }
   if(game.heroId!==last.hero){last.hero=game.heroId;hudAttr(hud.heroWebp,'srcset','assets/'+game.heroId+'-portrait.webp');hudAttr(hud.heroPortrait,'src','assets/'+game.heroId+'-portrait.png');hudAttr(hud.heroPortrait,'alt',heroNames[game.heroId]+'救援隊員');}
-  let active=null;for(const e of game.enemies)if(e.boss&&(!active||e.boss==='big'&&active.boss!=='big'))active=e;
-  hudProp(hud.bossPanel,'hidden',!active);if(active){const boss=active,hp=Math.ceil(boss.hp),width=Math.max(0,boss.hp/boss.maxHp*100);
-   if(boss.boss!==last.bossKind){last.bossKind=boss.boss;hudText(hud.bossName,(boss.boss==='big'?'大首領 · 星冠守護者':'小首領 · 補丁隊長'));}
-   if(hp!==last.bossHp||boss.maxHp!==last.bossMax){last.bossHp=hp;last.bossMax=boss.maxHp;hudText(hud.bossHp,hp+' / '+boss.maxHp);}
-   if(width!==last.bossWidth){last.bossWidth=width;hudStyle(hud.bossFill,'width',width+'%');}}
+  let first=null,second=null;
+  for(const e of game.enemies)if(e.boss){
+   if(!first||(e.boss===first.boss?e.id<first.id:e.boss==='big')){
+    second=first;first=e;
+   }else second=e;
+  }
+  hudProp(hud.bossPanel,'hidden',!first);
+  hudProp(hud.bossSecond,'hidden',!second);
+  hudClass(hud.bossPanel,'paired',!!second);
+  if(first)syncBoss(rows[0],first,second?'甲':'');
+  if(second)syncBoss(rows[1],second,'乙');
+  // Track the actual entity so a replacement of the same kind cannot inherit a notice.
+  for(const e of arrivals){
+   if(e!==first&&e!==second){arrivals.delete(e);continue;}
+   if(noticeTimer>0&&noticePriority>=3)continue;
+   arrivals.delete(e);announcing=e;
+   const big=e.boss==='big';
+   showNotice(big?'大首領「星冠守護者」來襲！':'小首領「補丁隊長」出現了！',big?'big':'boss',2.8,3);
+  }
 
   if(p.hp!==last.hp||p.maxHp!==last.maxHp){last.hp=p.hp;last.maxHp=p.maxHp;
    hudText(hud.hearts,healthLabel(p.hp,p.maxHp));hudStyle(hud.healthFill,'width',p.hp/p.maxHp*100+'%');
@@ -125,7 +164,7 @@ export function createHud({doc,heroNames}){
   hudText(hud[slot+'WeaponName'],weapon.name+' Lv.'+level);const icon=hud[slot+'WeaponIcon'];hudWrite(icon,'icon',weapon.id,()=>{icon.innerHTML=weaponIcon(weapon.id);});
   hudStyle(card,'--weapon-color',weapon.color);hudProp(card,'title',weapon.description);
  }
- return {els:hud,occluders,write:hudWrite,text:hudText,prop:hudProp,attr:hudAttr,style:hudStyle,cls:hudClass,sync,syncStats,showNotice,tick,resetFeedback,
+ return {els:hud,occluders,write:hudWrite,text:hudText,prop:hudProp,attr:hudAttr,style:hudStyle,cls:hudClass,sync,syncStats,showNotice,tick,resetFeedback,bossArrival(e){arrivals.add(e);},
   hurt(){hurtTimer=.5;},bump(){bumpTimer=.32;},
   // A dialog opening ends the hurt flash at once.
   clearHurt(){hurtTimer=0;hudClass(hud.vignette,'hurt',false);},
