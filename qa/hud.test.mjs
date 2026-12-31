@@ -130,3 +130,12 @@ test('same-kind replacement inherits the free letter even after a solo interval'
  assert.equal(h.els.bossName2.textContent,'乙 星冠守護者');
  assert.equal(h.els.bossHp.textContent,replacement.hp+' / '+replacement.maxHp);
 });
+
+test('wave warnings leave the hero visible between two displaced markers',async()=>{
+ const {Game}=await import('../core.js');
+ const view=page(),g=new Game(),h=createHud({doc:view.doc,heroNames:{}});
+ g.start();g.spawnBoss('big',3);g.spawnBoss('mini',4);g.rush={};
+ h.sync(g);
+ h.placeMarkers((x,y)=>({x:195,y:y===1?230:10}),390,844);
+ assert.deepEqual(view.writes.filter(w=>w[2]==='transform').map(w=>w[3]),['translate(153px,229px)','translate(237px,229px)']);
+});

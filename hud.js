@@ -44,7 +44,7 @@ export function createHud({doc,heroNames}){
  // Markers stay hidden until the first projection of both world positions.
  for(const row of rows)hudProp(row.mark,'hidden',true);
  const topbar=$('#topbar');
- let alpha,beta,belowHud=0,warningHeight=0,lastProjection;
+ let alpha,beta,player,belowHud=0,warningHeight=0,lastProjection;
  if(typeof ResizeObserver!=='undefined'){
   const observer=new ResizeObserver(()=>{
    belowHud=Math.ceil(topbar.getBoundingClientRect().bottom+6);
@@ -85,6 +85,19 @@ export function createHud({doc,heroNames}){
    const shift=a.x<=b.x?18:-18;
    a.x=middle-shift;b.x=middle+shift;
   }
+  // A tall warning can push both crowns down onto the hero. Leave a
+  // clear centre between the two badges when they reach the hero's face.
+  if(noticePriority===4){
+   const hero=project(player.x,1,player.z);
+   if(hero){
+    const near=p=>p&&Math.abs(p.x-hero.x)<42&&Math.abs(p.y-hero.y)<42;
+    if(near(a)||near(b)){
+     const left=a&&b&&a.x>b.x?b:a,right=left===a?b:a;
+     if(near(left))left.x=Math.max(16,hero.x-42);
+     if(near(right))right.x=Math.min(width-16,hero.x+42);
+    }
+   }
+  }
   for(let i=0;i<2;i++){
    const mark=rows[i].mark,p=points[i];
    hudProp(mark,'hidden',!p);
@@ -110,6 +123,7 @@ export function createHud({doc,heroNames}){
  }
  function sync(game){
   const p=game.player;
+  player=p;
   if(game.rush){
    const warning=game.enemies.some(e=>e.boss)?'衝鋒！避開首領，往側邊離開橘色區':'布偶要衝過來了！離開橘色區';
    showNotice(game.rush.active?'衝鋒中！避開橘色區':warning,'rush',Infinity,4);
