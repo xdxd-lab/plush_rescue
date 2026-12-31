@@ -126,3 +126,20 @@ test('balance: over full 20-minute runs allies make well under 1% of rescues and
   for(const [id,at] of joined)if(at<=LIMITS.duration-ALLY.duration-.1)assert.ok(Math.abs(served.get(id)-ALLY.duration)<.06,`seed ${seed}: ally ${id} served ${served.get(id)}`);
  }
 });
+
+test('enrolling the same pair does not change rescue rewards or RNG draws',()=>{
+ function rescuePair(challenge){
+  let calls=0;
+  const g=new Game({coordinatedBosses:true,bossChallenge:challenge,random:()=>{calls++;return .5;}});
+  g.start();
+  g.time=540;g.nextBossMinute=9;
+  g.spawnBoss('big',6);g.spawnBoss('mini',8);
+  g.player.hp=1;
+  g.scheduleBosses();
+  for(const e of [...g.enemies])g.rescueEnemy(e);
+  assert.equal(g.allies.length,2);
+  assert.equal(g.events.some(e=>e.kind==='challengeComplete'),challenge);
+  return {calls,hp:g.player.hp,saved:g.saved,exp:g.exp,allies:g.allies,drops:g.drops,magic:g.magic};
+ }
+ assert.deepEqual(rescuePair(true),rescuePair(false));
+});
