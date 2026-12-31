@@ -100,6 +100,7 @@ for(const kind of ['big','mini'])test(kind+' solo matches independent casts tick
   const a=setup([kind]),b=setup([kind],false);
   for(let i=0;i<3600;i++){
     for(const g of [a,b]){
+      g.bounds=i%1000<500?2.1:18;
       g.enemies[0].x=i%500<80?13:1.6;
       g.rush=i%700<110?{}:null;
       g.stepBossSkills(.05);
