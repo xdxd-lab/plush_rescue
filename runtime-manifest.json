@@ -131,13 +131,13 @@
     },
     {
       "path": "hud.js",
-      "bytes": 13158,
-      "sha256": "1b19e73a1f06a845dac25862918f9976a4f3d5be02cbfee1fe70fb39980b02de"
+      "bytes": 14101,
+      "sha256": "eea9ff3acd48b1926efa780d1340d6956e5e151131fa0e2b4af6be270ec335c3"
     },
     {
       "path": "index.html",
-      "bytes": 18850,
-      "sha256": "30547fa4c4d5e5f6ec43049f29373b6f20e0524c2aa18b3e105a497852a4ff75"
+      "bytes": 19001,
+      "sha256": "3818148c293a2d5671f923baba527eb03678906db81445932e57251d0f768ddb"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24085,
-      "sha256": "02f6511ffbe39b52864e1abc804a26259944092f96bc90d0bdd4ac88fc9bdd49"
+      "bytes": 24366,
+      "sha256": "10351f275c91b975775171910f640aa59a3e1ac7645ef29aedd4ad649b025916"
     },
     {
       "path": "maps.js",
@@ -221,8 +221,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 46267,
-      "sha256": "06ca89b88aa515a6b74009a1e09d939f641fa79ae4351ca7991df351cbe487b3"
+      "bytes": 46827,
+      "sha256": "17e97af2fb3baaf091bc296e5222c40269d67b76fd13c61038b380cf5f6b93ab"
     },
     {
       "path": "touch-visuals.js",

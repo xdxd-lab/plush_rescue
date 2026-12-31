@@ -6,7 +6,7 @@ import {HUD_OCCLUDERS,nextBossCountdown,bossClockLabel,formatClock,weaponIcon} f
 // value changes (hudWrite keeps the last value per node and key), plus the short
 // notice banner and the hurt/rescue feedback timers. It reads the game and never
 // changes it. Split out of main.js without behaviour changes.
-export const HUD_IDS=Object.freeze(["heroPortrait", "heroWebp", "bossPanel", "bossName", "bossHp", "bossFill", "bossTrack", "bossSecond", "bossName2", "bossHp2", "bossFill2", "bossTrack2", "hearts", "healthFill", "timer", "saved", "level", "xpFill", "xpLabel", "mainWeapon", "offhandWeapon", "mainWeaponName", "offhandWeaponName", "mainWeaponIcon", "offhandWeaponIcon", "game", "twoHandedBar", "twoHandedName", "twoHandedSlotLabel", "stowTwoHanded", "mainSlotLabel", "offhandSlotLabel", "magicFill", "magicLabel", "magicMeter", "stats", "vignette", "notice", "bossClock", "bossClockText"]);
+export const HUD_IDS=Object.freeze(["heroPortrait", "heroWebp", "bossPanel", "bossName", "bossHp", "bossFill", "bossTrack", "bossSecond", "bossName2", "bossHp2", "bossFill2", "bossTrack2", "bossMark", "bossMark2", "hearts", "healthFill", "timer", "saved", "level", "xpFill", "xpLabel", "mainWeapon", "offhandWeapon", "mainWeaponName", "offhandWeaponName", "mainWeaponIcon", "offhandWeaponIcon", "game", "twoHandedBar", "twoHandedName", "twoHandedSlotLabel", "stowTwoHanded", "mainSlotLabel", "offhandSlotLabel", "magicFill", "magicLabel", "magicMeter", "stats", "vignette", "notice", "bossClock", "bossClockText"]);
 
 // doc: the page; heroNames: display names by hero id.
 export function createHud({doc,heroNames}){
@@ -40,7 +40,7 @@ export function createHud({doc,heroNames}){
  let noticeTimer=0,noticePriority=0,hurtTimer=0,bumpTimer=0;
  const arrivals=new Set();
  let announcing=null;
- const rows=['','2'].map(key=>({name:hud['bossName'+key],hp:hud['bossHp'+key],fill:hud['bossFill'+key],track:hud['bossTrack'+key]}));
+ const rows=['','2'].map(key=>({mark:hud['bossMark'+key],name:hud['bossName'+key],hp:hud['bossHp'+key],fill:hud['bossFill'+key],track:hud['bossTrack'+key]}));
  const topbar=$('#topbar');
  if(typeof ResizeObserver!=='undefined'){
   new ResizeObserver(()=>{
@@ -59,6 +59,26 @@ export function createHud({doc,heroNames}){
    hudText(row.hp,hp+' / '+boss.maxHp);
    hudAttr(row.track,'aria-valuenow',hp);
    hudStyle(row.fill,'width',Math.max(0,boss.hp/boss.maxHp*100)+'%');
+  }
+ }
+ // Reuse row order. Project after camera movement, without forcing a DOM layout.
+ function placeMarkers(project,width,height){
+  if(hud.bossSecond.hidden)return;
+  const points=rows.map(({enemy:e})=>{
+   const crown=project(e.x,e.boss==='big'?3.9:2.8,e.z);
+   if(!crown||crown.x<0||crown.x>width||crown.y>height)return null;
+   return {x:Math.max(16,Math.min(width-16,crown.x)),y:Math.max(18,crown.y-12)};
+  });
+  const [a,b]=points;
+  if(a&&b&&Math.abs(a.y-b.y)<32&&Math.abs(a.x-b.x)<36){
+   const middle=Math.max(34,Math.min(width-34,(a.x+b.x)/2));
+   const shift=a.x<=b.x?18:-18;
+   a.x=middle-shift;b.x=middle+shift;
+  }
+  for(let i=0;i<2;i++){
+   const mark=rows[i].mark,p=points[i];
+   hudProp(mark,'hidden',!p);
+   if(p)hudStyle(mark,'transform',`translate(${Math.round(p.x)}px,${Math.round(p.y)}px)`);
   }
  }
  function showNotice(text,tone,seconds,priority){
@@ -102,6 +122,7 @@ export function createHud({doc,heroNames}){
   hudClass(hud.bossPanel,'paired',!!second);
   if(first)syncBoss(rows[0],first,second?'甲':'');
   if(second)syncBoss(rows[1],second,'乙');
+  else for(const row of rows)hudProp(row.mark,'hidden',true);
   // Track the actual entity so a replacement of the same kind cannot inherit a notice.
   for(const e of arrivals){
    if(e!==first&&e!==second){arrivals.delete(e);continue;}
@@ -164,7 +185,7 @@ export function createHud({doc,heroNames}){
   hudText(hud[slot+'WeaponName'],weapon.name+' Lv.'+level);const icon=hud[slot+'WeaponIcon'];hudWrite(icon,'icon',weapon.id,()=>{icon.innerHTML=weaponIcon(weapon.id);});
   hudStyle(card,'--weapon-color',weapon.color);hudProp(card,'title',weapon.description);
  }
- return {els:hud,occluders,write:hudWrite,text:hudText,prop:hudProp,attr:hudAttr,style:hudStyle,cls:hudClass,sync,syncStats,showNotice,tick,resetFeedback,bossArrival(e){arrivals.add(e);},
+ return {els:hud,occluders,write:hudWrite,text:hudText,prop:hudProp,attr:hudAttr,style:hudStyle,cls:hudClass,sync,syncStats,showNotice,tick,resetFeedback,placeMarkers,bossArrival(e){arrivals.add(e);},
   hurt(){hurtTimer=.5;},bump(){bumpTimer=.32;},
   // A dialog opening ends the hurt flash at once.
   clearHurt(){hurtTimer=0;hudClass(hud.vignette,'hurt',false);},

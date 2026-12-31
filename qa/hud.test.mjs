@@ -89,3 +89,17 @@ test('boss rows keep identity and replay only live arrivals after a wave',async(
  assert.equal(h.els.bossHp.textContent,'144 / 144');
  h.bossArrival(g.enemies[0]);h.resetFeedback();h.sync(g);assert.equal(h.noticeTimer,0);
 });
+
+test('coincident crowns separate their badges, a lone boss has none',async()=>{
+ const {Game}=await import('../core.js');
+ const view=page(),g=new Game(),h=createHud({doc:view.doc,heroNames:{}});
+ g.start();g.spawnBoss('big',3);g.spawnBoss('big',6);
+ h.sync(g);h.placeMarkers(()=>({x:195,y:300}),390,844);
+ const [a,b]=[h.els.bossMark,h.els.bossMark2];
+ assert.deepEqual(view.writes.filter(w=>w[2]==='transform').map(w=>w[3]),['translate(177px,288px)','translate(213px,288px)']);
+ assert.equal(a.hidden,false);assert.equal(b.hidden,false);
+ assert.equal(h.els.bossHp.textContent,'640 / 640');
+ assert.equal(h.els.bossHp2.textContent,'960 / 960');
+ g.rescueEnemy(g.enemies.find(e=>e.boss));h.sync(g);
+ assert.ok(a.hidden&&b.hidden);
+});
