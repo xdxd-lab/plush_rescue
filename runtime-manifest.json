@@ -71,8 +71,8 @@
     },
     {
       "path": "boss-visuals.js",
-      "bytes": 13536,
-      "sha256": "664c0013267312d4fc8e2e2034d349447d2f0c65a0f2b4890106dd8b0f2f91c0"
+      "bytes": 14658,
+      "sha256": "75e172622bda5d43b010cd9b99400e9aa546b62f8f8b1fb4e9dafe879fe321be"
     },
     {
       "path": "build-info.json",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 23852,
-      "sha256": "891f4e99a5cb203847660f45c5d97909bd6c64d91c9c7d80f98049561aa777bb"
+      "bytes": 23910,
+      "sha256": "9c0eb955dc02e262e29334e533384c028238459935184274b3df42fd22d00283"
     },
     {
       "path": "maps.js",

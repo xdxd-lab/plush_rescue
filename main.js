@@ -67,7 +67,7 @@ const weaponVisuals=createWeaponVisuals(THREE,scene);
 // instead of letting it continue behind a frozen picture; three.js restores the context.
 canvas.addEventListener('webglcontextlost',()=>{if(game?.status==='running')pause();});
 canvas.addEventListener('webglcontextrestored',()=>{shotVisuals.reloadAtlas();bossVisuals.warm(renderer,camera);renderDirty=true;});
-const bossVisuals=createBossVisuals(THREE,scene),enemyVisuals=createEnemyVisuals(THREE,scene);
+const bossVisuals=createBossVisuals(THREE,scene,renderer.getContext?.().getContextAttributes()?.antialias),enemyVisuals=createEnemyVisuals(THREE,scene);
 const ordinaryEnemies=[];
 const stick=new Stick(),keys=new Set(),enemies=new Map(),rescued=new Map(),bullets=new Map(),enemyPool=[[],[],[],[]],freePool=[[],[],[],[]],bulletPool=[];
 // V12.4: mtk-viewer style dots and press rings for fingers and pens (never the mouse).

@@ -14,7 +14,7 @@ export function bossVisualScale(entity,modelRadius){
 const EMPTY=Object.freeze([]);
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
-export function createBossVisuals(THREE,scene){
+export function createBossVisuals(THREE,scene,multisample=false){
   const root=new THREE.Group();root.name='V5 plush bosses and grounded warnings';
   const geometries=new Set(),materials=new Set();
   const ownGeometry=value=>(geometries.add(value),value);
@@ -72,12 +72,29 @@ export function createBossVisuals(THREE,scene){
       vec3 center = (viewMatrix * vec4(heroFocus, 1.0)).xyz;
       vec2 delta = -vViewPosition.xy * (isOrthographic ? 1.0 : -center.z / vViewPosition.z) - center.xy;
       float depth = -vViewPosition.z - center.z;
-      float reveal = smoothstep(-0.85, -0.35, depth) * (1.0 - smoothstep(0.96, 1.44, length(delta)));
+      // Leave at least one in four samples of the boss even at the center.
+      // Taper around the hat and preserve a wider window at ground level.
+      float ground = 1.0 - smoothstep(-0.45, 0.25, delta.y);
+      float radius = length(delta) - 0.32 * ground;
+      float reveal = 0.75 * smoothstep(-0.85, -0.35, depth) * (1.0 - smoothstep(0.48, 1.02, radius));
+      #ifdef ALPHA_TO_COVERAGE
+        diffuseColor.a = 1.0 - reveal;
+      #else
       if (reveal > 0.0) {
         const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
         ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
         if (reveal * 16.0 > bayer[cell.x + 4 * cell.y] + 0.5) discard;
-      }`);
+      }
+      #endif`);
+  }
+  // Three normally adds an alpha test to the shadow pass for alpha-to-coverage.
+  // These fabrics are opaque. Reuse the ordinary solid depth programs instead.
+  let fabricMap=null;
+  function solidShadow(renderer,object,camera,shadowCamera,geometry,depth){
+    depth.alphaTest=0;
+    // Match the already rendered plush depth variant even for the plain
+    // cape. With alpha testing off, the map cannot affect the shadow.
+    depth.map=fabricMap;
   }
   function dressBoss(node){
     if(!node.isMesh)return;
@@ -86,10 +103,15 @@ export function createBossVisuals(THREE,scene){
     if(!material){
       // Only clone materials borrowed from the regular plush/crowd cache.
       material=materials.has(source)?source:ownMaterial(source.clone());
+      // On an antialiased canvas, keep coverage per sample instead of
+      // visible dots. Browsers without MSAA use the fixed pattern above.
+      fabricMap??=material.map;
+      material.alphaToCoverage=multisample;
       material.onBeforeCompile=cutaway;
       bossCloth.set(source,material);
     }
     node.material=material;
+    if(multisample&&node.castShadow)node.onBeforeShadow=solidShadow;
   }
   function plushBoss(kind){
     const big=kind==='big',index=big?1:0,type=big?3:1;
