@@ -1042,7 +1042,10 @@ export class Game {
     if (now >= this.paraUntil) this.paraUntil = 0;
     if (this.paraExit && !this.enemies.some(e => e.para && e.dash.phase !== 'recover'))
       this.paraExit = null;
-    if (!this.paraUntil && now < this.nextPara - 3) return;
+    // The first drop after the challenge needs two natural vacancies even
+    // when a rescue breaks up the pair. Never evict an enemy to make room.
+    const afterChallenge = this.challenge && this.nextPara === 570;
+    if (!this.paraUntil && now < this.nextPara - (afterChallenge ? 6 : 3)) return;
 
     // Keep one pending wave through any number of conflicts. The ten-second
     // vacancy/terrain budget only runs in a clear deployment window.
@@ -1054,9 +1057,7 @@ export class Game {
     }
     if (!this.paraUntil) {
       if (now < this.nextPara) {
-        // During the existing three-second lead-in let two ordinary slots
-        // empty naturally. A rescue ends the paired reservation immediately.
-        if (this.coordinatedBosses) this.paraReserve = this.hasBossPair() ? 2 : 0;
+        if (this.coordinatedBosses) this.paraReserve = afterChallenge || this.hasBossPair() ? 2 : 0;
         return;
       }
       // Allow the descent, windup, dash and recovery to finish before

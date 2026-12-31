@@ -251,3 +251,27 @@ test('corner arrivals respect the boundary, props, reaction time and existing be
     }
   }
 });
+
+test('only the first post-challenge drop keeps two natural vacancies after a rescue', () => {
+  const g = new Game({ coordinatedBosses: true, bossChallenge: true, paratroopers: true });
+  g.start();
+  g.nextBossMinute = 9;
+  g.nextPara = 570;
+  g.time = 540;
+  g.scheduleBosses();
+  g.rescueEnemy(g.enemies[0]);
+  g.time = 563.95;
+  g.stepPara();
+  assert.equal(g.paraReserve, 0);
+  g.time = 564;
+  g.stepPara();
+  assert.equal(g.paraReserve, 2);
+  g.time = 570;
+  g.stepPara();
+  assert.equal(g.airborne.length, 2);
+  assert.equal(g.paraReserve, 0);
+  g.retirePara();
+  g.time = 688;
+  g.stepPara();
+  assert.equal(g.paraReserve, 0);
+});
