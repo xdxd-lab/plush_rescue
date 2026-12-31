@@ -2,7 +2,7 @@
 
 **立即遊玩：**[GitHub Pages](https://xdxd-lab.github.io/plush_rescue/)
 
-# 布偶救援隊 · Plush Rescue V12.21.0
+# 布偶救援隊 · Plush Rescue V12.22.0
 
 這是一款可直接在瀏覽器遊玩的單人生存救援遊戲，不需要下載或安裝。GitHub Pages 版本是免建置的靜態網站；`index.html`、遊戲模組與素材都放在本儲存庫根目錄。執行遊戲不需要 CDN、`npm install` 或後端服務。
 
@@ -95,9 +95,11 @@ node qa/ui-smoke.mjs
 
 ## 版本紀錄
 
-**本版 12.21.0（`v12.21.0-boss-challenge-r1`）：**第 9 分鐘新增一次「雙首領挑戰」：8:50 預告、9:00 開始，場上首領不足兩隻時補到兩隻，救回選定的兩隻即完成，獎勵不加碼。窄螢幕的時間與血條版面同步調整。見 [12.21.0 變更紀錄](CHANGELOG.md#v12210第-9-分鐘雙首領挑戰)；正式交付以對應的 GitHub Release 與部署紀錄為準，實體手機與 Firefox 未驗證。
+**本版 12.22.0（`v12.22.0-same-kind-pacing-r1`）：**兩隻同種首領同場時，出招間隔拉開（兩大至少 3.70 秒、兩小 4.45 秒），貼身後退和繞圈時比前一版少扣血；單隻與一大一小不變。見 [12.22.0 變更紀錄](CHANGELOG.md#v12220同種雙首領放慢出招)；正式交付以對應的 GitHub Release 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
-**上一版 12.20.0（`v12.20.0-two-boss-rules-r1`）：**兩隻首領同場時各有血條與標記，攻擊圈改為輪流施放；單隻首領的出招不變。貼身後退或繞圈時可能比以前容易受傷。見 [12.20.0 變更紀錄](CHANGELOG.md#v12200雙首領規則)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.20.0) 與部署紀錄為準，實體手機與 Firefox 未驗證。
+**上一版 12.21.0（`v12.21.0-boss-challenge-r1`）：**第 9 分鐘新增一次「雙首領挑戰」：8:50 預告、9:00 開始，場上首領不足兩隻時補到兩隻，救回選定的兩隻即完成，獎勵不加碼。窄螢幕的時間與血條版面同步調整。見 [12.21.0 變更紀錄](CHANGELOG.md#v12210第-9-分鐘雙首領挑戰)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.21.0) 與部署紀錄為準，實體手機與 Firefox 未驗證。
+
+**更早的 12.20.0（`v12.20.0-two-boss-rules-r1`）：**兩隻首領同場時各有血條與標記，攻擊圈改為輪流施放；單隻首領的出招不變。貼身後退或繞圈時可能比以前容易受傷。見 [12.20.0 變更紀錄](CHANGELOG.md#v12200雙首領規則)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.20.0) 與部署紀錄為準，實體手機與 Firefox 未驗證。
 
 **更早的 12.19.1（`v12.19.1-boss-cutaway-r1`）：**首領站到主角前面時，靠近主角的部位會局部淡出，不再把主角整個遮住；玩法不變。見 [12.19.1 變更紀錄](CHANGELOG.md#v12191首領不再遮住主角)；正式交付以 [GitHub Release](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.19.1) 與部署紀錄為準，實體手機與 Firefox 未驗證。
 

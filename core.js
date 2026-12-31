@@ -225,6 +225,7 @@ export class Game {
     enemyVariety = true,
     dasherRush = false,
     coordinatedBosses = false,
+    sameKindPacing = false,
     bossChallenge = false,
     paratroopers = false
   } = {}) {
@@ -235,6 +236,7 @@ export class Game {
     this.enemyVariety = Boolean(enemyVariety);
     // Opt in at the game entry point. Legacy simulations keep their exact state.
     if (coordinatedBosses) this.coordinatedBosses = true;
+    if (coordinatedBosses && sameKindPacing) this.sameKindReadyAt = 0;
     if (coordinatedBosses && bossChallenge) {
       this.challenge = null;
       this.challengeDeadline = this.challengeRetry = 0;
@@ -529,6 +531,7 @@ export class Game {
       for (let i = this.hazards.length - 1; i >= 0; i--)
         if (this.hazards[i].ownerId === enemy.id) this.hazards.splice(i, 1);
     }
+    if (enemy.boss && this.sameKindReadyAt !== undefined) this.sameKindReadyAt = 0;
     if (enemy.boss && this.challenge) {
       const { remaining } = this.challenge;
       const slot = remaining.indexOf(enemy.id);
@@ -1514,15 +1517,22 @@ export class Game {
     const warning = this.rushWarningAt();
     const expires = this.time + (next.boss === 'big' ? 1.4 : 1.2) + .55;
     if (!this.rushDeadline && this.time < warning && expires >= warning) return;
+    if (this.time + 1e-9 < this.sameKindReadyAt) return;
     const plan = this.bossPattern(next);
+    const paired = this.sameKindReadyAt !== undefined && this.enemies.some(e => e !== next && e.boss === next.boss);
+    const spacing = next.boss === 'big' ? 3.7 : 4.45;
     // A blocked attempt consumes the turn, never the other boss's turn.
     next.skillTimer = next.boss === 'big' ? 4.5 : 5.5;
     delete next.rushDeferred;
     if (!plan || this.hazards.length + plan.count > LIMITS.hazards) {
+      // Retry a trapped pair after one shared interval, without making
+      // the other boss wait for a cast that never happened.
+      if (paired) next.skillTimer = spacing;
       next.skippedCast = true;
       return;
     }
     delete next.skippedCast;
+    if (paired) this.sameKindReadyAt = this.time + spacing;
     const { x, z } = this.player;
     this.addHazard(next, x, z, plan.radius);
     if (plan.count === 3) {
