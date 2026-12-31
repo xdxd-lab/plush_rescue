@@ -44,10 +44,16 @@ export function createHud({doc,heroNames}){
  // Markers stay hidden until the first projection of both world positions.
  for(const row of rows)hudProp(row.mark,'hidden',true);
  const topbar=$('#topbar');
+ let alpha,beta,belowHud=0,warningHeight=0,lastProjection;
  if(typeof ResizeObserver!=='undefined'){
-  new ResizeObserver(()=>{
-   hudStyle(hud.notice,'--below-hud',Math.ceil(topbar.getBoundingClientRect().bottom+6)+'px');
-  }).observe(topbar);
+  const observer=new ResizeObserver(()=>{
+   belowHud=Math.ceil(topbar.getBoundingClientRect().bottom+6);
+   warningHeight=hud.notice.offsetHeight;
+   hudStyle(hud.notice,'--below-hud',belowHud+'px');
+   if(lastProjection)placeMarkers(lastProjection,doc.documentElement.clientWidth,doc.documentElement.clientHeight);
+  });
+  observer.observe(topbar);
+  observer.observe(hud.notice);
  }
  function syncBoss(row,boss,prefix){
   const hp=Math.ceil(boss.hp),big=boss.boss==='big';
@@ -66,10 +72,12 @@ export function createHud({doc,heroNames}){
  // Reuse row order. Project after camera movement, without forcing a DOM layout.
  function placeMarkers(project,width,height){
   if(hud.bossSecond.hidden)return;
+  lastProjection=project;
+  const top=noticePriority===4?Math.max(height*.25,belowHud)+warningHeight+18:belowHud+18;
   const points=rows.map(({enemy:e})=>{
    const crown=project(e.x,e.boss==='big'?3.9:2.8,e.z);
    if(!crown||crown.x<0||crown.x>width||crown.y>height)return null;
-   return {x:Math.max(16,Math.min(width-16,crown.x)),y:Math.max(18,crown.y-12)};
+   return {x:Math.max(16,Math.min(width-16,crown.x)),y:Math.min(height-16,Math.max(top,crown.y-12))};
   });
   const [a,b]=points;
   if(a&&b&&Math.abs(a.y-b.y)<32&&Math.abs(a.x-b.x)<36){
@@ -118,6 +126,11 @@ export function createHud({doc,heroNames}){
    if(!first||(e.boss===first.boss?e.id<first.id:e.boss==='big')){
     second=first;first=e;
    }else second=e;
+  }
+  // Keep the surviving boss's letter even through a solo interval.
+  if(second){
+   if(first===beta||second===alpha)[first,second]=[second,first];
+   alpha=first;beta=second;
   }
   hudProp(hud.bossPanel,'hidden',!first);
   hudProp(hud.bossSecond,'hidden',!second);

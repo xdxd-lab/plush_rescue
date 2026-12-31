@@ -42,7 +42,7 @@ test('hurt and rescue feedback last .5 s and .32 s; a dialog clears the hurt fla
  h.clearHurt();assert.ok(!vignette.classList.set.has('hurt'));
 });
 
-test('sync formats only on input changes, yet the DOM always matches a fresh HUD synced once',async()=>{
+test('sync formats only on input changes, yet the DOM always matches a fresh HUD given the same boss arrivals',async()=>{
  const {Game}=await import('../core.js');
  function seeded(s){return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0)>>>0)/4294967296;}
  // A fake page keeping each node's final text, properties, attributes, styles and classes.
@@ -57,14 +57,23 @@ test('sync formats only on input changes, yet the DOM always matches a fresh HUD
  const hiddenInside=page=>Object.entries(inside).flatMap(([box,ids])=>page.nodes.get(box).st.hidden?ids:[]);
  const snapshot=page=>{const skip=hiddenInside(page);return Object.fromEntries([...page.nodes].filter(([k])=>!skip.includes(k)).map(([k,el])=>[k,el.st]));};
  const live=statePage(),h=createHud({doc:live.doc,heroNames:{pudding:'布丁狗',polar:'北極熊'}});
+ const pairs=[];
  let g=new Game({random:seeded(23),map:2,heroId:'pudding'});g.start();let checks=0;
  for(let frame=0;frame<24000;frame++){
-  if(frame===12000){g=new Game({random:seeded(24),map:0,heroId:'polar'});g.start();}
+  if(frame===12000){pairs.length=0;g=new Game({random:seeded(24),map:0,heroId:'polar'});g.start();}
   if(g.status==='upgrade')g.upgrade(g.upgradeChoices[frame%g.upgradeChoices.length]);
   else if(g.status==='pickup')g.resolvePickup(frame%3!==0);
   else if(g.status==='running'){g.invuln=1;g.step(1/60,{x:Math.sin(frame/200),z:Math.cos(frame/170)});if(frame%900===450&&g.twoHandedWeapon)g.toggleTwoHanded();}
   h.sync(g);
-  if(frame%400===399){const fresh=statePage();createHud({doc:fresh.doc,heroNames:{pudding:'布丁狗',polar:'北極熊'}}).sync(g);assert.deepEqual(snapshot(live),snapshot(fresh),'frame '+frame);checks++;}
+  // Letter assignment depends on which boss survived a replacement. Replay
+  // only pair changes, then compare every visible field against current state.
+  const bosses=g.enemies.filter(e=>e.boss);
+  if(bosses.length===2&&bosses.some(e=>!pairs.at(-1)?.includes(e)))pairs.push(bosses);
+  if(frame%400===399){
+   const fresh=statePage(),ref=createHud({doc:fresh.doc,heroNames:{pudding:'布丁狗',polar:'北極熊'}});
+   for(const enemies of pairs)ref.sync(Object.assign(Object.create(g),{enemies}));
+   ref.sync(g);assert.deepEqual(snapshot(live),snapshot(fresh),'frame '+frame);checks++;
+  }
  }
  assert.equal(checks,60);
 });
@@ -86,7 +95,8 @@ test('boss rows keep identity and replay only live arrivals after a wave',async(
  g.rescueEnemy(big);h.sync(g);assert.equal(h.els.bossSecond.hidden,true);
  assert.match(h.els.bossName.textContent,/^小首領/);
  g.spawnBoss('mini',4);g.enemies.reverse();h.sync(g);
- assert.equal(h.els.bossHp.textContent,'144 / 144');
+ assert.equal(h.els.bossHp2.textContent,'144 / 144');
+ assert.equal(h.els.bossHp.textContent,'192 / 192');
  h.bossArrival(g.enemies[0]);h.resetFeedback();h.sync(g);assert.equal(h.noticeTimer,0);
 });
 
@@ -102,4 +112,21 @@ test('coincident crowns separate their badges, a lone boss has none',async()=>{
  assert.equal(h.els.bossHp2.textContent,'960 / 960');
  g.rescueEnemy(g.enemies.find(e=>e.boss));h.sync(g);
  assert.ok(a.hidden&&b.hidden);
+});
+
+test('same-kind replacement inherits the free letter even after a solo interval',async()=>{
+ const {Game}=await import('../core.js');
+ const view=page(),g=new Game(),h=createHud({doc:view.doc,heroNames:{}});
+ g.start();g.spawnBoss('big',3);g.spawnBoss('big',6);h.sync(g);
+ const [a,b]=g.enemies;
+ g.rescueEnemy(a);h.sync(g);
+ g.spawnBoss('big',9);h.sync(g);
+ assert.equal(h.els.bossHp2.textContent,'960 / 960');
+ b.x=260;
+ const replacement=g.enemies.find(e=>e!==b);
+ replacement.x=90;
+ h.placeMarkers(x=>({x,y:300}),390,844);
+ assert.deepEqual(view.writes.filter(w=>w[2]==='transform').map(w=>w[3]),['translate(90px,288px)','translate(260px,288px)']);
+ assert.equal(h.els.bossName2.textContent,'乙 星冠守護者');
+ assert.equal(h.els.bossHp.textContent,replacement.hp+' / '+replacement.maxHp);
 });
