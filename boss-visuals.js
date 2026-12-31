@@ -14,7 +14,7 @@ export function bossVisualScale(entity,modelRadius){
 const EMPTY=Object.freeze([]);
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
-export function createBossVisuals(THREE,scene){
+export function createBossVisuals(THREE,scene,multisample=false){
   const root=new THREE.Group();root.name='V5 plush bosses and grounded warnings';
   const geometries=new Set(),materials=new Set();
   const ownGeometry=value=>(geometries.add(value),value);
@@ -58,6 +58,61 @@ export function createBossVisuals(THREE,scene){
     const value=new THREE.Mesh(geometry,material);value.name=name;
     value.position.set(x,y,z);value.scale.set(sx,sy,sz);parent.add(value);return value;
   }
+  // Keep the normal opaque pass (including depth writes) and the full shadow.
+  // All layers use the same screen-fixed mask, so a cape, body and second boss
+  // cannot stack opacity. The feather is spatial: no timer, blink or slot history.
+  const focus={value:new THREE.Vector3()};
+  const bossCloth=new Map();
+  function cutaway(shader){
+    shader.uniforms.heroFocus=focus;
+    shader.fragmentShader='uniform vec3 heroFocus;\n'+shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',`
+      #include <clipping_planes_fragment>
+      // Project this surface onto the plane through the hero's lower torso.
+      vec3 center = (viewMatrix * vec4(heroFocus, 1.0)).xyz;
+      vec2 delta = -vViewPosition.xy * (isOrthographic ? 1.0 : -center.z / vViewPosition.z) - center.xy;
+      float depth = -vViewPosition.z - center.z;
+      // Leave at least one in four samples of the boss even at the center.
+      // Taper around the hat and preserve a wider window at ground level.
+      float ground = 1.0 - smoothstep(-0.45, 0.25, delta.y);
+      float radius = length(delta) - 0.32 * ground;
+      float reveal = 0.75 * smoothstep(-0.85, -0.35, depth) * (1.0 - smoothstep(0.48, 1.02, radius));
+      #ifdef ALPHA_TO_COVERAGE
+        diffuseColor.a = 1.0 - reveal;
+      #else
+      if (reveal > 0.0) {
+        const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
+        if (reveal * 16.0 > bayer[cell.x + 4 * cell.y] + 0.5) discard;
+      }
+      #endif`);
+  }
+  // Three normally adds an alpha test to the shadow pass for alpha-to-coverage.
+  // These fabrics are opaque. Reuse the ordinary solid depth programs instead.
+  let fabricMap=null;
+  function solidShadow(renderer,object,camera,shadowCamera,geometry,depth){
+    depth.alphaTest=0;
+    // Match the already rendered plush depth variant even for the plain
+    // cape. With alpha testing off, the map cannot affect the shadow.
+    depth.map=fabricMap;
+  }
+  function dressBoss(node){
+    if(!node.isMesh)return;
+    const source=node.material;
+    let material=bossCloth.get(source);
+    if(!material){
+      // Only clone materials borrowed from the regular plush/crowd cache.
+      material=materials.has(source)?source:ownMaterial(source.clone());
+      // On an antialiased canvas, keep coverage per sample instead of
+      // visible dots. Browsers without MSAA use the fixed pattern above.
+      fabricMap??=material.map;
+      material.alphaToCoverage=multisample;
+      material.onBeforeCompile=cutaway;
+      bossCloth.set(source,material);
+    }
+    node.material=material;
+    if(multisample&&node.castShadow)node.onBeforeShadow=solidShadow;
+  }
   function plushBoss(kind){
     const big=kind==='big',index=big?1:0,type=big?3:1;
     const model=makePlush(THREE,{type});model.name=big?'Royal patchwork puppy boss':'Little-crown patchwork bunny boss';
@@ -91,6 +146,7 @@ export function createBossVisuals(THREE,scene){
     }else{
       mesh(outfit,'Little-crown friendship medal',g.star,gold,-.203,.509,.230,.059,.059,.03).rotation.z=-.15;
     }
+    model.traverse(dressBoss);
     return model;
   }
   for(let i=0;i<BOSS_VISUAL_LIMITS.bosses;i++){
@@ -115,6 +171,7 @@ export function createBossVisuals(THREE,scene){
   function sync(game){
     if(disposed)throw new Error('Cannot sync disposed boss visuals.');
     const enemies=game.enemies||EMPTY,time=Number.isFinite(game.time)?game.time:0;
+    if(game.player)focus.value.set(game.player.x,.55,game.player.z);
     bossCount=0;
     for(let i=0;i<bossPool.length;i++)bossPool[i].seen=false;
     for(let i=0;i<enemies.length&&bossCount<BOSS_VISUAL_LIMITS.bosses;i++){
@@ -184,7 +241,12 @@ export function createBossVisuals(THREE,scene){
     for(const material of materials)material.dispose();
     disposed=true;
   }
-  return {sync,clear,dispose,get stats(){return {
+  // Both slots share materials. Compile one detached pair against the live
+  // lights after a lighting/shadow change, without staging a game mid-run.
+  function warm(renderer,camera){
+    renderer.compile?.(bossPool[0].group,camera,scene);
+  }
+  return {sync,clear,dispose,warm,get stats(){return {
     bosses:bossCount,hazards:hazardCount,bossPool:bossPool.length,hazardPool:hazardPool.length,
     modelVariants:bossPool.length*2,geometries:geometries.size,materials:materials.size,
   };}};

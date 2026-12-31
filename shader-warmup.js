@@ -53,6 +53,10 @@ export function createWarmupGame({map=0,heroId='pudding',muzzleOffset=null}={}){
  // A bolt of every main-hand look, and the two-handed cannon held last.
  for(const id of MAIN_WEAPONS)if(id!=='bomber'){g.equipWeapon(id);g.fireMain();}
  g.equipWeapon('cannon');g.fireMain();
+ // Both bosses always use their cutaway shader. Stage a foreground overlap
+ // as well as a distant boss without introducing a second material variant.
+ const foreground=g.enemies.find(e=>e.boss==='big');
+ foreground.x=p.x+2;foreground.z=p.z+1;
  return g;
 }
 
