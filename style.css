@@ -143,6 +143,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(forced-colors:none){.paired #bossFill3{background:linear-gradient(90deg,#ffbee6,#cfa3ff)}}
 #bossPanel.trio .boss-row{margin:0;min-height:18px}
 #bossPanel.trio small{display:none}
+/* Keep two lines of enlarged wave instructions above the player. */
+@media(max-width:420px){
+ #game:has(#bossPanel.trio) #notice.rush{line-height:1.12;padding-block:4px}
+ #game:has(#bossPanel.trio) .boss-marker{
+  --badge:max(26px,1.3em);width:var(--badge);height:var(--badge);
+  left:calc(var(--badge)/-2);top:calc(var(--badge)/-2)
+ }
+}
 @media(max-height:450px){
  #bossPanel.trio{padding-block:3px}
  #bossPanel.trio .boss-row{min-height:16px;line-height:1.2}
