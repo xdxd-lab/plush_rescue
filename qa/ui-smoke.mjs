@@ -210,6 +210,22 @@ check('critical health shows the warning vignette only while running',()=>{qa.ga
 check('boss arrival shows a banner; boss HUD prioritizes big boss and hides on rescue',()=>{qa.hud.expireNotice();qa.game.events.length=0;qa.game.spawnBoss('big',3);run('effects(.016);trackRun()');qa.renderOnce();assert.match(qa.presentation.notice,/大首領/);assert.equal(el('notice').className,'show big');qa.renderOnce();assert.equal(el('bossPanel').hidden,false);assert.match(el('bossName').textContent,/大首領/);qa.game.rescueEnemy(qa.game.enemies.find(e=>e.boss));run('trackRun()');qa.renderOnce();assert.equal(el('bossPanel').hidden,true);assert.equal(qa.presentation.bossesRescued,1)});
 check('a lower-priority banner cannot replace a showing boss warning; it expires on time',()=>{assert.match(qa.presentation.notice,/大首領/,'boss warning still visible over the rescue message');qa.hud.tick(5);assert.equal(el('notice').className,'');qa.hud.showNotice('x','good',1,1);assert.equal(qa.presentation.notice,'x')});
 check('offhand evolution is announced once per offhand',()=>{qa.hud.expireNotice();qa.game.magic.evolved=true;run('trackRun()');assert.match(qa.presentation.notice,/進化了/);qa.hud.expireNotice();qa.hud.text(qa.hud.els.notice,'');run('trackRun()');assert.equal(qa.presentation.notice,'')});
+check('trio renders all three bodies and resets on map change or restart',()=>{
+ const t=setup();t.el('start').onclick();
+ assert.equal(t.qa.bossVisuals.stats.bossPool,2);
+ for(const reset of [()=>t.qa.setMap(1),()=>t.qa.restart()]){
+  const g=t.qa.game;
+  g.time=890;g.nextBossMinute=15;t.qa.renderOnce();
+  assert.equal(t.qa.bossVisuals.stats.bossPool,3);
+  g.time=900;g.scheduleBosses();t.qa.renderOnce();
+  assert.equal(t.qa.bossVisuals.stats.bosses,3);
+  assert.equal(t.el('bossThird').hidden,false);
+  reset();t.qa.renderOnce();
+  assert.equal(t.qa.game.trio,null);
+  assert.equal(t.el('bossThird').hidden,true);
+  assert.equal(t.qa.bossVisuals.stats.bosses,0);
+ }
+});
 check('challenge enrolls a full pair without announcing arrivals and resets on map change or restart',()=>{
  const t=setup();t.el('start').onclick();
  for(const reset of [()=>t.qa.setMap(1),()=>t.qa.restart()]){

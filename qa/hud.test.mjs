@@ -182,3 +182,24 @@ test('a wave-delayed challenge start requires both original bosses even after re
  g.rescueEnemy(b);h.sync(g);
  assert.match(h.els.notice.textContent,/挑戰完成/);
 });
+
+test('trio countdown, accessible third bar and concurrent completion announcements',async()=>{
+ const {Game}=await import('../core.js');
+ const p=page(),h=createHud({doc:p.doc,heroNames:{}});
+ const g=new Game({trioChallenge:true,bossChallenge:true});
+ g.start();g.time=540;g.nextBossMinute=9;g.scheduleBosses();
+ g.time=890;g.nextBossMinute=15;g.pendingBoss={minute:14,kind:'mini'};
+ h.sync(g);assert.equal(h.els.bossClockText.textContent,'三首領挑戰 10秒');
+ g.time=900;g.scheduleBosses();g.rush={};h.sync(g);
+ assert.match(h.els.notice.textContent,/衝鋒/);
+ assert.equal(h.els.bossThird.hidden,false);
+ assert.match(h.els.bossName3.textContent,/丙 挑戰·小首領/);
+ assert.equal(h.els.bossTrack3.attrs['aria-valuenow'],String(g.enemies[2].hp));
+ g.rush=null;h.sync(g);assert.match(h.els.noticeLive.textContent,/三首領挑戰/);
+ h.placeMarkers(()=>({x:200,y:220}),390,844);
+ assert.equal(h.els.bossMark3.hidden,false);
+ for(const e of [...g.enemies])g.rescueEnemy(e);
+ h.sync(g);assert.equal(h.els.noticeLive.textContent,'三首領挑戰完成！');
+ assert.equal(h.els.bossMark3.hidden,true);
+ h.tick(3);h.sync(g);assert.equal(h.els.noticeLive.textContent,'雙首領挑戰完成！');
+});
