@@ -187,6 +187,8 @@ footer:has(> #stats:not([hidden])){bottom:calc(2px + env(safe-area-inset-bottom)
 .xp-track{height:10px}
 /* Rewards share the XP rail. Urgent alerts stay fixed to the viewport. */
 #notice.good,#notice.magic{position:static;max-width:none;padding:0 0 3px;border:0;border-radius:0;box-shadow:none;background:none;transform:none;font-size:15px;line-height:1.3;letter-spacing:0;text-wrap:balance;overflow-wrap:anywhere}
+/* Completion is inline in the XP meter, unlike the floating arrival. */
+#notice.good.challenge{width:auto}
 #notice.good+.xp-track,#notice.magic+.xp-track{height:5px}
 #notice.magic{color:var(--gold)}
 #notice.good{color:#aaf2c5}
