@@ -99,6 +99,17 @@ test('pacing keeps the rush warning clear and waits through descent and landing'
   assert.equal(tick(g), g.enemies[1].id);
 });
 
+test('a blocked mixed big and mini pair keeps each original retry cooldown', () => {
+  const g = setup(['big', 'mini']);
+  g.bounds = 1.4;
+  tick(g);
+  assert.equal(g.enemies[0].skippedCast, true);
+  assert.equal(g.enemies[0].skillTimer, 4.5);
+  tick(g);
+  assert.equal(g.enemies[1].skippedCast, true);
+  assert.equal(g.enemies[1].skillTimer, 5.5);
+});
+
 test('a blocked mini turn does not stack a full personal cooldown on the shared wait', () => {
   const g = setup(['mini', 'mini']);
   assert.equal(tick(g), g.enemies[0].id);
