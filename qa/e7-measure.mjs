@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn,execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {startChromeGuardian,ownedGroupAlive,signalBrowser} from './chrome-guardian.mjs';
 import {classifyBackend} from './e6-backend.mjs';
 
 const root=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
@@ -97,12 +98,12 @@ async function portRefused(port){
  return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});let done=false;const finish=value=>{if(done)return;done=true;socket.destroy();resolve(value);};
  socket.setTimeout(1000,()=>finish(false));socket.once('connect',()=>finish(false));socket.once('error',e=>finish(e.code==='ECONNREFUSED'));});
 }
-async function groupGone(pid){if(!pid)return true;try{process.kill(-pid,0);return false;}catch(e){return e.code==='ESRCH';}}
+async function groupGone(pid,started){return !pid||!ownedGroupAlive(pid,started);}
 async function childExited(child,ms){if(!child||child.exitCode!==null||child.signalCode!==null)return true;return new Promise(resolve=>{const timer=setTimeout(()=>resolve(false),ms);child.once('exit',()=>{clearTimeout(timer);resolve(true);});});}
 async function measure(scenario,run){
  const deadline=Date.now()+config.roundDeadlineMs,remaining=()=>{if(interrupted)throw Error('interrupted '+interrupted);const ms=deadline-Date.now();if(ms<=0)throw Error('round deadline exceeded');return ms;};
- let server,chrome,profile,ws,evaluate,port=null,chromeLog='',roundError=null;const lifecycle={scenario,run,startedAt:new Date().toISOString(),runnerPid:process.pid};report.lifecycle.push(lifecycle);checkpoint();const pending=new Map();let seq=0;
- const abort=reason=>{for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('aborted '+reason));}pending.clear();try{ws?.close();}catch{}if(chrome?.pid)try{process.kill(-chrome.pid,'SIGTERM');}catch{}};
+ let server,chrome,chromeStarted,profile,ws,evaluate,guardian,port=null,chromeLog='',roundError=null;const lifecycle={scenario,run,startedAt:new Date().toISOString(),runnerPid:process.pid};report.lifecycle.push(lifecycle);checkpoint();const pending=new Map();let seq=0;
+ const abort=reason=>{for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('aborted '+reason));}pending.clear();try{ws?.close();}catch{}signalBrowser(chrome,chromeStarted,'SIGTERM');};
  const roundTimer=setTimeout(()=>abort('round deadline'),config.roundDeadlineMs);
  abortCurrent=abort;
  try{
@@ -113,7 +114,9 @@ async function measure(scenario,run){
   profile=fs.mkdtempSync(path.join(os.tmpdir(),'plush-e7-'));
   const args=['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--no-default-browser-check','about:blank'];
   if(requestedBackend==='swiftshader')args.splice(3,0,'--use-angle=swiftshader','--enable-unsafe-swiftshader');
+  guardian=startChromeGuardian();
   chrome=spawn(chromePath,args,{stdio:['ignore','ignore','pipe'],detached:true});
+  chromeStarted=guardian.arm(chrome.pid,profile);
   Object.assign(lifecycle,{chromePid:chrome.pid,profile,httpPort:server.address().port,phase:'browser-started'});checkpoint();
   let spawnError=null;chrome.once('error',e=>{spawnError=e;abort('spawn error');});chrome.stderr.on('data',chunk=>{chromeLog=(chromeLog+chunk.toString()).slice(-2000);});
   const bootEnd=Date.now()+Math.min(10000,remaining());
@@ -165,9 +168,9 @@ async function measure(scenario,run){
   const cleanupErrors=[];let browserStopped=!chrome?.pid;
   try{
    if(chrome?.pid){
-    if(!await childExited(chrome,3000)){try{process.kill(-chrome.pid,'SIGKILL');}catch{}if(!await childExited(chrome,2000))cleanupErrors.push('Chrome did not exit');}
-    for(let i=0;i<30&&!await groupGone(chrome.pid);i++){try{process.kill(-chrome.pid,'SIGKILL');}catch{}await sleep(100);}
-    if(!await groupGone(chrome.pid))cleanupErrors.push('owned Chrome process group remains');
+    if(!await childExited(chrome,3000)){signalBrowser(chrome,chromeStarted,'SIGKILL');if(!await childExited(chrome,2000))cleanupErrors.push('Chrome did not exit');}
+    for(let i=0;i<30&&!await groupGone(chrome.pid,chromeStarted);i++){signalBrowser(chrome,chromeStarted,'SIGKILL');await sleep(100);}
+    if(!await groupGone(chrome.pid,chromeStarted))cleanupErrors.push('owned Chrome process group remains');
     for(let i=0;i<20&&!await portRefused(port);i++)await sleep(100);
     if(!await portRefused(port))cleanupErrors.push('owned DevTools port remains open');
     browserStopped=cleanupErrors.length===0;
@@ -183,6 +186,8 @@ async function measure(scenario,run){
    if(profile&&browserStopped){fs.rmSync(profile,{recursive:true,force:true});if(fs.existsSync(profile))throw Error('profile remains');}
    else if(profile)cleanupErrors.push('profile retained while Chrome or port may remain: '+profile);
   }catch(error){cleanupErrors.push('profile cleanup: '+error.message);}
+  if(browserStopped&&(!profile||!fs.existsSync(profile)))await guardian?.stop();
+  else guardian?.recover();
   Object.assign(lifecycle,{finishedAt:new Date().toISOString(),browserStopped,chromeExitCode:chrome?.exitCode,chromeSignal:chrome?.signalCode,profileExists:profile?fs.existsSync(profile):false,cleanupErrors});checkpoint();
   if(cleanupErrors.length)throw Error(`cleanup failed: ${cleanupErrors.join('; ')}${roundError?'; original: '+roundError.message:''}`);
  }

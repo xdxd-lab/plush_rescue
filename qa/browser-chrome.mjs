@@ -45,6 +45,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {createChromeTelemetry} from './chrome-q2-telemetry.mjs';
 import {validateV3Options,assertV3State,v3Sizes} from './v3-ui-contracts.mjs';
+import {startChromeGuardian,ownedGroupAlive,signalBrowser} from './chrome-guardian.mjs';
 
 import {installFadeProbe,restoreFadeContext,measureFade} from './boss-fade.mjs';
 
@@ -71,7 +72,7 @@ if(typeof WebSocket!=='function'){console.error('Needs a global WebSocket: Node 
 if(!fs.existsSync(CHROME)){console.error('Google Chrome not found; set CHROME=/path/to/chrome');process.exit(2);}
 
 // ---- lifecycle: one abort switch, one idempotent cleanup -----------------------------------
-let server=null,chrome=null,profile=null,ws=null,origin=null,seq=0,blackhole=null;
+let server=null,chrome=null,chromeStarted=null,profile=null,ws=null,origin=null,seq=0,blackhole=null,guardian=null;
 const pending=new Map(),listeners=new Set(),run={aborted:null,cdpAfterAbort:0};
 const telemetry=createChromeTelemetry({emit:line=>console.error(line)});
 let abortTelemetry=null,fatalTelemetry=null;
@@ -81,14 +82,12 @@ const exited=(child,ms)=>new Promise(r=>{if(child.exitCode!==null||child.signalC
 async function stopBrowser(){
  rejectPending(`run stopped${run.aborted?': '+run.aborted:''}`);
  try{ws?.close();}catch{}
- if(chrome&&chrome.exitCode===null&&chrome.signalCode===null){
-  // Chrome runs in its own process group (detached), so helpers go with the browser.
-  try{process.kill(-chrome.pid,'SIGTERM');}catch{}
-  if(!await exited(chrome,3000)){try{process.kill(-chrome.pid,'SIGKILL');}catch{}await exited(chrome,2000);}
+ if(chrome?.pid&&chrome.exitCode===null&&chrome.signalCode===null){
+  signalBrowser(chrome,chromeStarted,'SIGTERM');
+  if(!await exited(chrome,3000)){signalBrowser(chrome,chromeStarted,'SIGKILL');await exited(chrome,2000);}
  }
- // Helpers can outlive the browser for a moment and still write to the profile: kill the
- // rest of the group and wait until it is empty (kill(-pgid, 0) fails once nothing is left).
- if(chrome){try{process.kill(-chrome.pid,'SIGKILL');}catch{}for(let i=0;i<30;i++){try{process.kill(-chrome.pid,0);}catch{break;}await sleep(100);}}
+ // Helpers can outlive the browser for a moment and still write to the profile.
+ if(chrome){for(let i=0;i<30&&ownedGroupAlive(chrome.pid,chromeStarted);i++){signalBrowser(chrome,chromeStarted,'SIGKILL');await sleep(100);}}
 }
 // Stop everything the run started; later CDP calls from a still-running check are refused.
 async function abortRun(reason){if(run.aborted)return;run.aborted=reason;console.error(`ABORT ${reason}`);
@@ -106,6 +105,8 @@ function cleanup(){
   if(server){server.closeAllConnections?.();await new Promise(r=>server.close(()=>r()));}
   if(blackhole){for(const sock of blackhole.sockets)sock.destroy();await new Promise(r=>blackhole.close(()=>r()));}
   await removeBrowserProfile();
+  if(ownedGroupAlive(chrome?.pid,chromeStarted)||(profile&&fs.existsSync(profile)))guardian?.recover();
+  else await guardian?.stop();
  })();
 }
 for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.on(sig,()=>{console.error(`signal ${sig}: cleaning up`);run.aborted??=`signal ${sig}`;abortTelemetry??=emitTelemetry('signal');cleanup().finally(()=>process.exit(130));});
@@ -127,7 +128,9 @@ console.error(`loopback origin ${origin}`);
 let port=null;
 for(let attempt=1;attempt<=2;attempt++){
  profile=fs.mkdtempSync(path.join(os.tmpdir(),'plush-chrome-'));console.error(`profile ${profile}`);
+ guardian=startChromeGuardian();
  chrome=spawn(CHROME,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','--no-default-browser-check','--disable-breakpad','--disable-crash-reporter','--disable-background-timer-throttling','--disable-renderer-backgrounding','about:blank'],{stdio:'ignore',detached:true});
+ chromeStarted=guardian.arm(chrome.pid,profile);
  console.error(`chrome pid ${chrome.pid}`);
  const deadline=performance.now()+PORT_TIMEOUT_MS;
  while(!run.aborted&&chrome.exitCode===null&&chrome.signalCode===null&&performance.now()<deadline){
@@ -140,10 +143,12 @@ for(let attempt=1;attempt<=2;attempt++){
  if(attempt===2)throw new Error('Chrome did not open a DevTools port after 2 attempts');
  await stopBrowser();
  await removeBrowserProfile();
+ if(guardian){
+  if(ownedGroupAlive(chrome?.pid,chromeStarted))throw new Error('Chrome process group still alive after startup retry cleanup');
+  await guardian.stop();guardian=null;
+ }
  if(run.aborted)throw new Error(run.aborted);
  assert.ok(!fs.existsSync(profile),'Chrome profile still exists before retry');
- try{process.kill(-chrome.pid,0);throw new Error('Chrome group still alive before retry');}
- catch(e){if(e.code!=='ESRCH')throw e;}
  console.error('Chrome did not open a DevTools port; retrying startup (2/2) with a fresh profile');
 }
 console.error(`devtools port ${port}`);
