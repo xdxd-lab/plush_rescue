@@ -8,7 +8,7 @@
 
 | 版本 | `revision` | 發布提交 | `source_commit`（基礎） | 建議 tag |
 |---|---|---|---|---|
-| 12.23.0 | `v12.23.0-boss-trio-r1` | 見 `v12.23.0` 的 tag 目標 | `de9d461f` | `v12.23.0` |
+| 12.23.0 | `v12.23.0-boss-trio-r1` | `eb37242` | `de9d461f` | [`v12.23.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.23.0) |
 | 12.22.0 | `v12.22.0-same-kind-pacing-r1` | `bc1226b` | `b99df9b8` | [`v12.22.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.22.0) |
 | 12.21.0 | `v12.21.0-boss-challenge-r1` | `4114d57` | `5dd45a2d` | [`v12.21.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.21.0) |
 | 12.20.0 | `v12.20.0-two-boss-rules-r1` | `ab73750` | `0f0f3c13` | [`v12.20.0`](https://github.com/xdxd-lab/plush_rescue/releases/tag/v12.20.0) |
