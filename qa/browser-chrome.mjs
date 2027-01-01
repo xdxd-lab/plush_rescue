@@ -9,6 +9,8 @@
 // --experimental-websocket. Run from the repository root:
 //   node qa/browser-chrome.mjs [--shots=DIR] [--views=WxH,...] [--dialogs] [--no-pickup]
 //     [--storage-contexts] [--require-swiftshader]
+// --boss-fade runs both sizes and species, before and after WebGL restoration.
+// --dialogs includes a shorter sample of both shader paths.
 // --pickup-ui checks the XP notices and weapon choices at the four main sizes.
 // --accessibility checks forced colours, reduced motion and double-size text.
 // --tablet-hud runs only the four tablet widths, also included in the default suite.
@@ -43,6 +45,8 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {createChromeTelemetry} from './chrome-q2-telemetry.mjs';
 import {validateV3Options,assertV3State,v3Sizes} from './v3-ui-contracts.mjs';
+
+import {installFadeProbe,restoreFadeContext,measureFade} from './boss-fade.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const CHROME=process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -167,8 +171,8 @@ function send(method,params={},sessionId,timeoutMs=CDP_TIMEOUT_MS){
  });
 }
 
-const errors=[],scrolled=new Set(),webglDiagnostics=[],v3Evidence=[];
-async function openPage({width,height,mobile=false,scale=1,context=null,blockStorage=false,logInputs=false}){
+const fadeEvidence=[],errors=[],scrolled=new Set(),webglDiagnostics=[],v3Evidence=[];
+async function openPage({width,height,mobile=false,scale=1,context=null,blockStorage=false,logInputs=false,preload=null}){
  const {targetId}=await send('Target.createTarget',{url:'about:blank',...(context?{browserContextId:context}:{})});
  const {sessionId:s}=await send('Target.attachToTarget',{targetId,flatten:true});
  listeners.add(m=>{if(m.sessionId!==s)return;
@@ -177,6 +181,7 @@ async function openPage({width,height,mobile=false,scale=1,context=null,blockSto
  await send('Runtime.enable',{},s);await send('Page.enable',{},s);
  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile},s);
  if(mobile)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5},s);
+ if(preload)await send('Page.addScriptToEvaluateOnNewDocument',{source:preload},s);
  // Every input a page received, from before its own scripts run, for a failure report.
  if(logInputs)await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.__inputs=[];for(const t of ['click','keydown','pointerdown','touchstart','focus','blur'])addEventListener(t,e=>__inputs.push([t,e.isTrusted,e.target?.id||e.target?.tagName||'window',Math.round(performance.now())]),true);document.addEventListener('visibilitychange',()=>__inputs.push(['visibility',document.visibilityState,Math.round(performance.now())]));"},s);
  if(blockStorage)await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}});"},s);
@@ -386,7 +391,41 @@ async function checkAccessibility(){
  }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
 }
 
+async function checkBossFade(){
+ const full=process.argv.includes('--boss-fade');
+ const sizes=full?[[1280,720],[390,844]]:[[390,844]];
+ const evidence=[];
+ for(const aa of [true,false]){
+  const page=await openPage({width:sizes[0][0],height:sizes[0][1],mobile:!full,preload:`(${installFadeProbe})(${aa})`});
+  try{
+   await page.eval('__T.qa.setMap(0);__T.qa.game.step=()=>{};__T.qa.renderOnce()');
+   for(const phase of ['initial','restored']){
+    if(phase==='restored')await page.eval(`(${restoreFadeContext})()`);
+    for(const [width,height] of sizes){
+     if(full)await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<height},page.s);
+     await page.frames(3);
+     for(const kind of full?['big','mini']:[phase==='initial'?'big':'mini']){
+      const name=`fade-${aa?'msaa':'bayer'}-${phase}-${width}x${height}-${kind}`;
+      const row=await page.eval(`(${measureFade})('${kind}')`);
+      evidence.push({name,...row});lastDiag=evidence;
+      console.error(name,JSON.stringify(row));
+      if(full)await page.shot(name);
+      assert.deepEqual([row.w,row.h],[width,height]);
+      assert.equal(row.antialias,aa);assert.equal(row.samples>0,aa);
+      assert.deepEqual(row.branches,[aa?'coverage':'bayer']);
+      assert.equal(row.error,0);
+      assert.ok(row.clear>400&&row.ratio>(aa ? .75 : .45),'hero remains visible');
+      assert.ok(row.bossPixels>row.clear,'boss silhouette remains visible');
+     }
+    }
+   }
+  }finally{await page.close();}
+ }
+ fadeEvidence.push(...evidence);
+}
+
 async function runAll(){
+ if(!runV3&&process.argv.includes('--boss-fade'))return check('boss fade: coverage and Bayer survive WebGL restoration',checkBossFade);
  if(!runV3&&process.argv.includes('--accessibility'))return checkAccessibility();
  if(!runV3&&process.argv.includes('--pickup-ui'))return checkPickupUI();
  if(!runV3&&process.argv.includes('--tablet-hud'))return checkTabletHud();
@@ -794,6 +833,7 @@ async function gestureToEnd(page,mobile){
  }
  return log;
 }
+if(runDialogs)await check('boss fade: coverage and Bayer survive WebGL restoration',checkBossFade);
 if(runDialogs)await check('results: Tab wraps through the selected next hero and restart uses that hero',async()=>{
  const {browserContextId}=await send('Target.createBrowserContext'),page=await openPage({width:800,height:600,context:browserContextId});
  try{
@@ -909,5 +949,5 @@ try{await setup();if(selfTest)await runSelfTest();else await runAll();}
 catch(e){fatal=e;console.error(`fatal: ${e?.stack||e}`);fatalTelemetry=emitTelemetry('fatal');}
 finally{await cleanup();}
 const failed=results.filter(r=>!r.ok);
-console.log(JSON.stringify({method:'headless Google Chrome, SwiftShader-requested WebGL, DevTools-protocol input',chrome:CHROME,...(runV3?{v3Evidence}:{}),webglDiagnostics,aborted:run.aborted,fatal:fatal?String(fatal.message||fatal):null,cdpRefusedAfterAbort:run.cdpAfterAbort,selfTest:selfTest?{mode:selfTest,...selfTestReport}:undefined,passed:results.filter(r=>r.ok&&!r.note).length,failed:failed.length,notRun:results.filter(r=>r.notRun).length,consoleErrors:errors,dialogButtonsNeedingScroll:[...scrolled],dialogs,results,telemetry:telemetry.snapshot(),abortTelemetry,fatalTelemetry},null,1));
+console.log(JSON.stringify({method:'headless Google Chrome, SwiftShader-requested WebGL, DevTools-protocol input',chrome:CHROME,...(runV3?{v3Evidence}:{}),webglDiagnostics,fadeEvidence,aborted:run.aborted,fatal:fatal?String(fatal.message||fatal):null,cdpRefusedAfterAbort:run.cdpAfterAbort,selfTest:selfTest?{mode:selfTest,...selfTestReport}:undefined,passed:results.filter(r=>r.ok&&!r.note).length,failed:failed.length,notRun:results.filter(r=>r.notRun).length,consoleErrors:errors,dialogButtonsNeedingScroll:[...scrolled],dialogs,results,telemetry:telemetry.snapshot(),abortTelemetry,fatalTelemetry},null,1));
 process.exit(fatal||run.aborted||failed.length||errors.length?1:0);
