@@ -10,7 +10,7 @@ import {createCrowd} from './crowd.js';
 import {createTouchVisuals} from './touch-visuals.js';
 import {applyMapLighting,positionCameraFill} from './lighting.js';
 import {WEAPONS} from './weapons.js';
-import {createBossVisuals} from './boss-visuals.js';
+import {createBossVisuals,BOSS_VISUAL_LIMITS} from './boss-visuals.js';
 import {createEnemyVisuals,createRushOffscreen} from './enemy-visuals.js';
 import {createWeaponVisuals} from './weapon-visuals.js';
 import {createAllyVisuals,ALLY_VISUAL} from './ally-visuals.js';
@@ -73,7 +73,7 @@ const stick=new Stick(),keys=new Set(),enemies=new Map(),rescued=new Map(),bulle
 // V12.4: mtk-viewer style dots and press rings for fingers and pens (never the mouse).
 const touchFx=createTouchVisuals($('#touchFx'),{doc:document});touchFx.setEnabled(prefs.touchFx);
 const bulletGeometry=new THREE.SphereGeometry(1,12,8),bulletMaterial=new THREE.MeshBasicMaterial({color:'#d8fcff'}),bulletGlowMaterial=new THREE.MeshBasicMaterial({color:'#63e3ff',transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending});
-const fx=createEffects(THREE,scene,LIMITS),cameraDelta=cameraOffset(),cameraTarget=new THREE.Vector3();
+const fx=createEffects(THREE,scene,{...LIMITS,bosses:BOSS_VISUAL_LIMITS.bosses}),cameraDelta=cameraOffset(),cameraTarget=new THREE.Vector3();
 const names=['鈕扣街坊庭院','荒廢溫室花園','月光遊樂場'];const params=new URLSearchParams(location.search);let debugMap=params.get('map');const mapIndex=()=>{if(debugMap===null)return null;const n=Number(debugMap);if(Number.isInteger(n)&&n>=0&&n<=2)return n;const i=MAPS.findIndex(x=>x.id===debugMap);return i>=0?i:null;};
 // Sound effects and background music (audio.js, music.js); unlocked from the first gesture that starts or resumes play.
 const sfx=createAudio({getContextClass:()=>window.AudioContext||window.webkitAudioContext,volume:()=>prefs.volume,muted:()=>prefs.muted,musicVolume:()=>prefs.musicVolume});
@@ -119,7 +119,7 @@ function advanceDetails(now){
  if(state!=='idle')renderDirty=true;
  if(state==='done')garden=null;
 }
-function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,coordinatedBosses:true,sameKindPacing:true,bossChallenge:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';
+function reset(){choiceTimer.clear();renderDirty=true;clearWorld();clearInput();if(map)map.dispose();if(hero)scene.remove(hero);game=new Game({map:mapIndex(),dasherRush:true,paratroopers:true,coordinatedBosses:true,sameKindPacing:true,bossChallenge:true,trioChallenge:true,autoEquip:prefs.autoEquip,heroId:prefs.hero});game.rushOffscreen=createRushOffscreen(THREE,camera);map=buildMap(THREE,scene,game.map);stageGarden();game.obstacles=map.obstacles;game.bounds=map.bounds;Object.assign(game.player,map.spawn);hero=makePlush(THREE,{hero:true,heroId:game.heroId});hero.scale.setScalar(1.1);game.muzzleOffset=hero.userData.getMuzzleOffset();game.player.angle=Math.PI/3;scene.add(hero);$('#mapName').textContent=names[game.map];hud.game.dataset.map=MAPS[game.map]?.id||'courtyard';
  const hadFill=fill.visible;
  applyMapLighting(map.lighting,{scene,renderer,hemi,sun,rim,fill});
  lastStatus='';resetPresentation();hudView.sync(game);

@@ -71,8 +71,8 @@
     },
     {
       "path": "boss-visuals.js",
-      "bytes": 14900,
-      "sha256": "b1f6545973cf532f1290e96083fe874595fe41b787ca9a2fe6101589fc24674e"
+      "bytes": 15087,
+      "sha256": "4f4fe009ae245cbcb4c1b13405fe090827773319c40220df17fb2787e7fd2462"
     },
     {
       "path": "build-info.json",
@@ -96,8 +96,8 @@
     },
     {
       "path": "core.js",
-      "bytes": 68520,
-      "sha256": "eac0078c75fb06563680175c86874e7e1c6c5de996856e581d773537f73f2d89"
+      "bytes": 71786,
+      "sha256": "bdc07a464f41552a430134ffd6da62ed9c5750bf2d308a42838977f159bdead4"
     },
     {
       "path": "crowd.js",
@@ -131,13 +131,13 @@
     },
     {
       "path": "hud.js",
-      "bytes": 16972,
-      "sha256": "fa09c1bab7fbf88729ae39fcecdde0f2610e89bf55989ff341bb0dbd6a08e626"
+      "bytes": 18320,
+      "sha256": "caf1e260136533758dbea2e7cd56d5644b641c947cca65adddd62748cea18b12"
     },
     {
       "path": "index.html",
-      "bytes": 19073,
-      "sha256": "f0d90a61f677236920483e431c4ee64bc028b3bdded6151323d9ceb54cc9da57"
+      "bytes": 19364,
+      "sha256": "6e339cad6d1f6d5a917908d2f9140b4f177367ad1e14c1341bb51cdcb209f756"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24206,
-      "sha256": "a564e6ed29fdc166e1d3fd8b02b23f0549ac8e33b6a50d6b38ae77bb63bbc5d9"
+      "bytes": 24282,
+      "sha256": "d5eed8b6b06b7e8614ddea2801045ce08822e0e39d7351f898e10736fbc9edfc"
     },
     {
       "path": "maps.js",
@@ -221,8 +221,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 47369,
-      "sha256": "86667a72e5dcfac4e0b755d0fc229b590f3c6c8fb0218f5e8f70d5f38f001b22"
+      "bytes": 47851,
+      "sha256": "05dd39c65946e7056c22c4bae2df8410cc1edaf77890a6a825e2bb7dbe50c195"
     },
     {
       "path": "touch-visuals.js",
@@ -231,8 +231,8 @@
     },
     {
       "path": "ui.js",
-      "bytes": 16164,
-      "sha256": "7fddb7e707f83c9b265e84ac91465952ecdec28f483cb4efdb2535a5a9edde58"
+      "bytes": 16379,
+      "sha256": "2755de31f469f1454f3390f626bef929d747eed115a46497d0a6b796fa6a1715"
     },
     {
       "path": "vendor/THREE-LICENSE.txt",
