@@ -131,8 +131,8 @@
     },
     {
       "path": "hud.js",
-      "bytes": 18320,
-      "sha256": "caf1e260136533758dbea2e7cd56d5644b641c947cca65adddd62748cea18b12"
+      "bytes": 18513,
+      "sha256": "cdb02e9994c7dac4cb20324bea9f405cc967c6c7a0e04a07d132b718ad2da682"
     },
     {
       "path": "index.html",

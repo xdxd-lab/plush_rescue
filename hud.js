@@ -74,7 +74,9 @@ export function createHud({doc,heroNames}){
  function placeMarkers(project,width,height){
   if(hud.bossSecond.hidden)return;
   lastProjection=project;
-  const top=noticePriority===4?Math.max(height*.25,belowHud)+warningHeight+18:belowHud+18;
+  const trioBanner=!hud.bossThird.hidden&&challengeNotice?.showing;
+  const top=noticePriority===4||trioBanner
+   ?Math.max(height*(trioBanner ? .26 : .25),belowHud)+warningHeight+18:belowHud+18;
   const points=rows.slice(0,hud.bossThird.hidden?2:3).map(({enemy:e})=>{
    const crown=project(e.x,e.boss==='big'?3.9:2.8,e.z);
    if(!crown||crown.x<0||crown.x>width||crown.y>height)return null;
@@ -88,7 +90,7 @@ export function createHud({doc,heroNames}){
   }
   // A tall warning can push both crowns down onto the hero. Leave a
   // clear centre between the two badges when they reach the hero's face.
-  if(noticePriority===4){
+  if(noticePriority===4||trioBanner){
    const hero=project(player.x,1,player.z);
    if(hero){
     const near=p=>p&&Math.abs(p.x-hero.x)<42&&Math.abs(p.y-hero.y)<42;
@@ -99,6 +101,7 @@ export function createHud({doc,heroNames}){
     }
    }
   }
+  // Move the third badge sideways only when a badge or the hero blocks it.
   const c=points[2];
   if(c){
    const hero=project(player.x,1,player.z);
