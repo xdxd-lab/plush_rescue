@@ -25,7 +25,7 @@ export function bossKind(minute) {
 // A rescued boss shrinks into a small helper for ALLY.duration seconds of game
 // time (frozen while paused or choosing), then leaves happily over ALLY.leave.
 // Damage is a small share of the current enemy health: symbolic, not a weapon.
-// No capacity cap: only one minute admits two arrivals, so few helpers
+// No capacity cap: only challenge minutes admit multiple arrivals, so few helpers
 // overlap and every helper serves its full time. Allies never call this.random().
 export const ALLY = Object.freeze({
   duration: 30,
@@ -227,6 +227,7 @@ export class Game {
     coordinatedBosses = false,
     sameKindPacing = false,
     bossChallenge = false,
+    trioChallenge = false,
     paratroopers = false
   } = {}) {
     this.spits = 0;
@@ -235,6 +236,11 @@ export class Game {
     this.upgradeVariety = Boolean(upgradeVariety);
     this.enemyVariety = Boolean(enemyVariety);
     // Opt in at the game entry point. Legacy simulations keep their exact state.
+    if (trioChallenge) {
+      coordinatedBosses = sameKindPacing = true;
+      this.trio = null;
+      this.trioDeadline = this.trioRetry = 0;
+    }
     if (coordinatedBosses) this.coordinatedBosses = true;
     if (coordinatedBosses && sameKindPacing) this.sameKindReadyAt = 0;
     if (coordinatedBosses && bossChallenge) {
@@ -531,7 +537,14 @@ export class Game {
       for (let i = this.hazards.length - 1; i >= 0; i--)
         if (this.hazards[i].ownerId === enemy.id) this.hazards.splice(i, 1);
     }
-    if (enemy.boss && this.sameKindReadyAt !== undefined) this.sameKindReadyAt = 0;
+    if (enemy.boss && this.trio?.remaining.includes(enemy.id)) {
+      const ids = this.trio.remaining;
+      ids.splice(ids.indexOf(enemy.id), 1);
+      if (!ids.length) this.events.push({ kind: 'trioComplete' });
+    }
+    if (enemy.boss && this.sameKindReadyAt !== undefined &&
+        !(this.trio && this.hasBossPair() && this.enemies.filter(e => e.boss).every(e => e.boss === this.lastTrioKind)))
+      this.sameKindReadyAt = 0;
     if (enemy.boss && this.challenge) {
       const { remaining } = this.challenge;
       const slot = remaining.indexOf(enemy.id);
@@ -1436,10 +1449,62 @@ export class Game {
     this.challenge = { ids, remaining: [...ids], added: additions.length };
     this.events.push({ kind: 'challengeStart', added: additions.length });
   }
+  trioPositions(bosses) {
+    const p = this.player;
+    // Bisect the shorter arc of the existing bearings. Never move survivors.
+    const angles = bosses.map(e => Math.atan2(e.x-p.x, e.z-p.z));
+    let bearing = angles[0] ?? Math.atan2(-p.x, -p.z);
+    if (angles.length === 2) {
+      const diff = angles[1] - bearing;
+      bearing += Math.atan2(Math.sin(diff), Math.cos(diff)) / 2;
+    }
+    const needed = 3 - bosses.length;
+    let best = [];
+    // Rotate the whole fan only on an empty field. No random draws.
+    for (let i = 0; i < (bosses.length ? 1 : 12); i++) {
+      const center = bearing + i * Math.PI / 6;
+      const additions = [];
+      for (const distance of [12, 9, 6]) {
+        for (const offset of [0,-2,2,-1,1,-3,3,-4,4]) {
+          const a = center + offset * Math.PI / 12;
+          if (angles.some(b => Math.cos(a-b) < -1e-9)) continue;
+          const e = this.bossCandidate('mini', 15, a, distance);
+          if (Math.max(Math.abs(e.x), Math.abs(e.z)) > this.bounds - e.radius ||
+              this.obstacles.some(o => Math.hypot(o.x-e.x, o.z-e.z) < o.r + e.radius) ||
+              this.blocksWaveExit(e) ||
+              [...bosses,...additions].some(b => Math.hypot(b.x-e.x,b.z-e.z) < b.radius+e.radius+.5)) continue;
+          additions.push(e);
+          if (additions.length === needed) return additions;
+        }
+      }
+      if (additions.length > best.length) best = additions;
+    }
+    return best;
+  }
+  tryTrio() {
+    const bosses = this.enemies.filter(e => e.boss);
+    const additions = this.trioPositions(bosses);
+    if (bosses.length + additions.length < 3 && this.time + 1e-9 < this.trioDeadline) {
+      this.trioRetry = Math.min(this.trioDeadline, this.time + .25);
+      return;
+    }
+    this.trioRetry = this.trioDeadline = 0;
+    for (const e of additions) this.admitBoss(e);
+    const ids = bosses.concat(additions).map(e => e.id);
+    if (ids.length !== 3) return;
+    this.trio = { ids, remaining: [...ids], added: additions.length };
+    this.events.push({ kind: 'trioStart', added: additions.length });
+  }
   scheduleBosses() {
     while (this.time + 1e-9 >= this.nextBossMinute * 60) {
       const minute = this.nextBossMinute++,
         kind = bossKind(minute);
+      if (minute === 15 && this.trio === null) {
+        this.pendingBoss = null;
+        this.trioDeadline = minute * 60 + 3;
+        if (this.challengeDeadline) this.challengeDeadline = this.challengeRetry = 0;
+        continue;
+      }
       if (minute === 9 && this.challenge === null) {
         this.pendingBoss = null;
         this.challengeDeadline = minute * 60 + 3;
@@ -1449,6 +1514,7 @@ export class Game {
         this.pendingBoss = { kind, minute };
     }
     if (this.challengeDeadline && this.time + 1e-9 >= this.challengeRetry) this.tryChallenge();
+    if (this.trioDeadline && this.time + 1e-9 >= this.trioRetry) this.tryTrio();
     if (this.pendingBoss && this.spawnBoss(this.pendingBoss.kind, this.pendingBoss.minute))
       this.pendingBoss = null;
   }
@@ -1474,7 +1540,7 @@ export class Game {
   // it can still walk away. Predicting pursuit here makes kiting suppress casts.
   bossPattern(owner) {
     const big = owner.boss === 'big', p = this.player;
-    const other = this.enemies.find(e => e.boss && e !== owner);
+    const others = this.enemies.filter(e => e.boss && e !== owner);
     const patterns = big ? [[3, 2.3, 3.1], [1, 2.3, 3.1], [1, 1, 1.6]]
                          : [[1, 1.7, 2.3], [1, 1, 1.6]];
     for (const [count, radius, distance] of patterns) {
@@ -1484,8 +1550,8 @@ export class Game {
         if (count === 3 && Math.hypot(3.8 - Math.abs(x), z) <= radius + .35) continue;
         const exit = { x: p.x + x, z: p.z + z };
         if (!this.clearSegment(p, exit, .4)) continue;
-        if (other && (other.x - p.x) * x + (other.z - p.z) * z > 0 &&
-            segmentCircleHit(p.x, p.z, exit.x, exit.z, other.x, other.z, other.radius + .42) !== null) continue;
+        if (others.some(other => (other.x - p.x) * x + (other.z - p.z) * z > 0 &&
+            segmentCircleHit(p.x, p.z, exit.x, exit.z, other.x, other.z, other.radius + .42) !== null)) continue;
         return { count, radius, exit };
       }
     }
@@ -1500,6 +1566,7 @@ export class Game {
   stepCoordinatedBosses(dt, hold) {
     // The most overdue in-range boss goes first. No separate queue can
     // retain a rescued boss or let a distant one block the next cast.
+    const trio = this.trio?.remaining.length === 3;
     let next = null;
     for (const e of this.enemies) if (e.boss) {
       e.skillTimer -= dt;
@@ -1508,7 +1575,10 @@ export class Game {
         e.skillTimer = 0;
         continue;
       }
-      if (!next || e.skillTimer < next.skillTimer ||
+      // In a trio the different cooldowns must not let a big boss lap a mini.
+      if (trio) {
+        if (!next || (e.lastTurn ?? -1) < (next.lastTurn ?? -1)) next = e;
+      } else if (!next || e.skillTimer < next.skillTimer ||
           (e.skillTimer === next.skillTimer && e.id < next.id)) next = e;
     }
     if (!next || hold || this.hazards.some(h => h.kind !== 'spit')) return;
@@ -1518,6 +1588,7 @@ export class Game {
     const expires = this.time + (next.boss === 'big' ? 1.4 : 1.2) + .55;
     if (!this.rushDeadline && this.time < warning && expires >= warning) return;
     if (this.time + 1e-9 < this.sameKindReadyAt) return;
+    if (trio) next.lastTurn = this.time;
     const plan = this.bossPattern(next);
     const paired = this.sameKindReadyAt !== undefined && this.enemies.some(e => e !== next && e.boss === next.boss);
     const spacing = next.boss === 'big' ? 3.7 : 4.45;
@@ -1532,6 +1603,7 @@ export class Game {
       return;
     }
     delete next.skippedCast;
+    if (trio) this.lastTrioKind = next.boss;
     if (paired) this.sameKindReadyAt = this.time + spacing;
     const { x, z } = this.player;
     this.addHazard(next, x, z, plan.radius);
