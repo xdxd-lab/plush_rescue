@@ -45,7 +45,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {createChromeTelemetry} from './chrome-q2-telemetry.mjs';
 import {validateV3Options,assertV3State,v3Sizes} from './v3-ui-contracts.mjs';
-import {startChromeGuardian,ownedGroupAlive,signalBrowser} from './chrome-guardian.mjs';
+import {startChromeGuardian,groupExists,signalBrowser} from './chrome-guardian.mjs';
 
 import {installFadeProbe,restoreFadeContext,measureFade} from './boss-fade.mjs';
 
@@ -87,25 +87,34 @@ async function stopBrowser(){
   if(!await exited(chrome,3000)){signalBrowser(chrome,chromeStarted,'SIGKILL');await exited(chrome,2000);}
  }
  // Helpers can outlive the browser for a moment and still write to the profile.
- if(chrome){for(let i=0;i<30&&ownedGroupAlive(chrome.pid,chromeStarted);i++){signalBrowser(chrome,chromeStarted,'SIGKILL');await sleep(100);}}
+ if(chrome){for(let i=0;i<30&&groupExists(chrome.pid);i++){signalBrowser(chrome,chromeStarted,'SIGKILL');await sleep(100);}}
 }
 // Stop everything the run started; later CDP calls from a still-running check are refused.
 async function abortRun(reason){if(run.aborted)return;run.aborted=reason;console.error(`ABORT ${reason}`);
  abortTelemetry=emitTelemetry('abort');await stopBrowser();}
 async function removeBrowserProfile(){
+  if(profile&&groupExists(chrome?.pid)){
+   console.error(`Chrome process group ${chrome.pid} remains; retaining profile ${profile} because surviving helpers cannot be confirmed stopped`);
+   return false;
+  }
   // Chrome may still be writing while it exits; remove until the directory is really gone.
-  const removeProfile=async()=>{for(let i=0;profile&&i<10&&fs.existsSync(profile);i++){try{fs.rmSync(profile,{recursive:true,force:true});}catch{}if(fs.existsSync(profile))await sleep(300);}};
-  await removeProfile();if(profile){await sleep(500);await removeProfile();}
-  if(profile&&fs.existsSync(profile))console.error('could not remove '+profile);
+  const removeProfile=async()=>{for(let i=0;profile&&i<10&&fs.existsSync(profile);i++){
+   if(groupExists(chrome?.pid)){console.error(`Chrome process group ${chrome.pid} reappeared; retaining profile ${profile}`);return false;}
+   try{fs.rmSync(profile,{recursive:true,force:true});}catch{}if(fs.existsSync(profile))await sleep(300);
+  }return !profile||!fs.existsSync(profile);};
+  if(!await removeProfile())return false;
+  if(profile){await sleep(500);if(!await removeProfile())return false;}
+  if(profile&&fs.existsSync(profile)){console.error('could not remove '+profile);return false;}
+  return true;
 }
-let cleaning=null;
+let cleaning=null,cleanupFailure=null;
 function cleanup(){
  return cleaning??=(async()=>{
   await stopBrowser();
   if(server){server.closeAllConnections?.();await new Promise(r=>server.close(()=>r()));}
   if(blackhole){for(const sock of blackhole.sockets)sock.destroy();await new Promise(r=>blackhole.close(()=>r()));}
-  await removeBrowserProfile();
-  if(ownedGroupAlive(chrome?.pid,chromeStarted)||(profile&&fs.existsSync(profile)))guardian?.recover();
+  if(!await removeBrowserProfile())cleanupFailure='Chrome process group or its profile remains after cleanup';
+  if(groupExists(chrome?.pid)||(profile&&fs.existsSync(profile)))guardian?.recover();
   else await guardian?.stop();
  })();
 }
@@ -142,9 +151,9 @@ for(let attempt=1;attempt<=2;attempt++){
  if(port)break;
  if(attempt===2)throw new Error('Chrome did not open a DevTools port after 2 attempts');
  await stopBrowser();
- await removeBrowserProfile();
+ if(!await removeBrowserProfile())throw new Error('Chrome process group or profile remains after startup retry cleanup');
  if(guardian){
-  if(ownedGroupAlive(chrome?.pid,chromeStarted))throw new Error('Chrome process group still alive after startup retry cleanup');
+  if(groupExists(chrome?.pid))throw new Error('Chrome process group still alive after startup retry cleanup');
   await guardian.stop();guardian=null;
  }
  if(run.aborted)throw new Error(run.aborted);
@@ -955,4 +964,4 @@ catch(e){fatal=e;console.error(`fatal: ${e?.stack||e}`);fatalTelemetry=emitTelem
 finally{await cleanup();}
 const failed=results.filter(r=>!r.ok);
 console.log(JSON.stringify({method:'headless Google Chrome, SwiftShader-requested WebGL, DevTools-protocol input',chrome:CHROME,...(runV3?{v3Evidence}:{}),webglDiagnostics,fadeEvidence,aborted:run.aborted,fatal:fatal?String(fatal.message||fatal):null,cdpRefusedAfterAbort:run.cdpAfterAbort,selfTest:selfTest?{mode:selfTest,...selfTestReport}:undefined,passed:results.filter(r=>r.ok&&!r.note).length,failed:failed.length,notRun:results.filter(r=>r.notRun).length,consoleErrors:errors,dialogButtonsNeedingScroll:[...scrolled],dialogs,results,telemetry:telemetry.snapshot(),abortTelemetry,fatalTelemetry},null,1));
-process.exit(fatal||run.aborted||failed.length||errors.length?1:0);
+process.exit(fatal||run.aborted||failed.length||errors.length||cleanupFailure?1:0);

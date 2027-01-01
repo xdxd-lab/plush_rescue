@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawn,execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {startChromeGuardian,ownedGroupAlive,signalBrowser} from './chrome-guardian.mjs';
+import {startChromeGuardian,groupExists,signalBrowser} from './chrome-guardian.mjs';
 import {classifyBackend} from './e6-backend.mjs';
 
 const root=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
@@ -98,7 +98,7 @@ async function portRefused(port){
  return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});let done=false;const finish=value=>{if(done)return;done=true;socket.destroy();resolve(value);};
  socket.setTimeout(1000,()=>finish(false));socket.once('connect',()=>finish(false));socket.once('error',e=>finish(e.code==='ECONNREFUSED'));});
 }
-async function groupGone(pid,started){return !pid||!ownedGroupAlive(pid,started);}
+async function groupGone(child){return !child?.pid||!groupExists(child.pid);}
 async function childExited(child,ms){if(!child||child.exitCode!==null||child.signalCode!==null)return true;return new Promise(resolve=>{const timer=setTimeout(()=>resolve(false),ms);child.once('exit',()=>{clearTimeout(timer);resolve(true);});});}
 async function measure(scenario,run){
  const deadline=Date.now()+config.roundDeadlineMs,remaining=()=>{if(interrupted)throw Error('interrupted '+interrupted);const ms=deadline-Date.now();if(ms<=0)throw Error('round deadline exceeded');return ms;};
@@ -169,8 +169,8 @@ async function measure(scenario,run){
   try{
    if(chrome?.pid){
     if(!await childExited(chrome,3000)){signalBrowser(chrome,chromeStarted,'SIGKILL');if(!await childExited(chrome,2000))cleanupErrors.push('Chrome did not exit');}
-    for(let i=0;i<30&&!await groupGone(chrome.pid,chromeStarted);i++){signalBrowser(chrome,chromeStarted,'SIGKILL');await sleep(100);}
-    if(!await groupGone(chrome.pid,chromeStarted))cleanupErrors.push('owned Chrome process group remains');
+    for(let i=0;i<30&&!await groupGone(chrome);i++){signalBrowser(chrome,chromeStarted,'SIGKILL');await sleep(100);}
+    if(!await groupGone(chrome))cleanupErrors.push('Chrome process group remains; retained profile because any surviving helpers could not be verified');
     for(let i=0;i<20&&!await portRefused(port);i++)await sleep(100);
     if(!await portRefused(port))cleanupErrors.push('owned DevTools port remains open');
     browserStopped=cleanupErrors.length===0;

@@ -23,13 +23,16 @@ export function startChromeGuardian(){
   clearInterval(runnerWatch);
   process.kill(process.pid,'SIGTERM');
  },500).unref();
- const child=spawn(process.execPath,[script,'--guardian'],{stdio:['ignore','ignore','ignore','ipc'],detached:true});
+ const child=spawn(process.execPath,[script,'--guardian'],{stdio:['ignore','ignore','inherit','ipc'],detached:true});
  let stopped=false;
  return {
   arm(pid,profile){
    if(!pid)return null; // spawn errors are reported by the ChildProcess
    const id=identity(pid);
-   if(!id||id.pgid!==pid)return null;
+   if(!id||id.pgid!==pid){
+    console.warn(`Chrome guardian: process identity unavailable for child ${pid}; parent will retain direct-child cleanup, guardian cannot safely recover its group after parent exit`);
+    return null;
+   }
    child.send({type:'arm',pid,profile,started:id.started});return id.started;
   },
   async stop(){
@@ -45,17 +48,27 @@ export function startChromeGuardian(){
  };
 }
 
-export function ownedGroupAlive(pid,started){
- if(!Number.isSafeInteger(pid)||pid<=1||!started)return false;
- try{process.kill(-pid,0);}catch(e){if(e.code==='ESRCH')return false;}
- const id=identity(pid);
- if(id)return id.pgid===pid&&id.started===started;
- try{const {stdout}=spawnSync('ps',['-Ao','pgid='],{encoding:'utf8'});return stdout.split(/\s+/).includes(String(pid));}catch{return false;}
+export function groupExists(pid){
+ if(!Number.isSafeInteger(pid)||pid<=1)return false;
+ try{process.kill(-pid,0);return true;}catch(e){return e.code!=='ESRCH';}
 }
-// Without ps, only the harness with a live ChildProcess may send a signal.
+export function ownedGroupAlive(pid,started,child=null){
+ if(!Number.isSafeInteger(pid)||pid<=1)return false;
+ if(child?.pid===pid&&child.exitCode===null&&child.signalCode===null)return true;
+ if(!groupExists(pid))return false;
+ const id=identity(pid);
+ // Once the direct child handle is gone, group existence alone is insufficient:
+ // the leader may have exited and its PID may have been reused.
+ return identityOwnsGroup(pid,started,id);
+}
+export function identityOwnsGroup(pid,started,id){
+ return Number.isSafeInteger(pid)&&pid>1&&typeof started==='string'&&started.length>0&&
+  Boolean(id&&id.pgid===pid&&id.started===started);
+}
+// The live ChildProcess handle is authoritative for the direct child we spawned.
+// A mismatched or unavailable ps start-time read must not block its cleanup.
 export function signalBrowser(child,started,signal){
  if(!child?.pid)return;
- if(started)return signalOwnedGroup(child.pid,started,signal);
  if(child.exitCode===null&&child.signalCode===null){
   try{process.kill(-child.pid,signal);}catch{}
  }
@@ -66,14 +79,15 @@ function signalOwnedGroup(pid,started,signal){
 }
 
 async function cleanupOwned({pid,profile,started}){
- const ownedGroup=()=>ownedGroupAlive(pid,started);
  const signalOwned=(signal)=>signalOwnedGroup(pid,started,signal);
  signalOwned('SIGTERM');
- for(let i=0;i<30&&ownedGroup();i++)await sleep(100);
- signalOwned('SIGKILL');
- for(let i=0;i<20&&ownedGroup();i++)await sleep(100);
- if(!ownedGroup()&&profile&&path.basename(profile).startsWith('plush-')){
+ for(let i=0;i<30&&groupExists(pid);i++)await sleep(100);
+ if(groupExists(pid)&&ownedGroupAlive(pid,started))signalOwned('SIGKILL');
+ for(let i=0;i<20&&groupExists(pid);i++)await sleep(100);
+ if(!groupExists(pid)&&profile&&path.basename(profile).startsWith('plush-')){
   try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}catch{}
+ }else if(groupExists(pid)){
+  console.warn(`Chrome guardian: group ${pid} remains or its identity cannot be verified; left profile in place and sent no unverified signal`);
  }
 }
 
