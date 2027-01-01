@@ -1,8 +1,8 @@
 {
-  "version": "12.22.0",
-  "revision": "v12.22.0-same-kind-pacing-r1",
-  "source_commit": "b99df9b8eec9785c00435988fdcfc0450b6403e1",
-  "layout": "Static V12.22.0: same-kind boss pacing",
+  "version": "12.23.0",
+  "revision": "v12.23.0-boss-trio-r1",
+  "source_commit": "de9d461f8ea36e82addaafab6c32470e39e39f43",
+  "layout": "Static V12.23.0: fifteenth-minute boss trio",
   "files": [
     {
       "path": "assets/polar-portrait.webp",
@@ -76,8 +76,8 @@
     },
     {
       "path": "build-info.json",
-      "bytes": 310,
-      "sha256": "f9531cef259ce28b93fbb9eb5508aa49cebfd0c288804454f4d7a16b02b5c6a8"
+      "bytes": 303,
+      "sha256": "8b45c363d021ef97689bdd5f4cf6d2e70b3f037180ac76594e04ee2787856740"
     },
     {
       "path": "camera.js",
@@ -136,8 +136,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 19364,
-      "sha256": "6e339cad6d1f6d5a917908d2f9140b4f177367ad1e14c1341bb51cdcb209f756"
+      "bytes": 19357,
+      "sha256": "fbb1a5e45f270c2f38044805ba86ba4197a5d690a628d5bde20327cbfb2f7bec"
     },
     {
       "path": "input-controller.js",
@@ -176,8 +176,8 @@
     },
     {
       "path": "main.js",
-      "bytes": 24282,
-      "sha256": "d5eed8b6b06b7e8614ddea2801045ce08822e0e39d7351f898e10736fbc9edfc"
+      "bytes": 24275,
+      "sha256": "b519a34844a4e77aab593a669c077d1a35df4229bd5f4403eb4369b58058fb69"
     },
     {
       "path": "maps.js",
