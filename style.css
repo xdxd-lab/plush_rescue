@@ -135,12 +135,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* Paired crown labels follow the same letter and accent as the two rows. */
 .boss-marker{position:absolute;z-index:1;pointer-events:none;left:-13px;top:-13px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid currentColor;background:#312238;color:#ffdc94;font:bold 15px/1 system-ui;box-shadow:0 2px 4px #1c1229aa}
 #bossMark2{border-radius:7px}
-#bossMark2,.paired #bossName2{color:#97eeef}
-.paired #bossName{color:#ffdc94}
-@media(forced-colors:none){.paired #bossFill2{background:linear-gradient(90deg,#a0efcf,#65cfef)}}
-#bossMark3,.paired #bossName3{color:#ffb5e7}
+#bossMark2,.paired b[data-badge="乙"]{color:#97eeef}
+.paired b[data-badge="甲"]{color:#ffdc94}
+@media(forced-colors:none){.paired i[data-badge="乙"]{background:linear-gradient(90deg,#a0efcf,#65cfef)}}
+#bossMark3,.paired b[data-badge="丙"]{color:#ffb5e7}
 #bossMark3{border-radius:50% 50% 5px 5px}
-@media(forced-colors:none){.paired #bossFill3{background:linear-gradient(90deg,#ffbee6,#cfa3ff)}}
+@media(forced-colors:none){.paired i[data-badge="丙"]{background:linear-gradient(90deg,#ffbee6,#cfa3ff)}}
 #bossPanel.trio .boss-row{margin:0;min-height:18px}
 #bossPanel.trio small{display:none}
 /* Keep two lines of enlarged wave instructions above the player. */

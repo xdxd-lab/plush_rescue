@@ -203,3 +203,63 @@ test('trio countdown, accessible third bar and concurrent completion announcemen
  assert.equal(h.els.bossMark3.hidden,true);
  h.tick(3);h.sync(g);assert.equal(h.els.noticeLive.textContent,'雙首領挑戰完成！');
 });
+
+test('trio survivors keep their badges, bar colours and projections through refills',async()=>{
+ const {Game}=await import('../core.js');
+ const p=page(),h=createHud({doc:p.doc,heroNames:{}}),g=new Game({trioChallenge:true});
+ g.start();g.time=900;g.nextBossMinute=15;g.scheduleBosses();
+ const [a,b,c]=g.enemies;
+ const project=()=>h.placeMarkers(x=>({x,y:300}),390,844);
+ const badges=()=>[h.els.bossMark,h.els.bossMark2,h.els.bossMark3].map(m=>!m.hidden);
+ const bars=(letters)=>{
+  for(const [i,letter] of [...letters].entries()){
+   const suffix=['','2','3'][i],name=h.els['bossName'+suffix];
+   assert.equal(name.textContent[0],letter);
+   assert.equal(name.attrs['data-badge'],letter);
+   assert.equal(h.els['bossFill'+suffix].attrs['data-badge'],letter);
+  }
+ };
+ a.x=60;b.x=160;c.x=260;
+ h.sync(g);project();bars('甲乙丙');
+ g.rescueEnemy(a);g.enemies.reverse();b.x=170;c.x=270;
+ h.sync(g);project();bars('乙丙');
+ assert.deepEqual(badges(),[false,true,true]);
+ assert.deepEqual(p.writes.filter(w=>w[2]==='transform').slice(-2),[
+  ['#bossMark2','style','transform','translate(170px,288px)'],
+  ['#bossMark3','style','transform','translate(270px,288px)']]);
+ g.rescueEnemy(b);h.sync(g);project();
+ assert.deepEqual(badges(),[false,false,false]);
+ assert.doesNotMatch(h.els.bossName.textContent,/甲|乙|丙/);
+ assert.equal(g.spawnBoss('mini',16),true);
+ g.enemies.find(e=>e!==c).x=80;
+ h.sync(g);project();bars('甲丙');
+ assert.deepEqual(badges(),[true,false,true]);
+});
+
+test('rescuing the third boss alone immediately hides its marker',async()=>{
+ const {Game}=await import('../core.js');
+ const h=createHud({doc:page().doc,heroNames:{}}),g=new Game({trioChallenge:true});
+ g.start();g.time=900;g.nextBossMinute=15;g.scheduleBosses();
+ h.sync(g);h.placeMarkers(()=>({x:200,y:250}),390,844);
+ assert.equal(h.els.bossMark3.hidden,false);
+ g.rescueEnemy(g.enemies[2]);h.sync(g);
+ assert.equal(h.els.bossMark3.hidden,true);
+ assert.equal(h.els.bossMark2.hidden,false);
+ assert.equal(h.els.bossMark.hidden,false);
+});
+
+test('a blocked dual completion survives trio enrollment and is announced exactly once',async()=>{
+ const {Game}=await import('../core.js');
+ const p=page(),h=createHud({doc:p.doc,heroNames:{}}),g=new Game({trioChallenge:true,bossChallenge:true});
+ g.start();g.time=540;g.nextBossMinute=9;g.scheduleBosses();h.sync(g);
+ g.rush={active:true,exit:{...g.player},at:900,length:5};
+ for(const e of [...g.enemies])g.rescueEnemy(e);
+ h.sync(g);assert.match(h.els.notice.textContent,/衝鋒/);
+ g.time=900;g.nextBossMinute=15;g.scheduleBosses();h.sync(g);
+ g.rush=null;h.sync(g);assert.match(h.els.notice.textContent,/三首領挑戰/);
+ h.tick(3);h.sync(g);assert.equal(h.els.notice.textContent,'雙首領挑戰完成！');
+ h.tick(3);h.sync(g);assert.equal(h.noticeTimer,0);
+ for(const id of ['#notice','#noticeLive']){
+  assert.equal(p.writes.filter(w=>w[0]===id&&w[1]==='text'&&w[2]==='雙首領挑戰完成！').length,1);
+ }
+});

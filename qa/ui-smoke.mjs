@@ -76,7 +76,7 @@ function setup(storageDenied=false,{seed={},realVisuals=false,width=390,height=8
  const counters={clear:0,sync:0,update:[]};const visual={clear(){counters.clear++},sync(){counters.sync++},update(dt){counters.update.push(dt)},styleBullet(){}};
  const windowEvents={};
  // Stand-ins for imports that need WebGL, canvas text or real map/model geometry.
- const stubs={THREE:{...actualTHREE,WebGLRenderer:Renderer},MAPS:[{id:'courtyard'},{id:'greenhouse'},{id:'park'}],buildMap:()=>({dispose(){},obstacles:[],bounds:18,spawn:{x:0,z:4},lighting:{}}),makePlush(){const g=new actualTHREE.Group();g.userData={radius:.5,getMuzzleOffset(target){return Object.assign(target||{},{x:.3,y:.6,z:.8})},animate(){}};return g},createCrowd:()=>({clear(){},sync(){},stats:{}}),createEffects:()=>({clear(){},burst(){},update(){},shadows(){}}),createWeaponVisuals:realVisuals?createWeaponVisuals:()=>visual,applyMapLighting(){},positionCameraFill(){}};
+ const stubs={THREE:{...actualTHREE,WebGLRenderer:Renderer},MAPS:[{id:'courtyard'},{id:'greenhouse'},{id:'park'}],buildMap:()=>({dispose(){},obstacles:[],bounds:18,spawn:{x:0,z:4},lighting:{}}),makePlush(){const g=new actualTHREE.Group();g.userData={radius:.5,getMuzzleOffset(target){return Object.assign(target||{},{x:.3,y:.6,z:.8})},animate(){}};return g},createCrowd:()=>({clear(){},sync(){},stats:{}}),createEffects:(three,scene,limits)=>({limits,clear(){},burst(){},update(){},shadows(){}}),createWeaponVisuals:realVisuals?createWeaponVisuals:()=>visual,applyMapLighting(){},positionCameraFill(){}};
  for(const name of Object.keys(stubs))assert.ok(name in MAIN_IMPORTS,`stub ${name} is not imported by main.js`);
  const context=vm.createContext({...MAIN_IMPORTS,...stubs,console,document,localStorage,URLSearchParams,location:{search},innerWidth:width,innerHeight:height,devicePixelRatio:1,performance:{now:()=>clock.t},requestAnimationFrame:()=>{}});
  context.window=context;context.addEventListener=(t,f)=>{(windowEvents[t]??=[]).push(f)};
@@ -224,6 +224,24 @@ check('trio renders all three bodies and resets on map change or restart',()=>{
   assert.equal(t.qa.game.trio,null);
   assert.equal(t.el('bossThird').hidden,true);
   assert.equal(t.qa.bossVisuals.stats.bosses,0);
+ }
+});
+check('contact shadows fit the hero, a full crowd, three bosses and all rescued friends',()=>{
+ const scene=new actualTHREE.Scene(),limits=run('fx.limits');
+ const canvas={getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})};
+ const previous=globalThis.document;
+ try{
+  globalThis.document={createElement:()=>canvas};
+  const effects=MAIN_IMPORTS.createEffects(actualTHREE,scene,limits);
+  const point={x:0,z:0},crowd=Array(core.LIMITS.enemies).fill(point),friends=Array(core.LIMITS.rescued).fill(point);
+  const bosses=Array(3).fill({...point,boss:'mini'});
+  effects.shadows(point,[...crowd,...bosses],friends);
+  const contacts=scene.children.find(mesh=>mesh.isInstancedMesh&&mesh.geometry.type==='PlaneGeometry');
+  assert.equal(contacts.count,1+crowd.length+3+friends.length);
+  assert.ok(contacts.instanceMatrix.count>=contacts.count,'shadow buffer overflow');
+ }finally{
+  if(previous===undefined)delete globalThis.document;
+  else globalThis.document=previous;
  }
 });
 check('challenge enrolls a full pair without announcing arrivals and resets on map change or restart',()=>{

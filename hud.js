@@ -44,7 +44,8 @@ export function createHud({doc,heroNames}){
  // Markers stay hidden until the first projection of both world positions.
  for(const row of rows)hudProp(row.mark,'hidden',true);
  const topbar=$('#topbar');
- let alpha,beta,player,belowHud=0,warningHeight=0,lastProjection;
+ const owners=[null,null,null];
+ let player,belowHud=0,warningHeight=0,lastProjection;
  if(typeof ResizeObserver!=='undefined'){
   const observer=new ResizeObserver(()=>{
    belowHud=Math.ceil(topbar.getBoundingClientRect().bottom+6);
@@ -55,9 +56,13 @@ export function createHud({doc,heroNames}){
   observer.observe(topbar);
   observer.observe(hud.notice);
  }
- function syncBoss(row,boss,prefix,target){
+ function syncBoss(row,boss,code,target){
+  const prefix=code<0?'':'甲乙丙'[code];
+  row.code=code;
   const hp=Math.ceil(boss.hp),big=boss.boss==='big';
   if(row.enemy!==boss||row.prefix!==prefix||row.target!==target){
+   hudAttr(row.name,'data-badge',prefix);
+   hudAttr(row.fill,'data-badge',prefix);
    row.enemy=boss;row.prefix=prefix;row.target=target;
    const label=target?(prefix?prefix+' ':'')+'挑戰·'+(big?'大首領':'小首領'):prefix?prefix+(big?' 星冠守護者':' 補丁隊長'):(big?'大首領 · 星冠守護者':'小首領 · 補丁隊長');
    hudText(row.name,label);
@@ -113,7 +118,7 @@ export function createHud({doc,heroNames}){
    }
   }
   for(let i=0;i<points.length;i++){
-   const mark=rows[i].mark,p=points[i];
+   const mark=rows[rows[i].code].mark,p=points[i];
    hudProp(mark,'hidden',!p);
    if(p)hudStyle(mark,'transform',`translate(${Math.round(p.x)}px,${Math.round(p.y)}px)`);
   }
@@ -135,7 +140,7 @@ export function createHud({doc,heroNames}){
   hurtTimer=Math.max(0,hurtTimer-dt);bumpTimer=Math.max(0,bumpTimer-dt);
   hudClass(hud.vignette,'hurt',hurtTimer>0);hudClass(hud.rescues,'bump',bumpTimer>0);
  }
- function resetFeedback(){dualPending=false;dualRemaining=undefined;challengeNotice=null;hudText(hud.noticeLive,'');arrivals.clear();announcing=null;noticeTimer=noticePriority=hurtTimer=bumpTimer=0;hudText(hud.notice,'');hudProp(hud.notice,'className','');}
+ function resetFeedback(){owners.fill(null);dualPending=false;dualRemaining=undefined;challengeNotice=null;hudText(hud.noticeLive,'');arrivals.clear();announcing=null;noticeTimer=noticePriority=hurtTimer=bumpTimer=0;hudText(hud.notice,'');hudProp(hud.notice,'className','');}
  function syncChallenge(challenge,first,second,third){
   const complete=!challenge.remaining.length;
   if(challengeNotice?.source!==challenge||challengeNotice.complete!==complete){
@@ -179,25 +184,32 @@ export function createHud({doc,heroNames}){
     second=first;first=e;
    }else second=e;
   }
-  // Keep the surviving boss's letter even through a solo interval.
+  // Keep badges attached to entities, independent of the compact bar order.
+  for(let i=0;i<owners.length;i++){
+   const e=owners[i];
+   if(e!==first&&e!==second&&e!==third)owners[i]=null;
+  }
   if(second){
-   if(first===beta||second===alpha)[first,second]=[second,first];
-   alpha=first;beta=second;
+   for(const e of [first,second,third])if(e&&!owners.includes(e))owners[owners.indexOf(null)]=e;
   }
   hudProp(hud.bossPanel,'hidden',!first);
   hudProp(hud.bossSecond,'hidden',!second);
   hudClass(hud.bossPanel,'paired',!!second);
   hudProp(hud.bossThird,'hidden',!third);
   hudClass(hud.bossPanel,'trio',!!third);
-  if(!third)hudProp(rows[2].mark,'hidden',true);
   const targets=game.trio?.remaining??game.challenge?.remaining;
-  if(first)syncBoss(rows[0],first,second?'甲':'',targets?.includes(first.id));
-  if(second)syncBoss(rows[1],second,'乙',targets?.includes(second.id));
-  else for(const row of rows)hudProp(row.mark,'hidden',true);
-  if(third)syncBoss(rows[2],third,'丙',targets?.includes(third.id));
+  let row=0;
+  for(let code=0;code<owners.length;code++){
+   const e=owners[code];
+   if(second&&e)syncBoss(rows[row++],e,code,targets?.includes(e.id));
+   else hudProp(rows[code].mark,'hidden',true);
+  }
+  if(first&&!second)syncBoss(rows[0],first,-1,targets?.includes(first.id));
   // Both sets of original IDs can finish together. Queue the older result
   // behind a priority warning or the trio announcement.
-  if(game.trio&&dualRemaining&&game.challenge?.remaining.length===0)dualPending=true;
+  // A completion may already be pending when the trio takes over the banner.
+  const waiting=challengeNotice?.source===game.challenge&&challengeNotice?.complete&&challengeNotice.pending;
+  if(game.trio&&(waiting||dualRemaining&&game.challenge?.remaining.length===0))dualPending=true;
   dualRemaining=game.challenge?.remaining.length;
   if(game.trio||game.challenge)syncChallenge(game.trio||game.challenge,first,second,third);
   if(dualPending&&noticePriority<3){

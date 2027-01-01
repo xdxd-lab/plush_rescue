@@ -131,8 +131,8 @@
     },
     {
       "path": "hud.js",
-      "bytes": 18513,
-      "sha256": "cdb02e9994c7dac4cb20324bea9f405cc967c6c7a0e04a07d132b718ad2da682"
+      "bytes": 18981,
+      "sha256": "2f3c3b9fc9232b777fe775c0907d9c2e97aca1c4afc30011a0f1b0953171b9ff"
     },
     {
       "path": "index.html",
@@ -221,8 +221,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 48298,
-      "sha256": "557140f5e81b0791eb0a18f6b21484f08ecaf85339ace3ce0b03f1afb9c2f777"
+      "bytes": 48344,
+      "sha256": "f1fe4d0673dab2062ebca2bfb7539c46b1c700d164fd850521f414927e0ff22c"
     },
     {
       "path": "touch-visuals.js",
