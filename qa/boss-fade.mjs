@@ -45,12 +45,16 @@ export function measureFade(kind){
  const qa=__T.qa,{game:g,scene,camera,renderer}=qa,gl=renderer.getContext();
  g.step=()=>{};g.enemies.length=0;g.time=45;g.invuln=0;g.status='running';
  if(!g.spawnBoss(kind,kind==='big'?3:1))throw Error('cannot place boss');
+ // The frozen step cannot consume spawn events. Don't replay a previous
+ // boss's banner and effects over the next capture.
+ g.events.length=0;qa.hud.resetFeedback();
  const b=g.enemies.find(e=>e.boss),p=g.player;
  const dx=camera.position.x-p.x,dz=camera.position.z-p.z,d=2.05/Math.hypot(dx,dz);
- Object.assign(b,{x:p.x+dx*d,z:p.z+dz*d,angle:0});
+ Object.assign(b,{id:9001,x:p.x+dx*d,z:p.z+dz*d,angle:0});
+ const hero=scene.children.find(o=>o.userData.getMuzzleOffset);
+ hero.userData.animate(g.time,false);
  const shadows=renderer.shadowMap,auto=shadows.autoUpdate;
  shadows.needsUpdate=true;qa.renderOnce();shadows.autoUpdate=false;
- const hero=scene.children.find(o=>o.userData.getMuzzleOffset);
  const boss=scene.children.find(o=>o.name==='V5 plush bosses and grounded warnings');
  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
  function snap(showHero,showBoss){
