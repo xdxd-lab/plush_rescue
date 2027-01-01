@@ -79,7 +79,8 @@ export function createHud({doc,heroNames}){
  function placeMarkers(project,width,height){
   if(hud.bossSecond.hidden)return;
   lastProjection=project;
-  const trioBanner=!hud.bossThird.hidden&&challengeNotice?.showing;
+  // The opening banner can outlive the third bar after a quick rescue.
+  const trioBanner=challengeNotice?.showing&&challengeNotice.source.ids.length===3;
   const top=noticePriority===4||trioBanner
    ?Math.max(height*(trioBanner ? .26 : .25),belowHud)+warningHeight+18:belowHud+18;
   const points=rows.slice(0,hud.bossThird.hidden?2:3).map(({enemy:e})=>{

@@ -227,6 +227,10 @@ test('trio survivors keep their badges, bar colours and projections through refi
  assert.deepEqual(p.writes.filter(w=>w[2]==='transform').slice(-2),[
   ['#bossMark2','style','transform','translate(170px,288px)'],
   ['#bossMark3','style','transform','translate(270px,288px)']]);
+ // Rescuing the first target does not dismiss the opening banner.
+ h.placeMarkers((x,y)=>({x,y:y===1?400:100}),390,844);
+ assert.deepEqual(p.writes.filter(w=>w[2]==='transform').slice(-2).map(w=>w[3]),
+  ['translate(170px,237px)','translate(270px,237px)']);
  g.rescueEnemy(b);h.sync(g);project();
  assert.deepEqual(badges(),[false,false,false]);
  assert.doesNotMatch(h.els.bossName.textContent,/甲|乙|丙/);
