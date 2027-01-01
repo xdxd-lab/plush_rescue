@@ -9,6 +9,8 @@
 // --experimental-websocket. Run from the repository root:
 //   node qa/browser-chrome.mjs [--shots=DIR] [--views=WxH,...] [--dialogs] [--no-pickup]
 //     [--storage-contexts] [--require-swiftshader]
+// --boss-fade runs both sizes and species, before and after WebGL restoration.
+// --dialogs includes a shorter sample of both shader paths.
 // --pickup-ui checks the XP notices and weapon choices at the four main sizes.
 // --accessibility checks forced colours, reduced motion and double-size text.
 // --tablet-hud runs only the four tablet widths, also included in the default suite.
@@ -43,6 +45,9 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {createChromeTelemetry} from './chrome-q2-telemetry.mjs';
 import {validateV3Options,assertV3State,v3Sizes} from './v3-ui-contracts.mjs';
+import {startChromeGuardian,groupExists,signalBrowser} from './chrome-guardian.mjs';
+
+import {installFadeProbe,restoreFadeContext,measureFade} from './boss-fade.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const CHROME=process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -67,7 +72,7 @@ if(typeof WebSocket!=='function'){console.error('Needs a global WebSocket: Node 
 if(!fs.existsSync(CHROME)){console.error('Google Chrome not found; set CHROME=/path/to/chrome');process.exit(2);}
 
 // ---- lifecycle: one abort switch, one idempotent cleanup -----------------------------------
-let server=null,chrome=null,profile=null,ws=null,origin=null,seq=0,blackhole=null;
+let server=null,chrome=null,chromeStarted=null,profile=null,ws=null,origin=null,seq=0,blackhole=null,guardian=null;
 const pending=new Map(),listeners=new Set(),run={aborted:null,cdpAfterAbort:0};
 const telemetry=createChromeTelemetry({emit:line=>console.error(line)});
 let abortTelemetry=null,fatalTelemetry=null;
@@ -77,31 +82,40 @@ const exited=(child,ms)=>new Promise(r=>{if(child.exitCode!==null||child.signalC
 async function stopBrowser(){
  rejectPending(`run stopped${run.aborted?': '+run.aborted:''}`);
  try{ws?.close();}catch{}
- if(chrome&&chrome.exitCode===null&&chrome.signalCode===null){
-  // Chrome runs in its own process group (detached), so helpers go with the browser.
-  try{process.kill(-chrome.pid,'SIGTERM');}catch{}
-  if(!await exited(chrome,3000)){try{process.kill(-chrome.pid,'SIGKILL');}catch{}await exited(chrome,2000);}
+ if(chrome?.pid&&chrome.exitCode===null&&chrome.signalCode===null){
+  signalBrowser(chrome,chromeStarted,'SIGTERM');
+  if(!await exited(chrome,3000)){signalBrowser(chrome,chromeStarted,'SIGKILL');await exited(chrome,2000);}
  }
- // Helpers can outlive the browser for a moment and still write to the profile: kill the
- // rest of the group and wait until it is empty (kill(-pgid, 0) fails once nothing is left).
- if(chrome){try{process.kill(-chrome.pid,'SIGKILL');}catch{}for(let i=0;i<30;i++){try{process.kill(-chrome.pid,0);}catch{break;}await sleep(100);}}
+ // Helpers can outlive the browser for a moment and still write to the profile.
+ if(chrome){for(let i=0;i<30&&groupExists(chrome.pid);i++){signalBrowser(chrome,chromeStarted,'SIGKILL');await sleep(100);}}
 }
 // Stop everything the run started; later CDP calls from a still-running check are refused.
 async function abortRun(reason){if(run.aborted)return;run.aborted=reason;console.error(`ABORT ${reason}`);
  abortTelemetry=emitTelemetry('abort');await stopBrowser();}
 async function removeBrowserProfile(){
+  if(profile&&groupExists(chrome?.pid)){
+   console.error(`Chrome process group ${chrome.pid} remains; retaining profile ${profile} because surviving helpers cannot be confirmed stopped`);
+   return false;
+  }
   // Chrome may still be writing while it exits; remove until the directory is really gone.
-  const removeProfile=async()=>{for(let i=0;profile&&i<10&&fs.existsSync(profile);i++){try{fs.rmSync(profile,{recursive:true,force:true});}catch{}if(fs.existsSync(profile))await sleep(300);}};
-  await removeProfile();if(profile){await sleep(500);await removeProfile();}
-  if(profile&&fs.existsSync(profile))console.error('could not remove '+profile);
+  const removeProfile=async()=>{for(let i=0;profile&&i<10&&fs.existsSync(profile);i++){
+   if(groupExists(chrome?.pid)){console.error(`Chrome process group ${chrome.pid} reappeared; retaining profile ${profile}`);return false;}
+   try{fs.rmSync(profile,{recursive:true,force:true});}catch{}if(fs.existsSync(profile))await sleep(300);
+  }return !profile||!fs.existsSync(profile);};
+  if(!await removeProfile())return false;
+  if(profile){await sleep(500);if(!await removeProfile())return false;}
+  if(profile&&fs.existsSync(profile)){console.error('could not remove '+profile);return false;}
+  return true;
 }
-let cleaning=null;
+let cleaning=null,cleanupFailure=null;
 function cleanup(){
  return cleaning??=(async()=>{
   await stopBrowser();
   if(server){server.closeAllConnections?.();await new Promise(r=>server.close(()=>r()));}
   if(blackhole){for(const sock of blackhole.sockets)sock.destroy();await new Promise(r=>blackhole.close(()=>r()));}
-  await removeBrowserProfile();
+  if(!await removeBrowserProfile())cleanupFailure='Chrome process group or its profile remains after cleanup';
+  if(groupExists(chrome?.pid)||(profile&&fs.existsSync(profile)))guardian?.recover();
+  else await guardian?.stop();
  })();
 }
 for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.on(sig,()=>{console.error(`signal ${sig}: cleaning up`);run.aborted??=`signal ${sig}`;abortTelemetry??=emitTelemetry('signal');cleanup().finally(()=>process.exit(130));});
@@ -123,7 +137,9 @@ console.error(`loopback origin ${origin}`);
 let port=null;
 for(let attempt=1;attempt<=2;attempt++){
  profile=fs.mkdtempSync(path.join(os.tmpdir(),'plush-chrome-'));console.error(`profile ${profile}`);
+ guardian=startChromeGuardian();
  chrome=spawn(CHROME,['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','--no-default-browser-check','--disable-breakpad','--disable-crash-reporter','--disable-background-timer-throttling','--disable-renderer-backgrounding','about:blank'],{stdio:'ignore',detached:true});
+ chromeStarted=guardian.arm(chrome.pid,profile);
  console.error(`chrome pid ${chrome.pid}`);
  const deadline=performance.now()+PORT_TIMEOUT_MS;
  while(!run.aborted&&chrome.exitCode===null&&chrome.signalCode===null&&performance.now()<deadline){
@@ -135,11 +151,13 @@ for(let attempt=1;attempt<=2;attempt++){
  if(port)break;
  if(attempt===2)throw new Error('Chrome did not open a DevTools port after 2 attempts');
  await stopBrowser();
- await removeBrowserProfile();
+ if(!await removeBrowserProfile())throw new Error('Chrome process group or profile remains after startup retry cleanup');
+ if(guardian){
+  if(groupExists(chrome?.pid))throw new Error('Chrome process group still alive after startup retry cleanup');
+  await guardian.stop();guardian=null;
+ }
  if(run.aborted)throw new Error(run.aborted);
  assert.ok(!fs.existsSync(profile),'Chrome profile still exists before retry');
- try{process.kill(-chrome.pid,0);throw new Error('Chrome group still alive before retry');}
- catch(e){if(e.code!=='ESRCH')throw e;}
  console.error('Chrome did not open a DevTools port; retrying startup (2/2) with a fresh profile');
 }
 console.error(`devtools port ${port}`);
@@ -167,8 +185,8 @@ function send(method,params={},sessionId,timeoutMs=CDP_TIMEOUT_MS){
  });
 }
 
-const errors=[],scrolled=new Set(),webglDiagnostics=[],v3Evidence=[];
-async function openPage({width,height,mobile=false,scale=1,context=null,blockStorage=false,logInputs=false}){
+const fadeEvidence=[],errors=[],scrolled=new Set(),webglDiagnostics=[],v3Evidence=[];
+async function openPage({width,height,mobile=false,scale=1,context=null,blockStorage=false,logInputs=false,preload=null}){
  const {targetId}=await send('Target.createTarget',{url:'about:blank',...(context?{browserContextId:context}:{})});
  const {sessionId:s}=await send('Target.attachToTarget',{targetId,flatten:true});
  listeners.add(m=>{if(m.sessionId!==s)return;
@@ -177,6 +195,7 @@ async function openPage({width,height,mobile=false,scale=1,context=null,blockSto
  await send('Runtime.enable',{},s);await send('Page.enable',{},s);
  await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile},s);
  if(mobile)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5},s);
+ if(preload)await send('Page.addScriptToEvaluateOnNewDocument',{source:preload},s);
  // Every input a page received, from before its own scripts run, for a failure report.
  if(logInputs)await send('Page.addScriptToEvaluateOnNewDocument',{source:"window.__inputs=[];for(const t of ['click','keydown','pointerdown','touchstart','focus','blur'])addEventListener(t,e=>__inputs.push([t,e.isTrusted,e.target?.id||e.target?.tagName||'window',Math.round(performance.now())]),true);document.addEventListener('visibilitychange',()=>__inputs.push(['visibility',document.visibilityState,Math.round(performance.now())]));"},s);
  if(blockStorage)await send('Page.addScriptToEvaluateOnNewDocument',{source:"Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}});"},s);
@@ -386,7 +405,41 @@ async function checkAccessibility(){
  }finally{await page.close();await send('Target.disposeBrowserContext',{browserContextId});}
 }
 
+async function checkBossFade(){
+ const full=process.argv.includes('--boss-fade');
+ const sizes=full?[[1280,720],[390,844]]:[[390,844]];
+ const evidence=[];
+ for(const aa of [true,false]){
+  const page=await openPage({width:sizes[0][0],height:sizes[0][1],mobile:!full,preload:`(${installFadeProbe})(${aa})`});
+  try{
+   await page.eval('__T.qa.setMap(0);__T.qa.game.step=()=>{};__T.qa.renderOnce()');
+   for(const phase of ['initial','restored']){
+    if(phase==='restored')await page.eval(`(${restoreFadeContext})()`);
+    for(const [width,height] of sizes){
+     if(full)await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<height},page.s);
+     await page.frames(3);
+     for(const kind of full?['big','mini']:[phase==='initial'?'big':'mini']){
+      const name=`fade-${aa?'msaa':'bayer'}-${phase}-${width}x${height}-${kind}`;
+      const row=await page.eval(`(${measureFade})('${kind}')`);
+      evidence.push({name,...row});lastDiag=evidence;
+      console.error(name,JSON.stringify(row));
+      if(full)await page.shot(name);
+      assert.deepEqual([row.w,row.h],[width,height]);
+      assert.equal(row.antialias,aa);assert.equal(row.samples>0,aa);
+      assert.deepEqual(row.branches,[aa?'coverage':'bayer']);
+      assert.equal(row.error,0);
+      assert.ok(row.clear>400&&row.ratio>(aa ? .75 : .45),'hero remains visible');
+      assert.ok(row.bossPixels>row.clear,'boss silhouette remains visible');
+     }
+    }
+   }
+  }finally{await page.close();}
+ }
+ fadeEvidence.push(...evidence);
+}
+
 async function runAll(){
+ if(!runV3&&process.argv.includes('--boss-fade'))return check('boss fade: coverage and Bayer survive WebGL restoration',checkBossFade);
  if(!runV3&&process.argv.includes('--accessibility'))return checkAccessibility();
  if(!runV3&&process.argv.includes('--pickup-ui'))return checkPickupUI();
  if(!runV3&&process.argv.includes('--tablet-hud'))return checkTabletHud();
@@ -794,6 +847,7 @@ async function gestureToEnd(page,mobile){
  }
  return log;
 }
+if(runDialogs)await check('boss fade: coverage and Bayer survive WebGL restoration',checkBossFade);
 if(runDialogs)await check('results: Tab wraps through the selected next hero and restart uses that hero',async()=>{
  const {browserContextId}=await send('Target.createBrowserContext'),page=await openPage({width:800,height:600,context:browserContextId});
  try{
@@ -909,5 +963,5 @@ try{await setup();if(selfTest)await runSelfTest();else await runAll();}
 catch(e){fatal=e;console.error(`fatal: ${e?.stack||e}`);fatalTelemetry=emitTelemetry('fatal');}
 finally{await cleanup();}
 const failed=results.filter(r=>!r.ok);
-console.log(JSON.stringify({method:'headless Google Chrome, SwiftShader-requested WebGL, DevTools-protocol input',chrome:CHROME,...(runV3?{v3Evidence}:{}),webglDiagnostics,aborted:run.aborted,fatal:fatal?String(fatal.message||fatal):null,cdpRefusedAfterAbort:run.cdpAfterAbort,selfTest:selfTest?{mode:selfTest,...selfTestReport}:undefined,passed:results.filter(r=>r.ok&&!r.note).length,failed:failed.length,notRun:results.filter(r=>r.notRun).length,consoleErrors:errors,dialogButtonsNeedingScroll:[...scrolled],dialogs,results,telemetry:telemetry.snapshot(),abortTelemetry,fatalTelemetry},null,1));
-process.exit(fatal||run.aborted||failed.length||errors.length?1:0);
+console.log(JSON.stringify({method:'headless Google Chrome, SwiftShader-requested WebGL, DevTools-protocol input',chrome:CHROME,...(runV3?{v3Evidence}:{}),webglDiagnostics,fadeEvidence,aborted:run.aborted,fatal:fatal?String(fatal.message||fatal):null,cdpRefusedAfterAbort:run.cdpAfterAbort,selfTest:selfTest?{mode:selfTest,...selfTestReport}:undefined,passed:results.filter(r=>r.ok&&!r.note).length,failed:failed.length,notRun:results.filter(r=>r.notRun).length,consoleErrors:errors,dialogButtonsNeedingScroll:[...scrolled],dialogs,results,telemetry:telemetry.snapshot(),abortTelemetry,fatalTelemetry},null,1));
+process.exit(fatal||run.aborted||failed.length||errors.length||cleanupFailure?1:0);

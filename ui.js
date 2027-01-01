@@ -18,6 +18,8 @@ export function formatClock(seconds){
 
 // Read-only view of the existing boss schedule (nextBossMinute / pendingBoss).
 export function nextBossCountdown(game,bossKind,duration){
+ if(game.trio===null&&game.nextBossMinute===15&&game.time>=890)
+  return {state:'soon',kind:'trio',seconds:Math.max(0,Math.ceil(900-game.time))};
  if(game.challenge===null&&game.nextBossMinute===9&&game.time>=530)
   return {state:'soon',kind:'challenge',seconds:Math.max(0,Math.ceil(540-game.time))};
  if(game.pendingBoss)return {state:'waiting',kind:game.pendingBoss.kind,seconds:0};
@@ -26,6 +28,7 @@ export function nextBossCountdown(game,bossKind,duration){
  return {state:'soon',kind:bossKind(game.nextBossMinute),seconds:Math.max(0,Math.ceil(at-game.time))};
 }
 export function bossClockLabel(info){
+ if(info.kind==='trio')return '三首領挑戰 '+info.seconds+'秒';
  if(info.kind==='challenge')return '雙首領挑戰 '+info.seconds+'秒';
  if(info.state==='waiting')return (info.kind==='big'?'大首領':'首領')+'待命中';
  if(info.state==='none')return '撐到天亮';

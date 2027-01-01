@@ -76,7 +76,7 @@ function setup(storageDenied=false,{seed={},realVisuals=false,width=390,height=8
  const counters={clear:0,sync:0,update:[]};const visual={clear(){counters.clear++},sync(){counters.sync++},update(dt){counters.update.push(dt)},styleBullet(){}};
  const windowEvents={};
  // Stand-ins for imports that need WebGL, canvas text or real map/model geometry.
- const stubs={THREE:{...actualTHREE,WebGLRenderer:Renderer},MAPS:[{id:'courtyard'},{id:'greenhouse'},{id:'park'}],buildMap:()=>({dispose(){},obstacles:[],bounds:18,spawn:{x:0,z:4},lighting:{}}),makePlush(){const g=new actualTHREE.Group();g.userData={radius:.5,getMuzzleOffset(target){return Object.assign(target||{},{x:.3,y:.6,z:.8})},animate(){}};return g},createCrowd:()=>({clear(){},sync(){},stats:{}}),createEffects:()=>({clear(){},burst(){},update(){},shadows(){}}),createWeaponVisuals:realVisuals?createWeaponVisuals:()=>visual,applyMapLighting(){},positionCameraFill(){}};
+ const stubs={THREE:{...actualTHREE,WebGLRenderer:Renderer},MAPS:[{id:'courtyard'},{id:'greenhouse'},{id:'park'}],buildMap:()=>({dispose(){},obstacles:[],bounds:18,spawn:{x:0,z:4},lighting:{}}),makePlush(){const g=new actualTHREE.Group();g.userData={radius:.5,getMuzzleOffset(target){return Object.assign(target||{},{x:.3,y:.6,z:.8})},animate(){}};return g},createCrowd:()=>({clear(){},sync(){},stats:{}}),createEffects:(three,scene,limits)=>({limits,clear(){},burst(){},update(){},shadows(){}}),createWeaponVisuals:realVisuals?createWeaponVisuals:()=>visual,applyMapLighting(){},positionCameraFill(){}};
  for(const name of Object.keys(stubs))assert.ok(name in MAIN_IMPORTS,`stub ${name} is not imported by main.js`);
  const context=vm.createContext({...MAIN_IMPORTS,...stubs,console,document,localStorage,URLSearchParams,location:{search},innerWidth:width,innerHeight:height,devicePixelRatio:1,performance:{now:()=>clock.t},requestAnimationFrame:()=>{}});
  context.window=context;context.addEventListener=(t,f)=>{(windowEvents[t]??=[]).push(f)};
@@ -210,6 +210,40 @@ check('critical health shows the warning vignette only while running',()=>{qa.ga
 check('boss arrival shows a banner; boss HUD prioritizes big boss and hides on rescue',()=>{qa.hud.expireNotice();qa.game.events.length=0;qa.game.spawnBoss('big',3);run('effects(.016);trackRun()');qa.renderOnce();assert.match(qa.presentation.notice,/大首領/);assert.equal(el('notice').className,'show big');qa.renderOnce();assert.equal(el('bossPanel').hidden,false);assert.match(el('bossName').textContent,/大首領/);qa.game.rescueEnemy(qa.game.enemies.find(e=>e.boss));run('trackRun()');qa.renderOnce();assert.equal(el('bossPanel').hidden,true);assert.equal(qa.presentation.bossesRescued,1)});
 check('a lower-priority banner cannot replace a showing boss warning; it expires on time',()=>{assert.match(qa.presentation.notice,/大首領/,'boss warning still visible over the rescue message');qa.hud.tick(5);assert.equal(el('notice').className,'');qa.hud.showNotice('x','good',1,1);assert.equal(qa.presentation.notice,'x')});
 check('offhand evolution is announced once per offhand',()=>{qa.hud.expireNotice();qa.game.magic.evolved=true;run('trackRun()');assert.match(qa.presentation.notice,/進化了/);qa.hud.expireNotice();qa.hud.text(qa.hud.els.notice,'');run('trackRun()');assert.equal(qa.presentation.notice,'')});
+check('trio renders all three bodies and resets on map change or restart',()=>{
+ const t=setup();t.el('start').onclick();
+ assert.equal(t.qa.bossVisuals.stats.bossPool,2);
+ for(const reset of [()=>t.qa.setMap(1),()=>t.qa.restart()]){
+  const g=t.qa.game;
+  g.time=890;g.nextBossMinute=15;t.qa.renderOnce();
+  assert.equal(t.qa.bossVisuals.stats.bossPool,3);
+  g.time=900;g.scheduleBosses();t.qa.renderOnce();
+  assert.equal(t.qa.bossVisuals.stats.bosses,3);
+  assert.equal(t.el('bossThird').hidden,false);
+  reset();t.qa.renderOnce();
+  assert.equal(t.qa.game.trio,null);
+  assert.equal(t.el('bossThird').hidden,true);
+  assert.equal(t.qa.bossVisuals.stats.bosses,0);
+ }
+});
+check('contact shadows fit the hero, a full crowd, three bosses and all rescued friends',()=>{
+ const scene=new actualTHREE.Scene(),limits=run('fx.limits');
+ const canvas={getContext:()=>({createRadialGradient:()=>({addColorStop(){}}),fillRect(){}})};
+ const previous=globalThis.document;
+ try{
+  globalThis.document={createElement:()=>canvas};
+  const effects=MAIN_IMPORTS.createEffects(actualTHREE,scene,limits);
+  const point={x:0,z:0},crowd=Array(core.LIMITS.enemies).fill(point),friends=Array(core.LIMITS.rescued).fill(point);
+  const bosses=Array(3).fill({...point,boss:'mini'});
+  effects.shadows(point,[...crowd,...bosses],friends);
+  const contacts=scene.children.find(mesh=>mesh.isInstancedMesh&&mesh.geometry.type==='PlaneGeometry');
+  assert.equal(contacts.count,1+crowd.length+3+friends.length);
+  assert.ok(contacts.instanceMatrix.count>=contacts.count,'shadow buffer overflow');
+ }finally{
+  if(previous===undefined)delete globalThis.document;
+  else globalThis.document=previous;
+ }
+});
 check('challenge enrolls a full pair without announcing arrivals and resets on map change or restart',()=>{
  const t=setup();t.el('start').onclick();
  for(const reset of [()=>t.qa.setMap(1),()=>t.qa.restart()]){

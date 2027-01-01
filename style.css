@@ -109,7 +109,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .boss-head{display:flex;align-items:center;gap:8px}
 .boss-head .icon{font-size:16px;color:var(--gold)}
 #bossName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bossHp,#bossHp2{font-variant-numeric:tabular-nums;font-weight:700;color:#ffe2c6}
+#bossHp,#bossHp2,#bossHp3{font-variant-numeric:tabular-nums;font-weight:700;color:#ffe2c6}
 .boss-track{height:9px;margin:6px 0 5px}
 .boss-track i{background:linear-gradient(90deg,#ffb36e,#f2829f);transition:width .15s}
 #bossPanel small{display:block;font-size:11px;color:#ffe4c9}
@@ -135,9 +135,27 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* Paired crown labels follow the same letter and accent as the two rows. */
 .boss-marker{position:absolute;z-index:1;pointer-events:none;left:-13px;top:-13px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid currentColor;background:#312238;color:#ffdc94;font:bold 15px/1 system-ui;box-shadow:0 2px 4px #1c1229aa}
 #bossMark2{border-radius:7px}
-#bossMark2,.paired #bossName2{color:#97eeef}
-.paired #bossName{color:#ffdc94}
-@media(forced-colors:none){.paired #bossFill2{background:linear-gradient(90deg,#a0efcf,#65cfef)}}
+#bossMark2,.paired b[data-badge="乙"]{color:#97eeef}
+.paired b[data-badge="甲"]{color:#ffdc94}
+@media(forced-colors:none){.paired i[data-badge="乙"]{background:linear-gradient(90deg,#a0efcf,#65cfef)}}
+#bossMark3,.paired b[data-badge="丙"]{color:#ffb5e7}
+#bossMark3{border-radius:50% 50% 5px 5px}
+@media(forced-colors:none){.paired i[data-badge="丙"]{background:linear-gradient(90deg,#ffbee6,#cfa3ff)}}
+#bossPanel.trio .boss-row{margin:0;min-height:18px}
+#bossPanel.trio small{display:none}
+/* Keep two lines of enlarged wave instructions above the player. */
+@media(max-width:420px){
+ #game:has(#bossPanel.trio) #notice.rush{line-height:1.12;padding-block:4px}
+ #game:has(#bossPanel.trio) .boss-marker{
+  --badge:max(26px,1.3em);width:var(--badge);height:var(--badge);
+  left:calc(var(--badge)/-2);top:calc(var(--badge)/-2)
+ }
+}
+@media(max-height:450px){
+ #bossPanel.trio{padding-block:3px}
+ #bossPanel.trio .boss-row{min-height:16px;line-height:1.2}
+ #game:has(#bossPanel.trio) #notice:is(.rush,.challenge){padding-block:4px}
+}
 /* Event banner: boss arrival, rescue, evolution, skill. Never intercepts touch. */
 #notice{position:fixed;left:50%;top:31%;z-index:3;max-width:calc(100% - 32px);padding:10px 20px;border-radius:999px;background:var(--panel-strong);border:1.5px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:17px;font-weight:800;letter-spacing:.5px;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,8px) scale(.96);transition:none}
 #notice.rush{width:max-content;top:max(25%,var(--below-hud,0px));background:#422337;color:#fff4da;border:2px solid #ffbc76;font-size:clamp(13px,3.8vw,18px);padding:9px 15px;transition:none}
@@ -169,6 +187,8 @@ footer:has(> #stats:not([hidden])){bottom:calc(2px + env(safe-area-inset-bottom)
 .xp-track{height:10px}
 /* Rewards share the XP rail. Urgent alerts stay fixed to the viewport. */
 #notice.good,#notice.magic{position:static;max-width:none;padding:0 0 3px;border:0;border-radius:0;box-shadow:none;background:none;transform:none;font-size:15px;line-height:1.3;letter-spacing:0;text-wrap:balance;overflow-wrap:anywhere}
+/* Completion is inline in the XP meter, unlike the floating arrival. */
+#notice.good.challenge{width:auto}
 #notice.good+.xp-track,#notice.magic+.xp-track{height:5px}
 #notice.magic{color:var(--gold)}
 #notice.good{color:#aaf2c5}

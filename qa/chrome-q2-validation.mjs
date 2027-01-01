@@ -18,6 +18,7 @@ export const matrixNames=[
  'music: boss sits 2.5-3.5 LU under main (BS.1770 LUFS-I), true peak <= -1 dBTP',
  'music lifecycle: main, boss, main, pause, hidden and shown keep the real audio in step (pagehide/pageshow recorded)',
  'start button: disabled as 載入中… while main.js loads, a click then starts the run',
+ 'boss fade: coverage and Bayer survive WebGL restoration',
  'results: Tab wraps through the selected next hero and restart uses that hero',
  'pause settings: Tab reaches a segmented choice and arrow keys change it',
  ...['ready','paused'].flatMap(state=>{

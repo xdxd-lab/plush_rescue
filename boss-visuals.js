@@ -3,7 +3,7 @@ import {makePlush} from './characters.js';
 // Two world slots and eight telegraphs are allocated once. Each boss slot
 // retains both species so a second mini/big can appear without constructing
 // meshes in sync. The four model trees share every geometry and material.
-export const BOSS_VISUAL_LIMITS=Object.freeze({bosses:2,hazards:8});
+export const BOSS_VISUAL_LIMITS=Object.freeze({bosses:3,hazards:8});
 // Keep the world size when a boss becomes the ordinary species' cute rescued model.
 export function bossVisualRadius(entity){
   return Number.isFinite(entity.radius)&&entity.radius>0?entity.radius:entity.boss==='big'?1.5:1;
@@ -156,11 +156,12 @@ export function createBossVisuals(THREE,scene,multisample=false){
     model.traverse(dressBoss);
     return model;
   }
-  for(let i=0;i<BOSS_VISUAL_LIMITS.bosses;i++){
+  function addSlot(){
     const group=new THREE.Group();group.name='Reusable plush boss slot';group.visible=false;root.add(group);
     const mini=plushBoss('mini'),big=plushBoss('big');group.add(mini,big);mini.visible=big.visible=false;
     bossPool.push({group,mini,big,entityId:null,entity:null,seen:false});
   }
+  addSlot();addSlot();
   for(let i=0;i<BOSS_VISUAL_LIMITS.hazards;i++){
     const group=new THREE.Group();group.name='Grounded boss attack warning';group.visible=false;root.add(group);
     function ground(name,geometry,material,height){
@@ -179,11 +180,14 @@ export function createBossVisuals(THREE,scene,multisample=false){
     if(disposed)throw new Error('Cannot sync disposed boss visuals.');
     const enemies=game.enemies||EMPTY,time=Number.isFinite(game.time)?game.time:0;
     if(game.player)focus.value.set(game.player.x,.55,game.player.z);
+    // Prepare the shared-material slot during the countdown, never at boot.
+    if(game.trio===null&&time>=890&&bossPool.length<3)addSlot();
     bossCount=0;
     for(let i=0;i<bossPool.length;i++)bossPool[i].seen=false;
     for(let i=0;i<enemies.length&&bossCount<BOSS_VISUAL_LIMITS.bosses;i++){
       const enemy=enemies[i];
       if((enemy.boss!=='mini'&&enemy.boss!=='big')||enemy.hp<=0||enemy.rescued)continue;
+      if(bossCount===bossPool.length)addSlot();
       let slot=null;
       // Preserve the slot for an unchanged id, even when the enemy array moves.
       for(let j=0;j<bossPool.length;j++)if(!bossPool[j].seen&&bossPool[j].entityId===enemy.id){slot=bossPool[j];break;}
