@@ -252,7 +252,7 @@ test('rescuing the third boss alone immediately hides its marker',async()=>{
  assert.equal(h.els.bossMark.hidden,false);
 });
 
-test('a blocked dual completion survives trio enrollment and is announced exactly once',async()=>{
+async function pendingDualCompletion(){
  const {Game}=await import('../core.js');
  const p=page(),h=createHud({doc:p.doc,heroNames:{}}),g=new Game({trioChallenge:true,bossChallenge:true});
  g.start();g.time=540;g.nextBossMinute=9;g.scheduleBosses();h.sync(g);
@@ -261,9 +261,27 @@ test('a blocked dual completion survives trio enrollment and is announced exactl
  h.sync(g);assert.match(h.els.notice.textContent,/衝鋒/);
  g.time=900;g.nextBossMinute=15;g.scheduleBosses();h.sync(g);
  g.rush=null;h.sync(g);assert.match(h.els.notice.textContent,/三首領挑戰/);
+ return {p,h,g};
+}
+
+test('a blocked dual completion survives trio enrollment and is announced exactly once',async()=>{
+ const {p,h,g}=await pendingDualCompletion();
  h.tick(3);h.sync(g);assert.equal(h.els.notice.textContent,'雙首領挑戰完成！');
  h.tick(3);h.sync(g);assert.equal(h.noticeTimer,0);
  for(const id of ['#notice','#noticeLive']){
   assert.equal(p.writes.filter(w=>w[0]===id&&w[1]==='text'&&w[2]==='雙首領挑戰完成！').length,1);
+ }
+});
+
+test('restarting discards a dual completion queued behind the trio banner',async()=>{
+ const {Game}=await import('../core.js');
+ const {p,h}=await pendingDualCompletion();
+ const g=new Game({trioChallenge:true,bossChallenge:true});
+ p.writes.length=0;
+ h.resetFeedback();h.sync(g);
+ g.start();h.sync(g);
+ h.tick(3);h.sync(g);
+ for(const id of ['#notice','#noticeLive']){
+  assert.equal(p.writes.some(([node,key,value])=>node===id&&key==='text'&&value==='雙首領挑戰完成！'),false,id);
  }
 });
